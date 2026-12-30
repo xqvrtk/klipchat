@@ -31,6 +31,13 @@ const PACK_CREDITS: Record<string, number> = {
   viral: 40,
 };
 
+// Authoritative Creem product ID -> pack mapping (immune to discount coupons or FX rounding!)
+const CREEM_PRODUCT_PACKS: Record<string, 'starter' | 'creator' | 'viral'> = {
+  prod_3ZXN6D3xzix9MVHuWfnj5O: 'starter',
+  prod_5XE3xcbRGQ6hIX1uVBDAJP: 'creator',
+  prod_3iuuDZEqtleOsuPziRa679: 'viral',
+};
+
 function inferPackIdFromAmount(amountCents: number): string {
   if (amountCents >= 1800) return 'viral';
   if (amountCents >= 900) return 'creator';
@@ -128,18 +135,27 @@ async function verifyAndParse(req: Request, rawBody: string): Promise<Normalized
     const price = obj.price ?? {};
     if (obj.status && obj.status !== 'completed') return null;
     if (order.status && order.status !== 'paid') return null;
-    // Use verified subtotal / product price in cents (never trust URL-supplied credit counts)
+    // Use verified product ID first (immune to coupons/FX), with subtotal cents as fallback
     const verifiedCents = Number(
       order.sub_total ??
         order.amount ??
+        order.amount_paid ??
         product.price ??
         price.amount ??
         obj.amount ??
         obj.total_amount ??
         0,
     );
-    if (verifiedCents < 100) return null;
-    const packId = inferPackIdFromAmount(verifiedCents);
+    const productId = String(
+      (typeof product === 'object' && product ? product.id : product) ??
+        obj.product_id ??
+        (typeof order.product === 'string' ? order.product : '') ??
+        '',
+    ).trim();
+    const mappedPack = CREEM_PRODUCT_PACKS[productId];
+    if (!mappedPack && verifiedCents < 100) return null;
+    const packId = mappedPack ?? inferPackIdFromAmount(verifiedCents);
+    const units = Math.max(1, Math.min(20, Math.floor(Number(obj.units ?? 1) || 1)));
     const meta = obj.metadata ?? order.metadata ?? {};
     const customer = obj.customer ?? {};
     return {
@@ -147,8 +163,8 @@ async function verifyAndParse(req: Request, rawBody: string): Promise<Normalized
       orderId: String(order.id ?? obj.order_id ?? obj.id ?? evt.id ?? ''),
       userId: String(meta.user_id ?? meta.userId ?? '').trim(),
       customerEmail: typeof customer.email === 'string' ? customer.email.trim().toLowerCase() : undefined,
-      credits: PACK_CREDITS[packId] ?? 5,
-      amountCents: verifiedCents,
+      credits: (PACK_CREDITS[packId] ?? 5) * units,
+      amountCents: Math.max(0, verifiedCents),
       currency: String(order.currency ?? obj.currency ?? price.currency ?? 'USD').toUpperCase(),
       packId,
     };
