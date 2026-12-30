@@ -64,13 +64,13 @@ async function verifyAndParse(req: Request, rawBody: string): Promise<Normalized
     const evt = JSON.parse(rawBody);
     if (evt.type !== 'checkout.session.completed') return null;
     const obj = evt.data.object;
-    const amountCents = Number(obj.amount_total ?? 0);
-    const packId = obj.metadata?.pack_id ?? inferPackIdFromAmount(amountCents);
+    const amountCents = Number(obj.amount_subtotal ?? obj.amount_total ?? 0);
+    const packId = inferPackIdFromAmount(amountCents);
     return {
       provider: 'stripe',
       orderId: String(obj.id),
       userId: String(obj.metadata?.user_id ?? obj.client_reference_id ?? ''),
-      credits: Number(obj.metadata?.credits ?? PACK_CREDITS[packId] ?? 5),
+      credits: PACK_CREDITS[packId] ?? 5,
       amountCents,
       currency: String(obj.currency ?? 'usd').toUpperCase(),
       packId,
@@ -89,14 +89,20 @@ async function verifyAndParse(req: Request, rawBody: string): Promise<Normalized
     if (evt.meta?.event_name !== 'order_created') return null;
     const custom = evt.meta?.custom_data ?? {};
     const attrs = evt.data?.attributes ?? {};
-    const packId = custom.pack_id ?? 'starter';
+    if (attrs.status && attrs.status !== 'paid') return null;
+    // Always infer pack & credits from verified USD subtotal (before VAT/tax) — never trust URL-passed credit counts
+    const verifiedUsdCents = Number(
+      attrs.subtotal_usd ?? attrs.total_usd ?? attrs.subtotal ?? attrs.total ?? 0,
+    );
+    if (verifiedUsdCents < 100) return null;
+    const packId = inferPackIdFromAmount(verifiedUsdCents);
     return {
       provider: 'lemonsqueezy',
       orderId: String(evt.data?.id ?? ''),
       userId: String(custom.user_id ?? ''),
-      credits: Number(custom.credits ?? PACK_CREDITS[packId] ?? 5),
-      amountCents: Number(attrs.total ?? 0),
-      currency: String(attrs.currency ?? 'USD').toUpperCase(),
+      credits: PACK_CREDITS[packId] ?? 5,
+      amountCents: verifiedUsdCents,
+      currency: 'USD',
       packId,
     };
   }

@@ -106,7 +106,6 @@ export async function launchPackCheckout(params: {
     } else if (provider === 'lemonsqueezy') {
       url.searchParams.set('checkout[custom][user_id]', userId);
       url.searchParams.set('checkout[custom][pack_id]', pack.id);
-      url.searchParams.set('checkout[custom][credits]', String(pack.credits));
       if (userEmail) url.searchParams.set('checkout[email]', userEmail);
     } else if (provider === 'paystack') {
       url.searchParams.set('email', userEmail);
