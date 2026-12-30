@@ -22,7 +22,7 @@ export type MessageSfxId =
   | 'glitch-zap'
   | 'ding';
 export type MusicTrackId = 'none' | 'dramatic-piano' | 'suspense-pulse' | 'lofi-chill' | 'custom';
-export type ExportResolution = '1080p' | '4k';
+export type ExportResolution = '720p' | '1080p' | '4k';
 export type ExportFps = 30 | 60;
 
 export interface CustomThemeColors {

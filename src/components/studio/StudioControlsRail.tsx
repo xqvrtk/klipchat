@@ -993,7 +993,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               Export
             </span>
             <span className="font-mono-tech block text-[11px] text-[#5A5C64] uppercase">
-              {exportRes === '4k' ? '4K · 60 fps' : `1080p · ${exportFps} fps`}
+              {exportRes === '4k'
+                ? '4K · 60 fps'
+                : exportRes === '720p'
+                  ? '720p · 30 fps'
+                  : `1080p · ${exportFps} fps`}
             </span>
           </div>
           <ChevronDown
@@ -1003,7 +1007,21 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
         {openSections.export && (
           <div className="space-y-2.5 border-t border-[#111214]/15 px-4 py-3.5">
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setExportResolution('720p');
+                  setExportFps(30);
+                }}
+                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                  exportRes === '720p'
+                    ? 'border-[#111214] bg-[#0060CC] text-white'
+                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                }`}
+              >
+                720p · 30 (Fast)
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1016,7 +1034,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
                 }`}
               >
-                1080p 30
+                1080p · 30
               </button>
               <button
                 type="button"
@@ -1030,7 +1048,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
                 }`}
               >
-                1080p 60
+                1080p · 60
               </button>
               <button
                 type="button"
@@ -1044,16 +1062,18 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
                 }`}
               >
-                4K 60
+                4K · 60
               </button>
             </div>
 
             <p className="text-[11px] leading-relaxed text-[#5A5C64]">
               {exportRes === '4k'
-                ? 'Vertical 2160 × 3840 at 60 fps. Hardware-accelerated sequential decode; falls back to 1080p if a device caps 4K.'
-                : exportFps === 30
-                  ? 'Vertical 1080 × 1920 at 30 fps — 2× faster export with crisp HD quality and zero watermark.'
-                  : 'Vertical 1080 × 1920 at 60 fps — buttery smooth offline rendering straight in your browser. Zero watermark.'}
+                ? 'Vertical 2160 × 3840 at 60 fps. Auto-caps to 1080p on low-RAM laptops so tabs never crash.'
+                : exportRes === '720p'
+                  ? 'Vertical 720 × 1280 at 30 fps — 4× lighter RAM & fastest render for 4 GB laptops and mobile.'
+                  : exportFps === 30
+                    ? 'Vertical 1080 × 1920 at 30 fps — 2× faster export with crisp HD quality and zero watermark.'
+                    : 'Vertical 1080 × 1920 at 60 fps — buttery smooth offline rendering straight in your browser. Zero watermark.'}
             </p>
 
             <button

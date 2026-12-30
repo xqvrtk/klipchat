@@ -5,6 +5,8 @@ import { useStudio } from '../../context/StudioContext';
 import {
   canUseWebCodecsMp4,
   exportStudioVideo,
+  getExportDimensions,
+  isLowRamDevice,
   triggerBrowserDownload,
   type ExportProgress,
   type ExportResult,
@@ -22,6 +24,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
   const {
     project,
     timeline,
+    setIsPlaying,
     setExportResolution,
     setExportFps,
     videoElRef,
@@ -33,6 +36,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
 
   const resolution: ExportResolution = project.exportResolution ?? '1080p';
   const fps: ExportFps = project.exportFps ?? 60;
+  const lowRam = isLowRamDevice();
   const setResolution = setExportResolution;
   const [engineLabel, setEngineLabel] = useState<string>('Detecting…');
   const [exporting, setExporting] = useState(false);
@@ -45,9 +49,8 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
 
   useEffect(() => {
     if (!open) return;
-    const w = resolution === '4k' ? 2160 : 1080;
-    const h = resolution === '4k' ? 3840 : 1920;
-    canUseWebCodecsMp4(w, h, fps).then((info) => setEngineLabel(info.label));
+    const dims = getExportDimensions(resolution, fps);
+    canUseWebCodecsMp4(dims.width, dims.height, fps).then((info) => setEngineLabel(info.label));
   }, [open, resolution, fps]);
 
   useEffect(() => {
@@ -74,6 +77,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
 
     const controller = new AbortController();
     abortRef.current = controller;
+    setIsPlaying(false);
     setExporting(true);
 
     try {
@@ -177,8 +181,42 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
             </div>
           )}
 
-          {/* Export Presets: 1080p 30fps (Fast) | 1080p 60fps | 4K 60fps */}
-          <div className="mt-5 grid grid-cols-3 gap-2.5">
+          {/* Export Presets: 720p 30 (Ultra Fast) | 1080p 30 (HD Fast) | 1080p 60 | 4K 60 */}
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => {
+                setResolution('720p');
+                setExportFps(30);
+              }}
+              className={`rounded-md border-2 p-3 text-left transition-colors ${
+                resolution === '720p'
+                  ? 'border-[#111214] bg-[#0060CC] text-white'
+                  : 'border-[#111214]/35 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono-tech text-xs font-bold">720p · 30fps</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
+                    resolution === '720p'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#111214]/10 text-[#111214]'
+                  }`}
+                >
+                  Low-RAM
+                </span>
+              </div>
+              <span
+                className={`mt-1 block text-[11px] ${
+                  resolution === '720p' ? 'text-white/85' : 'text-[#484A52]'
+                }`}
+              >
+                720×1280 · 4× faster, crash-safe
+              </span>
+            </button>
+
             <button
               type="button"
               disabled={exporting}
@@ -193,9 +231,9 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono-tech text-xs font-bold">1080p · 30</span>
+                <span className="font-mono-tech text-xs font-bold">1080p · 30fps</span>
                 <span
-                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
                     resolution === '1080p' && fps === 30
                       ? 'bg-white/20 text-white'
                       : 'bg-[#111214]/10 text-[#111214]'
@@ -209,7 +247,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   resolution === '1080p' && fps === 30 ? 'text-white/85' : 'text-[#484A52]'
                 }`}
               >
-                Crisp HD · Fastest
+                1080×1920 · Crisp Full HD
               </span>
             </button>
 
@@ -227,9 +265,9 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono-tech text-xs font-bold">1080p · 60</span>
+                <span className="font-mono-tech text-xs font-bold">1080p · 60fps</span>
                 <span
-                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
                     resolution === '1080p' && fps === 60
                       ? 'bg-white/20 text-white'
                       : 'bg-[#111214]/10 text-[#111214]'
@@ -243,7 +281,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   resolution === '1080p' && fps === 60 ? 'text-white/85' : 'text-[#484A52]'
                 }`}
               >
-                1080×1920 · 60fps
+                1080×1920 · 60fps silky motion
               </span>
             </button>
 
@@ -261,9 +299,9 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono-tech text-xs font-bold">4K · 60</span>
+                <span className="font-mono-tech text-xs font-bold">4K · 60fps</span>
                 <span
-                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
                     resolution === '4k' ? 'bg-white/20 text-white' : 'bg-[#111214]/10 text-[#111214]'
                   }`}
                 >
@@ -275,10 +313,17 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   resolution === '4k' ? 'text-white/85' : 'text-[#484A52]'
                 }`}
               >
-                2160×3840 · Max
+                2160×3840 · Desktop / Apple Silicon
               </span>
             </button>
           </div>
+
+          {lowRam && resolution !== '720p' && (
+            <p className="mt-2.5 rounded border border-[#111214]/25 bg-[#ECE9E0] px-3 py-1.5 text-[11px] font-semibold text-[#484A52]">
+              Low-RAM device detected — pick <strong className="text-[#111214]">720p · 30fps</strong> for the
+              fastest, zero-crash export on 4 GB laptops.
+            </p>
+          )}
 
           {/* Pipeline capability bar */}
           <div className="mt-3 flex items-center justify-between rounded border border-[#111214]/25 bg-[#ECE9E0] px-3.5 py-2 text-xs text-[#484A52]">

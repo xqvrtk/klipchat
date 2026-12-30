@@ -41,6 +41,24 @@ export interface WebCodecsCapability {
   label: string;
 }
 
+export function isGeckoBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /Firefox|Zen/i.test(ua) || (ua.includes('Gecko/') && !ua.includes('like Gecko'));
+}
+
+function isLinuxGecko(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return isGeckoBrowser() && /Linux/i.test(navigator.userAgent);
+}
+
+export function isLowRamDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  return (typeof mem === 'number' && mem <= 4) || cores <= 2;
+}
+
 export function getExportDimensions(
   resolution: ExportResolution,
   fps: ExportFps = 60,
@@ -48,13 +66,25 @@ export function getExportDimensions(
   if (resolution === '4k') {
     return { width: 2160, height: 3840, bitrate: fps === 30 ? 15_000_000 : 22_000_000 };
   }
+  if (resolution === '720p') {
+    return { width: 720, height: 1280, bitrate: fps === 30 ? 4_500_000 : 6_500_000 };
+  }
   return { width: 1080, height: 1920, bitrate: fps === 30 ? 6_500_000 : 10_000_000 };
+}
+
+function resolutionFromWidth(width: number): ExportResolution {
+  if (width >= 2160) return '4k';
+  if (width <= 720) return '720p';
+  return '1080p';
 }
 
 async function probeCodecWithHardwareFirst(
   baseConfig: VideoEncoderConfig,
 ): Promise<{ supported: boolean; hardwareAcceleration: HardwareAcceleration }> {
-  const modes: HardwareAcceleration[] = ['prefer-hardware', 'no-preference'];
+  // Linux Firefox/Zen VAAPI WebCodecs encoders can crash Intel/Mesa tabs — stick to software/default there.
+  const modes: HardwareAcceleration[] = isLinuxGecko()
+    ? ['prefer-software', 'no-preference']
+    : ['prefer-hardware', 'no-preference'];
   for (const hw of modes) {
     try {
       const check = await VideoEncoder.isConfigSupported({
@@ -81,8 +111,8 @@ async function probeWebCodecsAtSize(
     return null;
   }
 
-  const bitrate =
-    width >= 2160 ? (fps === 30 ? 15_000_000 : 22_000_000) : fps === 30 ? 6_500_000 : 10_000_000;
+  const resTag = resolutionFromWidth(width);
+  const bitrate = getExportDimensions(resTag, fps).bitrate;
 
   // 1. Probe H.264 profiles covering macOS Apple Silicon (5.2), Windows/Linux GPUs (5.1/4.2), and Safari Baseline
   const h264Codecs =
@@ -137,7 +167,7 @@ async function probeWebCodecsAtSize(
     }
   }
 
-  const resTag = width >= 2160 ? '4K' : '1080p';
+  const labelRes = resTag === '4k' ? '4K' : resTag;
 
   // Tier 1: Universal MP4 (H.264 + AAC) — macOS Chrome/Safari, Windows Chrome/Edge, Linux Chrome
   if (chosenH264 && aacSupported) {
@@ -152,11 +182,11 @@ async function probeWebCodecsAtSize(
       audioSupported: true,
       audioCodec: 'mp4a.40.2',
       mp4AudioMuxCodec: 'aac',
-      label: `WebCodecs H.264 MP4 (${resTag} · ${fps}fps fast offline)`,
+      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps offline)`,
     };
   }
 
-  // Tier 2: MP4 (H.264 + Opus) — Firefox/Zen builds with OpenH264/VAAPI + Opus
+  // Tier 2: MP4 (H.264 + Opus) — Firefox/Zen builds with OpenH264 + Opus
   if (chosenH264 && opusSupported) {
     return {
       supported: true,
@@ -169,7 +199,7 @@ async function probeWebCodecsAtSize(
       audioSupported: true,
       audioCodec: 'opus',
       mp4AudioMuxCodec: 'opus',
-      label: `WebCodecs H.264 MP4 (${resTag} · ${fps}fps fast offline)`,
+      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps offline)`,
     };
   }
 
@@ -209,7 +239,7 @@ async function probeWebCodecsAtSize(
       webmVideoMuxCodec: chosenWebm.mux,
       audioSupported: true,
       audioCodec: 'opus',
-      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (${resTag} · ${fps}fps fast offline)`,
+      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (${labelRes} · ${fps}fps offline)`,
     };
   }
 
@@ -224,7 +254,7 @@ async function probeWebCodecsAtSize(
       videoCodec: chosenH264,
       hardwareAcceleration: chosenH264Hw,
       audioSupported: false,
-      label: `WebCodecs H.264 MP4 (${resTag} · ${fps}fps video-only)`,
+      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps video-only)`,
     };
   }
 
@@ -233,14 +263,25 @@ async function probeWebCodecsAtSize(
 
 /**
  * Cross-platform WebCodecs capability detector for macOS, Windows, Linux, and mobile browsers.
- * If 4K is requested on a GPU/browser capped at 1080p, automatically steps down to 1080p offline
- * WebCodecs rather than falling back to lower-fps real-time MediaRecorder.
+ * Automatically prevents low-RAM OOM crashes by stepping 4K down to 1080p on <=4GB / 2-core devices.
  */
 export async function canUseWebCodecsMp4(
   width: number,
   height: number,
   fps: ExportFps = 60,
 ): Promise<WebCodecsCapability> {
+  // Prevent OOM tab crashes on low-RAM (<=4GB / 2-core) devices requesting 4K (33MB/frame uncompressed!)
+  if ((width > 1080 || height > 1920) && isLowRamDevice()) {
+    const safe1080 = await probeWebCodecsAtSize(1080, 1920, 30);
+    if (safe1080) {
+      return {
+        ...safe1080,
+        steppedDownFrom4k: true,
+        label: `${safe1080.label} (4K auto-capped for low-RAM safety)`,
+      };
+    }
+  }
+
   const exact = await probeWebCodecsAtSize(width, height, fps);
   if (exact) return exact;
 
@@ -391,7 +432,7 @@ export async function exportStudioVideo(params: {
   if (signal?.aborted) throw new Error('Export cancelled');
 
   if (useWebCodecs && webCodecsInfo.container !== 'none') {
-    const actualRes: ExportResolution = webCodecsInfo.width >= 2160 ? '4k' : '1080p';
+    const actualRes: ExportResolution = resolutionFromWidth(webCodecsInfo.width);
     const actualBitrate = getExportDimensions(actualRes, webCodecsInfo.fps).bitrate;
     const res = await exportWithWebCodecs({
       project,
@@ -464,13 +505,14 @@ async function openSequentialBgDecoder(
       await import('mediabunny');
 
     let source;
+    const cacheBytes = 4 * 1024 * 1024;
     if (videoFile) {
-      source = new BlobSource(videoFile, { maxCacheSize: 12 * 1024 * 1024 });
+      source = new BlobSource(videoFile, { maxCacheSize: cacheBytes });
     } else if (videoUrl.startsWith('blob:')) {
       const blob = await fetch(videoUrl).then((r) => r.blob());
-      source = new BlobSource(blob, { maxCacheSize: 12 * 1024 * 1024 });
+      source = new BlobSource(blob, { maxCacheSize: cacheBytes });
     } else {
-      source = new UrlSource(videoUrl, { maxCacheSize: 32 * 1024 * 1024 });
+      source = new UrlSource(videoUrl, { maxCacheSize: cacheBytes, parallelism: 1 });
     }
 
     const input = new Input({
@@ -490,7 +532,11 @@ async function openSequentialBgDecoder(
       return null;
     }
 
-    const sink = new VideoSampleSink(videoTrack);
+    // Software decode on Linux Firefox/Zen avoids VAAPI DMA-BUF crashes on Intel UHD 600 / Mesa
+    const sink = new VideoSampleSink(videoTrack, {
+      hardwareAcceleration: isLinuxGecko() ? 'prefer-software' : 'no-preference',
+      optimizeForLatency: true,
+    });
     return {
       durationSec,
       samplesAtTimestamps: (timestamps: number[]) => sink.samplesAtTimestamps(timestamps),
@@ -718,10 +764,27 @@ async function exportWithWebCodecs(params: {
     }
   };
 
+  const maxEncodeQueue = isLowRamDevice() || isGeckoBrowser() ? 2 : 4;
+  let dequeueResolve: (() => void) | null = null;
+  videoEncoder.addEventListener('dequeue', () => {
+    if (dequeueResolve) {
+      const r = dequeueResolve;
+      dequeueResolve = null;
+      r();
+    }
+  });
+
   const encodeCanvasFrame = async (frameIdx: number) => {
     if (encodeError) throw encodeError;
-    while (videoEncoder.encodeQueueSize > 12) {
-      await new Promise((r) => setTimeout(r, 4));
+    while (videoEncoder.encodeQueueSize >= maxEncodeQueue) {
+      if (signal?.aborted) throw new Error('Export cancelled');
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, 25);
+        dequeueResolve = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+      });
       if (encodeError) throw encodeError;
     }
     const frame = new VideoFrame(canvas, {
@@ -742,28 +805,21 @@ async function exportWithWebCodecs(params: {
         seqDecoder.durationSec,
       );
 
-      let lastSample: {
-        drawWithFit: (
-          ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
-          opts: { fit: 'fill' | 'contain' | 'cover' },
-        ) => void;
-        close: () => void;
-      } | null = null;
+      for (const seg of segments) {
+        let localIdx = 0;
+        for await (const sample of seqDecoder.samplesAtTimestamps(seg.timestamps)) {
+          if (signal?.aborted) {
+            sample?.close();
+            throw new Error('Export cancelled');
+          }
+          if (encodeError) {
+            sample?.close();
+            throw encodeError;
+          }
 
-      try {
-        for (const seg of segments) {
-          let localIdx = 0;
-          for await (const sample of seqDecoder.samplesAtTimestamps(seg.timestamps)) {
-            if (signal?.aborted) throw new Error('Export cancelled');
-            if (encodeError) throw encodeError;
-
-            if (sample) {
-              lastSample?.close();
-              lastSample = sample;
-            }
-
-            const frameIdx = seg.frameIndices[localIdx++];
-            const timeSec = frameIdx / fps;
+          const frameIdx = seg.frameIndices[localIdx++];
+          const timeSec = frameIdx / fps;
+          try {
             renderStudioFrame(
               ctx,
               width,
@@ -771,15 +827,16 @@ async function exportWithWebCodecs(params: {
               project,
               timeline,
               timeSec,
-              { ...assets, bgSample: lastSample },
+              { ...assets, bgSample: sample },
               exportCache,
             );
-            await encodeCanvasFrame(frameIdx);
-            await reportFrameProgress(frameIdx);
+          } finally {
+            // Release GPU/RAM VideoSample immediately BEFORE awaiting encoder backpressure!
+            sample?.close();
           }
+          await encodeCanvasFrame(frameIdx);
+          await reportFrameProgress(frameIdx);
         }
-      } finally {
-        lastSample?.close();
       }
     } else {
       for (let frameIdx = 0; frameIdx < totalFrames; frameIdx++) {
@@ -864,6 +921,8 @@ async function exportWithWebCodecs(params: {
   } finally {
     seqDecoder?.dispose();
     exportCache.clear();
+    canvas.width = 1;
+    canvas.height = 1;
   }
 
   const extension: 'mp4' | 'webm' = isMp4 ? 'mp4' : 'webm';

@@ -203,7 +203,11 @@ function loadInitialProject(): StudioProject {
     if (!parsed.customTheme) {
       parsed.customTheme = { ...DEFAULT_CUSTOM_THEME };
     }
-    if (!parsed.exportResolution) {
+    if (
+      parsed.exportResolution !== '720p' &&
+      parsed.exportResolution !== '1080p' &&
+      parsed.exportResolution !== '4k'
+    ) {
       parsed.exportResolution = '1080p';
     }
     if (parsed.exportFps !== 30 && parsed.exportFps !== 60) {
