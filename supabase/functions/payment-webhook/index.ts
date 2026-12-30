@@ -1,22 +1,23 @@
 /**
  * KlipChat Modular Payment Webhook — Supabase Edge Function (Deno)
- * Supports: Stripe (`checkout.session.completed`),
+ * Supports: Polar.sh (`order.paid`, Standard Webhooks),
+ *           Stripe (`checkout.session.completed`),
  *           LemonSqueezy (`order_created`),
  *           Paystack (`charge.success`).
  *
  * Deploy:
- *   supabase functions deploy payment-webhook --no-verify-jwt
+ *   npx supabase functions deploy payment-webhook --no-verify-jwt
  * Secrets:
- *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
- *   STRIPE_WEBHOOK_SECRET | LEMONSQUEEZY_WEBHOOK_SECRET | PAYSTACK_SECRET_KEY
+ *   POLAR_WEBHOOK_SECRET | STRIPE_WEBHOOK_SECRET | LEMONSQUEEZY_WEBHOOK_SECRET | PAYSTACK_SECRET_KEY
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
 interface NormalizedOrder {
-  provider: 'stripe' | 'lemonsqueezy' | 'paystack';
+  provider: 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack';
   orderId: string;
   userId: string;
+  customerEmail?: string;
   credits: number;
   amountCents: number;
   currency: string;
@@ -35,13 +36,31 @@ function inferPackIdFromAmount(amountCents: number): string {
   return 'starter';
 }
 
-async function hmacHex(secret: string, payload: string, algo: 'SHA-256' | 'SHA-512' = 'SHA-256'): Promise<string> {
+async function hmacBytes(keyBytes: Uint8Array, payload: string, algo: 'SHA-256' | 'SHA-512' = 'SHA-256'): Promise<Uint8Array> {
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: algo }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: algo }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
-  return Array.from(new Uint8Array(sig))
+  return new Uint8Array(sig);
+}
+
+async function hmacHex(secret: string, payload: string, algo: 'SHA-256' | 'SHA-512' = 'SHA-256'): Promise<string> {
+  const bytes = await hmacBytes(new TextEncoder().encode(secret), payload, algo);
+  return Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
@@ -51,7 +70,77 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+async function verifyPolarSignature(
+  secret: string,
+  webhookId: string,
+  webhookTimestamp: string,
+  webhookSignature: string,
+  rawBody: string,
+): Promise<boolean> {
+  const ts = Number(webhookTimestamp);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(ts) || Math.abs(now - ts) > 300) {
+    return false;
+  }
+
+  const signedContent = `${webhookId}.${webhookTimestamp}.${rawBody}`;
+  // Polar signs with the literal UTF-8 bytes of `polar_whs_...`; support `whsec_` base64 too if ever used.
+  const candidateKeys: Uint8Array[] = [new TextEncoder().encode(secret)];
+  if (secret.startsWith('whsec_')) {
+    try {
+      candidateKeys.push(base64ToBytes(secret.slice(6)));
+    } catch {
+      // ignore invalid base64
+    }
+  }
+
+  const expectedSigs: string[] = [];
+  for (const keyBytes of candidateKeys) {
+    const mac = await hmacBytes(keyBytes, signedContent, 'SHA-256');
+    expectedSigs.push(bytesToBase64(mac));
+  }
+
+  for (const entry of webhookSignature.trim().split(/\s+/)) {
+    const [version, sigVal] = entry.split(',');
+    if (version !== 'v1' || !sigVal) continue;
+    for (const expected of expectedSigs) {
+      if (timingSafeEqual(expected, sigVal)) return true;
+    }
+  }
+  return false;
+}
+
 async function verifyAndParse(req: Request, rawBody: string): Promise<NormalizedOrder | null> {
+  // 0. Polar.sh (Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature)
+  const polarSig = req.headers.get('webhook-signature');
+  const polarId = req.headers.get('webhook-id');
+  const polarTs = req.headers.get('webhook-timestamp');
+  if (polarSig && polarId && polarTs) {
+    const secret = (Deno.env.get('POLAR_WEBHOOK_SECRET') ?? '').trim();
+    if (!secret || !(await verifyPolarSignature(secret, polarId, polarTs, polarSig, rawBody))) {
+      throw new Error('Invalid Polar webhook signature');
+    }
+    const evt = JSON.parse(rawBody);
+    if (evt.type !== 'order.paid') return null;
+    const data = evt.data ?? {};
+    if (data.paid === false) return null;
+    const subtotalCents = Number(data.subtotal_amount ?? data.net_amount ?? data.amount ?? data.total_amount ?? 0);
+    if (subtotalCents < 100) return null;
+    const packId = inferPackIdFromAmount(subtotalCents);
+    const customer = data.customer ?? {};
+    const meta = data.metadata ?? {};
+    return {
+      provider: 'polar',
+      orderId: String(data.id ?? ''),
+      userId: String(customer.external_id ?? meta.user_id ?? '').trim(),
+      customerEmail: typeof customer.email === 'string' ? customer.email.trim().toLowerCase() : undefined,
+      credits: PACK_CREDITS[packId] ?? 5,
+      amountCents: subtotalCents,
+      currency: String(data.currency ?? 'usd').toUpperCase(),
+      packId,
+    };
+  }
+
   // 1. Stripe
   const stripeSig = req.headers.get('stripe-signature');
   if (stripeSig) {
@@ -145,17 +234,30 @@ Deno.serve(async (req) => {
     if (!order) {
       return Response.json({ ok: true, ignored: true });
     }
-    if (!order.userId) {
-      return Response.json({ ok: false, error: 'Missing user_id metadata' }, { status: 400 });
-    }
-
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
+    let resolvedUserId = order.userId;
+    if (!resolvedUserId && order.customerEmail) {
+      const { data: matchedProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('email', order.customerEmail)
+        .limit(1)
+        .maybeSingle();
+      if (matchedProfile?.id) {
+        resolvedUserId = String(matchedProfile.id);
+      }
+    }
+
+    if (!resolvedUserId) {
+      return Response.json({ ok: false, error: 'Missing user_id or matching customer email' }, { status: 400 });
+    }
+
     const { data, error } = await supabase.rpc('grant_purchased_credits', {
-      p_user_id: order.userId,
+      p_user_id: resolvedUserId,
       p_credits: order.credits,
       p_provider: order.provider,
       p_external_order_id: order.orderId,
