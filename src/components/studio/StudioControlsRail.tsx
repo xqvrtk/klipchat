@@ -17,11 +17,13 @@ import {
   Plus,
   Shuffle,
   Smartphone,
+  Smile,
   Sparkles,
   Sun,
   Trash2,
   Upload,
   Volume2,
+  Zap,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
@@ -55,9 +57,10 @@ import type {
 } from '../../types/klipchat';
 
 const VOICE_STYLE_OPTIONS: Array<{ id: VoiceStylePreset; label: string; note: string }> = [
-  { id: 'dramatic', label: 'Dramatic', note: 'Punchy, expressive viral Shorts delivery (recommended).' },
+  { id: 'dramatic', label: 'Dramatic', note: 'Expressive viral yelling, panic & crying cues.' },
   { id: 'natural', label: 'Natural', note: 'Balanced conversational cadence for dialogue.' },
   { id: 'calm', label: 'Calm', note: 'Steady, smooth storytelling without big spikes.' },
+  { id: 'deadpan', label: 'Deadpan', note: 'Dry, chill flat delivery for comedic contrast.' },
 ];
 
 const THEMES: ChatTheme[] = ['imessage', 'whatsapp', 'instagram', 'snapchat', 'custom'];
@@ -78,6 +81,11 @@ const PACE_OPTIONS: Array<{ id: PacePreset; label: string; note: string }> = [
     id: 'very-fast',
     label: 'Very fast',
     note: 'Every wait is 2× shorter for Shorts that move quickly. Voices still play to the end.',
+  },
+  {
+    id: 'turbo',
+    label: 'Viral Turbo',
+    note: 'Zero-gap rapid fire (~50ms turns, no typing dots) for 60+ line Shorts retention.',
   },
 ];
 
@@ -155,9 +163,40 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const totalMessages = project.threads.reduce((acc, t) => acc + t.messages.length, 0);
   const totalVoiceLines = timeline.events.filter((ev) => ev.message.text.trim().length > 0).length;
   const activePaceMeta = PACE_OPTIONS.find((p) => p.id === (timing.pace ?? 'normal')) ?? PACE_OPTIONS[0];
-  const activeStyleMeta =
-    VOICE_STYLE_OPTIONS.find((s) => s.id === (audio.voiceStyle ?? 'dramatic')) ?? VOICE_STYLE_OPTIONS[0];
+  const senderStyle: VoiceStylePreset = audio.senderVoiceStyle ?? audio.voiceStyle ?? 'dramatic';
+  const receiverStyle: VoiceStylePreset = audio.receiverVoiceStyle ?? audio.voiceStyle ?? 'dramatic';
   const hasApiKey = apiKeyInput.trim().length > 0;
+  const isViralFormulaActive = Boolean(
+    project.compactCard &&
+      project.mascotAvatars &&
+      timing.pace === 'turbo' &&
+      audio.musicTrack === 'none' &&
+      audio.messagePopsEnabled === false &&
+      audio.autoBoom === true,
+  );
+
+  const applyViralShortsFormula = () => {
+    updateProject({
+      overlayLayout: 'floating',
+      compactCard: true,
+      mascotAvatars: true,
+    });
+    updateTiming({
+      pace: 'turbo',
+      typingMode: 'off',
+      maxBubblesPerPage: 3,
+    });
+    updateAudio({
+      voiceModel: 'eleven_v3',
+      senderVoiceStyle: 'deadpan',
+      receiverVoiceStyle: 'dramatic',
+      sfxEnabled: true,
+      messagePopsEnabled: false,
+      autoBoom: true,
+      musicTrack: 'none',
+    });
+    setGenStatusNote('Viral Shorts Formula applied: Compact card, Reactive faces, Turbo pace, Auto-Boom & Dry Mix.');
+  };
 
   useEffect(() => {
     const vid = videoElRef.current;
@@ -264,10 +303,15 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     setTestingRole(role);
     setPreviewError(null);
     const voiceId = role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
+    const roleStyle = role === 'sender' ? senderStyle : receiverStyle;
     const sample =
       role === 'sender'
-        ? "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
-        : 'Relax, I literally left him there for ten minutes, nothing crazy.';
+        ? roleStyle === 'deadpan' || roleStyle === 'calm'
+          ? "lol no. a bomb would be fine. you got any pets?"
+          : "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
+        : roleStyle === 'deadpan' || roleStyle === 'calm'
+          ? 'Relax, I literally left him there for ten minutes, nothing crazy.'
+          : "STOP DOING THAT!! I'M NOT SCARED!! 😭";
     try {
       const ok = await previewBuiltInVoice(
         voiceId,
@@ -275,7 +319,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         audio.voiceRate,
         audio.voiceVolume,
         audio.voiceModel || 'eleven_v3',
-        audio.voiceStyle || 'dramatic',
+        roleStyle,
       );
       if (!ok) {
         setPreviewError(getLastTtsError() || 'Voice preview failed — check your ElevenLabs API key or quota.');
@@ -289,6 +333,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     updateAudio({
       voiceModel: 'eleven_v3',
       voiceStyle: 'dramatic',
+      senderVoiceStyle: 'dramatic',
+      receiverVoiceStyle: 'dramatic',
       senderVoice: 'adam',
       receiverVoice: 'jessica',
       voiceRate: 1.0,
@@ -296,6 +342,20 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     updateThread(activeThread.id, { voiceId: 'jessica' });
     setPreviewError(null);
     setGenStatusNote('Loaded Adam + Jessica (Eleven v3 · Expressive Shouting).');
+  };
+
+  const applyComedyContrastPreset = () => {
+    updateAudio({
+      voiceModel: 'eleven_v3',
+      senderVoiceStyle: 'deadpan',
+      receiverVoiceStyle: 'dramatic',
+      sfxEnabled: true,
+      messagePopsEnabled: false,
+      autoBoom: true,
+      musicTrack: 'none',
+    });
+    setPreviewError(null);
+    setGenStatusNote('Dry Viral Mix applied: Me = Deadpan, Contact = Dramatic, Auto-Boom ON, Music OFF.');
   };
 
   const handleGenerateAllLines = async () => {
@@ -638,6 +698,46 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 Full Screen
               </button>
             </div>
+
+            <div className="space-y-2 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
+              <label className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-medium text-[var(--kc-ink)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Smile className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                  Reactive bubble faces
+                </span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(project.mascotAvatars)}
+                  onChange={(e) => updateProject({ mascotAvatars: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                />
+              </label>
+
+              {project.overlayLayout === 'floating' && (
+                <label className="flex cursor-pointer items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-2 text-[11px] font-medium text-[var(--kc-ink)]">
+                  <span>Compact 3-line viral card</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(project.compactCard)}
+                    onChange={(e) => updateProject({ compactCard: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                  />
+                </label>
+              )}
+
+              <button
+                type="button"
+                onClick={applyViralShortsFormula}
+                className={`mt-1 flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                  isViralFormulaActive
+                    ? 'border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] text-[var(--kc-ok-text)]'
+                    : 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-accent-text)] hover:bg-[var(--kc-accent)] hover:text-[var(--kc-accent-fg)]'
+                }`}
+              >
+                <Zap className="h-3 w-3" />
+                {isViralFormulaActive ? 'Viral Shorts Formula Active' : '1-Click Viral Shorts Formula'}
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -665,7 +765,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
           <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div>
               <span className="mb-1.5 block text-[11px] font-medium text-[var(--kc-body)]">Pace</span>
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                 {PACE_OPTIONS.map((p) => {
                   const active = (timing.pace ?? 'normal') === p.id;
                   return (
@@ -1172,7 +1272,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="inline-flex items-center gap-1.5 text-[var(--kc-body)]">
                     <span className={`h-2 w-2 rounded-full ${hasApiKey ? 'bg-emerald-400' : 'bg-amber-400'}`} />
                     {hasApiKey
@@ -1181,14 +1281,24 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                         : 'Key saved · Premade ready'
                       : 'No API key yet'}
                   </span>
-                  <button
-                    type="button"
-                    onClick={applyViralVoicePreset}
-                    className="font-semibold text-[var(--kc-accent-text)] hover:underline"
-                    title="Reset voices to Eleven v3 Expressive Shouting (Adam + Jessica)"
-                  >
-                    Use video voices
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={applyComedyContrastPreset}
+                      className="font-semibold text-[var(--kc-accent-text)] hover:underline"
+                      title="Me = Deadpan, Contact = Dramatic, Auto-Boom ON, Music OFF"
+                    >
+                      Dry Viral Mix
+                    </button>
+                    <button
+                      type="button"
+                      onClick={applyViralVoicePreset}
+                      className="font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)] hover:underline"
+                      title="Reset voices to Eleven v3 Expressive Shouting (Adam + Jessica)"
+                    >
+                      Reset voices
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -1209,33 +1319,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </select>
                   <p className="mt-1 text-[11px] leading-snug text-[var(--kc-muted)]">
                     {(audio.voiceModel || 'eleven_v3') === 'eleven_v3'
-                      ? 'ALL-CAPS lines & capped words auto-shout with Eleven v3. Click any bubble to force Shout or Whisper.'
-                      : 'Switch to Eleven v3 above for true vocal shouting and whispering on ALL-CAPS words.'}
+                      ? 'Eleven v3 auto-reads ALL-CAPS, crying, panic, and laughing emojis with real emotion tags.'
+                      : 'Switch to Eleven v3 above for true vocal shouting, crying, and panic cues.'}
                   </p>
-                </div>
-
-                <div>
-                  <span className="mb-1 block text-[11px] font-medium text-[var(--kc-body)]">Delivery style</span>
-                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                    {VOICE_STYLE_OPTIONS.map((st) => {
-                      const active = (audio.voiceStyle ?? 'dramatic') === st.id;
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => updateAudio({ voiceStyle: st.id })}
-                          className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
-                            active
-                              ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                              : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                          }`}
-                        >
-                          {st.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-1 text-[11px] leading-snug text-[var(--kc-muted)]">{activeStyleMeta.note}</p>
                 </div>
 
                 <div>
@@ -1286,6 +1372,23 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       ))}
                     </optgroup>
                   </select>
+                  <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                    {VOICE_STYLE_OPTIONS.map((st) => (
+                      <button
+                        key={`r-${st.id}`}
+                        type="button"
+                        onClick={() => updateAudio({ receiverVoiceStyle: st.id })}
+                        title={st.note}
+                        className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                          receiverStyle === st.id
+                            ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                            : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
@@ -1330,6 +1433,23 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       ))}
                     </optgroup>
                   </select>
+                  <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                    {VOICE_STYLE_OPTIONS.map((st) => (
+                      <button
+                        key={`s-${st.id}`}
+                        type="button"
+                        onClick={() => updateAudio({ senderVoiceStyle: st.id })}
+                        title={st.note}
+                        className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                          senderStyle === st.id
+                            ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                            : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <button
@@ -1493,15 +1613,37 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     />
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
-                    <span>Whoosh on chat switches</span>
-                    <input
-                      type="checkbox"
-                      checked={audio.sceneCutSfx ?? true}
-                      onChange={(e) => updateAudio({ sceneCutSfx: e.target.checked })}
-                      className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
-                    />
-                  </label>
+                  <div className="space-y-1.5">
+                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                      <span>Message send/receive pops</span>
+                      <input
+                        type="checkbox"
+                        checked={audio.messagePopsEnabled ?? true}
+                        onChange={(e) => updateAudio({ messagePopsEnabled: e.target.checked })}
+                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                      />
+                    </label>
+
+                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                      <span>Auto-Boom on punchlines</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(audio.autoBoom)}
+                        onChange={(e) => updateAudio({ autoBoom: e.target.checked })}
+                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                      />
+                    </label>
+
+                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                      <span>Whoosh on chat switches</span>
+                      <input
+                        type="checkbox"
+                        checked={audio.sceneCutSfx ?? true}
+                        onChange={(e) => updateAudio({ sceneCutSfx: e.target.checked })}
+                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                      />
+                    </label>
+                  </div>
 
                   <div>
                     <span className="mb-1 block text-[11px] font-medium text-[var(--kc-body)]">

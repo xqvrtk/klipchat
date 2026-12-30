@@ -9,6 +9,7 @@ import type {
   VoiceToneOverride,
 } from '../types/klipchat';
 import { computeTimeline } from './timeline';
+import { resolveAutoBoomEventIds } from './expressions';
 import {
   analyzeVoiceLine,
   getToneGainMultiplier,
@@ -233,35 +234,50 @@ export function scheduleStingerSfx(
   const t = Math.max(ctx.currentTime, whenSec);
 
   if (stinger === 'vine-boom') {
-    // Classic saturated 808 sub-bass drop + warm chest-punch transient
+    // Deep viral Shorts 808 Vine Boom: punchy chest thump transient + saturated sub-drop tail
     const shaper = ctx.createWaveShaper();
-    shaper.curve = createSoftClipCurve(12);
+    shaper.curve = createSoftClipCurve(18);
     shaper.oversample = '2x';
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(340, t);
-    lp.frequency.exponentialRampToValueAtTime(110, t + 0.72);
+    lp.frequency.setValueAtTime(520, t);
+    lp.frequency.exponentialRampToValueAtTime(125, t + 0.85);
+    lp.Q.value = 1.4;
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, t);
-    master.gain.linearRampToValueAtTime(volume * 0.78, t + 0.012);
-    master.gain.exponentialRampToValueAtTime(volume * 0.42, t + 0.24);
-    master.gain.exponentialRampToValueAtTime(0.0001, t + 0.92);
+    master.gain.linearRampToValueAtTime(volume * 0.92, t + 0.009);
+    master.gain.exponentialRampToValueAtTime(volume * 0.54, t + 0.22);
+    master.gain.exponentialRampToValueAtTime(0.0001, t + 1.12);
 
+    // Primary resonant 808 sub pitch-drop (hits hard on both headphones and phone speakers)
     const sub = ctx.createOscillator();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(132, t);
-    sub.frequency.exponentialRampToValueAtTime(48, t + 0.09);
-    sub.frequency.exponentialRampToValueAtTime(34, t + 0.88);
+    sub.frequency.setValueAtTime(148, t);
+    sub.frequency.exponentialRampToValueAtTime(54, t + 0.065);
+    sub.frequency.exponentialRampToValueAtTime(29, t + 1.05);
 
+    // Warm harmonic chest-punch body
     const body = ctx.createOscillator();
     body.type = 'triangle';
-    body.frequency.setValueAtTime(195, t);
-    body.frequency.exponentialRampToValueAtTime(62, t + 0.075);
+    body.frequency.setValueAtTime(235, t);
+    body.frequency.exponentialRampToValueAtTime(68, t + 0.055);
+    body.frequency.exponentialRampToValueAtTime(42, t + 0.28);
     const bodyGain = ctx.createGain();
-    bodyGain.gain.setValueAtTime(0.55, t);
-    bodyGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    bodyGain.gain.setValueAtTime(0.68, t);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+
+    // Low-passed percussive slam transient
+    const thud = ctx.createBufferSource();
+    thud.buffer = createNoiseBuffer(ctx, 0.14);
+    const thudLp = ctx.createBiquadFilter();
+    thudLp.type = 'lowpass';
+    thudLp.frequency.setValueAtTime(460, t);
+    thudLp.frequency.exponentialRampToValueAtTime(95, t + 0.12);
+    const thudGain = ctx.createGain();
+    thudGain.gain.setValueAtTime(volume * 0.58, t);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
 
     sub.connect(shaper);
     body.connect(bodyGain);
@@ -270,10 +286,16 @@ export function scheduleStingerSfx(
     lp.connect(master);
     master.connect(destination);
 
+    thud.connect(thudLp);
+    thudLp.connect(thudGain);
+    thudGain.connect(destination);
+
     sub.start(t);
-    sub.stop(t + 0.96);
+    sub.stop(t + 1.16);
     body.start(t);
-    body.stop(t + 0.16);
+    body.stop(t + 0.3);
+    thud.start(t);
+    thud.stop(t + 0.14);
     return;
   }
 
@@ -689,24 +711,35 @@ export async function renderMixedTimelineAudio(
     }
   }
 
-  // 3. Per-message theme-matched pop SFX, viral stingers, and AI voiceover tracks
+  // 3. Per-message theme-matched pop SFX, viral stingers (manual + Auto-Boom), and AI voiceover tracks
+  const autoBoomIds = resolveAutoBoomEventIds(syncedTimeline, project);
+  const playMessagePops = project.audio.messagePopsEnabled ?? true;
+
   for (const ev of syncedTimeline.events) {
     if (project.audio.sfxEnabled) {
-      scheduleMessageSfx(
-        offline,
-        offline.destination,
-        ev.appearSec,
-        ev.message.role,
-        project.audio.sfxVolume,
-        project.audio.sfxPack ?? 'auto',
-        project.theme,
-      );
-      if (ev.message.sfxStinger && ev.message.sfxStinger !== 'none') {
+      if (playMessagePops) {
+        scheduleMessageSfx(
+          offline,
+          offline.destination,
+          ev.appearSec,
+          ev.message.role,
+          project.audio.sfxVolume,
+          project.audio.sfxPack ?? 'auto',
+          project.theme,
+        );
+      }
+      const effectiveStinger =
+        ev.message.sfxStinger && ev.message.sfxStinger !== 'none'
+          ? ev.message.sfxStinger
+          : autoBoomIds.has(ev.message.id)
+            ? 'vine-boom'
+            : undefined;
+      if (effectiveStinger) {
         scheduleStingerSfx(
           offline,
           offline.destination,
           ev.appearSec,
-          ev.message.sfxStinger,
+          effectiveStinger,
           project.audio.sfxVolume,
         );
       }
@@ -714,7 +747,7 @@ export async function renderMixedTimelineAudio(
 
     const voiceBuf = ttsBuffers.get(ev.message.id);
     if (voiceBuf) {
-      const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone);
+      const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone, ev.message.mood);
       const effectiveGain = Math.min(
         1.0,
         project.audio.voiceVolume * getToneGainMultiplier(analyzed.tone),

@@ -1,5 +1,12 @@
 import { CURATED_VOICES, type CuratedVoice } from '../data/presets';
-import type { ComputedTimeline, StudioProject, VoiceToneOverride } from '../types/klipchat';
+import type {
+  ComputedTimeline,
+  MascotMood,
+  ResolvedMascotMood,
+  StudioProject,
+  VoiceToneOverride,
+} from '../types/klipchat';
+import { detectMessageMood } from './expressions';
 
 const DB_NAME = 'klipchat_tts_cache_v5';
 const STORE_NAME = 'audio_blobs';
@@ -53,10 +60,13 @@ export interface AnalyzedVoiceLine {
   tone: EffectiveVoiceTone;
   hasEmphaticCaps: boolean;
   isAutoDetected: boolean;
+  mood: ResolvedMascotMood;
+  hasLaugh: boolean;
 }
 
 export interface VoiceFetchOptions {
   voiceTone?: VoiceToneOverride;
+  mood?: MascotMood;
   previousText?: string;
   nextText?: string;
 }
@@ -69,22 +79,27 @@ function isEmphaticCapsWord(token: string): boolean {
 }
 
 /**
- * Inspects a chat message and optional per-bubble tone override to determine whether the line
- * should be shouted, whispered, or have inline emphasis on ALL-CAPS words.
+ * Inspects a raw chat message (including emojis!) and optional per-bubble overrides to determine
+ * vocal intensity (shout / whisper / normal) and emotional nuance (crying / panicked / laughing)
+ * for Eleven v3 audio tags and volume dynamics.
  */
 export function analyzeVoiceLine(
-  text: string,
+  rawText: string,
   override?: VoiceToneOverride,
+  moodOverride?: MascotMood,
 ): AnalyzedVoiceLine {
-  const clean = text.trim();
+  const clean = rawText.trim();
+  const mood = detectMessageMood(clean, moodOverride);
+  const hasLaugh = /[\u{1F602}\u{1F923}]|\b(lol|lmao|haha)\b/iu.test(clean);
+
   if (override === 'shout') {
-    return { tone: 'shout', hasEmphaticCaps: true, isAutoDetected: false };
+    return { tone: 'shout', hasEmphaticCaps: true, isAutoDetected: false, mood, hasLaugh };
   }
   if (override === 'whisper') {
-    return { tone: 'whisper', hasEmphaticCaps: false, isAutoDetected: false };
+    return { tone: 'whisper', hasEmphaticCaps: false, isAutoDetected: false, mood, hasLaugh };
   }
   if (override === 'normal') {
-    return { tone: 'normal', hasEmphaticCaps: false, isAutoDetected: false };
+    return { tone: 'normal', hasEmphaticCaps: false, isAutoDetected: false, mood, hasLaugh };
   }
 
   const letters = clean.match(/[A-Za-z]/g) ?? [];
@@ -101,13 +116,15 @@ export function analyzeVoiceLine(
     hasDoubleExclaim;
 
   if (isWholeShout) {
-    return { tone: 'shout', hasEmphaticCaps: true, isAutoDetected: true };
+    return { tone: 'shout', hasEmphaticCaps: true, isAutoDetected: true, mood, hasLaugh };
   }
 
   return {
     tone: 'normal',
     hasEmphaticCaps: emphaticCapsCount >= 1,
     isAutoDetected: emphaticCapsCount >= 1,
+    mood,
+    hasLaugh,
   };
 }
 
@@ -342,18 +359,19 @@ async function idbSet(key: string, value: ArrayBuffer): Promise<void> {
 
 export function getTtsCacheKey(
   voiceId: string,
-  text: string,
+  rawText: string,
   rate = 1.0,
   modelId = 'eleven_v3',
   voiceStyle = 'dramatic',
   voiceTone: VoiceToneOverride = 'auto',
+  moodOverride?: MascotMood,
 ): string {
   const resolved = resolveElevenLabsVoiceId(voiceId);
   const normRate = modelId === 'eleven_v3' ? 'auto' : rate.toFixed(2);
-  const normText = text.trim();
-  const analyzed = analyzeVoiceLine(normText, voiceTone);
-  const toneTag = `${analyzed.tone}${analyzed.hasEmphaticCaps ? '+caps' : ''}`;
-  return `elevenlabs:${modelId}:${voiceStyle}:${toneTag}:${resolved}:${normRate}:${normText}`;
+  const cleanSpeech = sanitizeForSpeech(rawText);
+  const analyzed = analyzeVoiceLine(rawText, voiceTone, moodOverride);
+  const toneTag = `${analyzed.tone}${analyzed.hasEmphaticCaps ? '+caps' : ''}:${analyzed.mood}${analyzed.hasLaugh ? '+lol' : ''}`;
+  return `elevenlabs:${modelId}:${voiceStyle}:${toneTag}:${resolved}:${normRate}:${cleanSpeech}`;
 }
 
 function sanitizeForSpeech(input: string): string {
@@ -367,48 +385,57 @@ function sanitizeForSpeech(input: string): string {
 
 /**
  * Formats the text payload strictly for ElevenLabs TTS (never alters the on-screen chat bubble).
- * - On `eleven_v3`: injects native `[shouting]` / `[whispering]` Audio Tags so ALL-CAPS lines
- *   and emphatic capped words are genuinely shouted!
- * - On v2/v2.5 models: NEVER sends bracket tags (they would be spoken aloud); adds subtle `!`
- *   on shouted lines to heighten vocal projection.
+ * - On `eleven_v3`: injects native emotion Audio Tags (`[shouting]`, `[crying]`, `[panicked]`,
+ *   `[whispering]`, `[laughs]`, `[nervously]`) derived from ALL-CAPS + emojis + mood!
+ * - Respects `deadpan` speaker style by keeping delivery dry and understated unless explicitly forced.
  */
 function formatSpeechText(
   cleanText: string,
   modelId: string,
+  voiceStyle: string,
   analyzed: AnalyzedVoiceLine,
 ): string {
   const isV3 = modelId === 'eleven_v3';
+  const isDeadpan = voiceStyle === 'deadpan' && analyzed.isAutoDetected;
+
+  if (isDeadpan) {
+    return cleanText;
+  }
 
   if (analyzed.tone === 'whisper') {
-    if (isV3) {
-      return `[whispering] ${cleanText}`;
-    }
-    return cleanText;
+    return isV3 ? `[whispering] ${cleanText}` : cleanText;
   }
 
   if (analyzed.tone === 'shout') {
     const punctuated = /[!?.]$/.test(cleanText) ? cleanText : `${cleanText}!`;
     if (isV3) {
+      if (analyzed.mood === 'crying') return `[crying] [shouting] ${punctuated}`;
+      if (analyzed.mood === 'worried' || analyzed.mood === 'shocked') return `[panicked] [shouting] ${punctuated}`;
       return `[shouting] ${punctuated}`;
     }
     return punctuated;
   }
 
-  if (isV3 && analyzed.hasEmphaticCaps) {
-    // Inject [shouting] right before the start of the first emphatic ALL-CAPS phrase
-    const tokens = cleanText.split(' ');
-    let firstCapsIdx = tokens.findIndex(isEmphaticCapsWord);
-    while (firstCapsIdx > 0) {
-      const prevLetters = tokens[firstCapsIdx - 1].replace(/[^A-Za-z]/g, '');
-      if (prevLetters.length >= 1 && prevLetters === prevLetters.toUpperCase()) {
-        firstCapsIdx -= 1;
-      } else {
-        break;
+  if (isV3) {
+    if (analyzed.mood === 'crying') return `[crying] ${cleanText}`;
+    if (analyzed.hasLaugh) return `[laughs] ${cleanText}`;
+    if (analyzed.mood === 'worried') return `[nervously] ${cleanText}`;
+    if (analyzed.hasEmphaticCaps) {
+      // Inject [shouting] right before the start of the first emphatic ALL-CAPS phrase
+      const tokens = cleanText.split(' ');
+      let firstCapsIdx = tokens.findIndex(isEmphaticCapsWord);
+      while (firstCapsIdx > 0) {
+        const prevLetters = tokens[firstCapsIdx - 1].replace(/[^A-Za-z]/g, '');
+        if (prevLetters.length >= 1 && prevLetters === prevLetters.toUpperCase()) {
+          firstCapsIdx -= 1;
+        } else {
+          break;
+        }
       }
-    }
-    if (firstCapsIdx >= 0) {
-      tokens.splice(firstCapsIdx, 0, '[shouting]');
-      return tokens.join(' ');
+      if (firstCapsIdx >= 0) {
+        tokens.splice(firstCapsIdx, 0, '[shouting]');
+        return tokens.join(' ');
+      }
     }
   }
 
@@ -425,14 +452,22 @@ function buildRequestBody(
   nextText?: string,
 ): Record<string, unknown> {
   const resolvedModel = modelId || 'eleven_v3';
-  const speechText = formatSpeechText(cleanText, resolvedModel, analyzed);
+  const speechText = formatSpeechText(cleanText, resolvedModel, voiceStyle, analyzed);
 
   if (resolvedModel === 'eleven_v3') {
     // Eleven v3 requires discrete stability strictly in {0.0, 0.5, 1.0} and rejects speed / previous_text
     let stability = 0.0;
-    if (analyzed.tone === 'shout' || analyzed.tone === 'whisper' || analyzed.hasEmphaticCaps) {
-      stability = 0.0; // Creative: full vocal range for [shouting] / [whispering]
-    } else if (voiceStyle === 'calm') {
+    if (voiceStyle === 'deadpan' && analyzed.isAutoDetected) {
+      stability = 1.0; // Robust dry understated delivery
+    } else if (
+      analyzed.tone === 'shout' ||
+      analyzed.tone === 'whisper' ||
+      analyzed.hasEmphaticCaps ||
+      analyzed.mood === 'crying' ||
+      analyzed.mood === 'worried'
+    ) {
+      stability = 0.0; // Creative: full vocal range for [shouting] / [crying] / [panicked]
+    } else if (voiceStyle === 'calm' || voiceStyle === 'deadpan') {
       stability = 1.0; // Robust
     } else if (voiceStyle === 'natural') {
       stability = 0.5; // Natural
@@ -449,7 +484,15 @@ function buildRequestBody(
   const baseSpeed = Math.max(0.7, Math.min(1.2, Number.isFinite(rate) ? rate : 1.0));
   let voiceSettings: Record<string, number | boolean>;
 
-  if (analyzed.tone === 'shout') {
+  if (voiceStyle === 'deadpan' && analyzed.isAutoDetected) {
+    voiceSettings = {
+      stability: 0.84,
+      similarity_boost: 0.78,
+      style: 0.0,
+      use_speaker_boost: true,
+      speed: baseSpeed,
+    };
+  } else if (analyzed.tone === 'shout') {
     voiceSettings = {
       stability: 0.22,
       similarity_boost: 0.85,
@@ -529,8 +572,8 @@ export async function fetchVoiceBytes(
   if (!clean) return null;
 
   const voiceTone = options?.voiceTone ?? 'auto';
-  const analyzed = analyzeVoiceLine(clean, voiceTone);
-  const key = getTtsCacheKey(voiceId, clean, rate, modelId, voiceStyle, voiceTone);
+  const analyzed = analyzeVoiceLine(text, voiceTone, options?.mood);
+  const key = getTtsCacheKey(voiceId, text, rate, modelId, voiceStyle, voiceTone, options?.mood);
   const memHit = rawMemoryCache.get(key);
   if (memHit) return memHit;
 
@@ -628,11 +671,11 @@ export async function getVoiceAudioBuffer(
   if (!clean) return null;
 
   const voiceTone = options?.voiceTone ?? 'auto';
-  const key = getTtsCacheKey(voiceId, clean, rate, modelId, voiceStyle, voiceTone);
+  const key = getTtsCacheKey(voiceId, text, rate, modelId, voiceStyle, voiceTone, options?.mood);
   const decodedHit = decodedBufferCache.get(key);
   if (decodedHit) return decodedHit;
 
-  const bytes = await fetchVoiceBytes(clean, voiceId, rate, modelId, voiceStyle, options);
+  const bytes = await fetchVoiceBytes(text, voiceId, rate, modelId, voiceStyle, options);
   if (!bytes) return null;
 
   const AudioCtx =
@@ -692,15 +735,21 @@ export async function prefetchProjectVoices(
       const nextText =
         nextEv && nextEv.threadIndex === ev.threadIndex ? nextEv.message.text : undefined;
 
+      const speakerStyle =
+        ev.message.role === 'sender'
+          ? project.audio.senderVoiceStyle || project.audio.voiceStyle || 'dramatic'
+          : project.audio.receiverVoiceStyle || project.audio.voiceStyle || 'dramatic';
+
       const buf = await getVoiceAudioBuffer(
         ev.message.text,
         voiceId,
         project.audio.voiceRate,
         audioCtx,
         project.audio.voiceModel || 'eleven_v3',
-        project.audio.voiceStyle || 'dramatic',
+        speakerStyle,
         {
           voiceTone: ev.message.voiceTone,
+          mood: ev.message.mood,
           previousText,
           nextText,
         },

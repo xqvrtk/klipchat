@@ -1,6 +1,7 @@
 import type {
   ChatMessage,
   ChatThread,
+  MascotMood,
   MessageSfxId,
   SenderRole,
   VoiceToneOverride,
@@ -60,6 +61,38 @@ const TONE_TAG_MAP: Record<string, VoiceToneOverride> = {
   normal: 'normal',
   calm: 'normal',
   auto: 'auto',
+};
+
+const MOOD_TAG_MAP: Record<string, MascotMood> = {
+  auto: 'auto',
+  smug: 'smug',
+  grin: 'smug',
+  devil: 'smug',
+  happy: 'happy',
+  smile: 'happy',
+  calm: 'happy',
+  angry: 'angry',
+  mad: 'angry',
+  furious: 'angry',
+  shocked: 'shocked',
+  gasp: 'shocked',
+  skull: 'shocked',
+  worried: 'worried',
+  sweat: 'worried',
+  sweating: 'worried',
+  nervous: 'worried',
+  panic: 'worried',
+  crying: 'crying',
+  cry: 'crying',
+  sobbing: 'crying',
+  skeptical: 'skeptical',
+  sus: 'skeptical',
+  sideeye: 'skeptical',
+  sad: 'sad',
+  pity: 'sad',
+  eyeroll: 'eyeroll',
+  'eye-roll': 'eyeroll',
+  unimpressed: 'eyeroll',
 };
 
 const AVATAR_PALETTE = ['#7A7A80', '#0060CC', '#6B4EFF', '#059669', '#D97706', '#E11D48'];
@@ -124,6 +157,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
   let pendingImage: { url: string; label: string } | undefined;
   let pendingSfx: MessageSfxId | undefined;
   let pendingTone: VoiceToneOverride | undefined;
+  let pendingMood: MascotMood | undefined;
 
   const ensureThread = (name = 'Alex', auto = false): ChatThread => {
     const t: ChatThread = {
@@ -158,6 +192,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       pendingImage = undefined;
       pendingSfx = undefined;
       pendingTone = undefined;
+      pendingMood = undefined;
       continue;
     }
 
@@ -173,12 +208,23 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
         pendingImage = undefined;
         pendingSfx = undefined;
         pendingTone = undefined;
+        pendingMood = undefined;
+        continue;
+      }
+    }
+
+    // [MOOD: crying] / [FACE: angry]
+    const moodMatch = line.match(/^\[(?:MOOD|FACE|EXPRESSION)\s*:\s*([^\]]+)\]$/i);
+    if (moodMatch) {
+      const mappedMood = MOOD_TAG_MAP[moodMatch[1].trim().toLowerCase()];
+      if (mappedMood) {
+        pendingMood = mappedMood === 'auto' ? undefined : mappedMood;
         continue;
       }
     }
 
     // [TONE: shout] / [TONE: whisper] / [SHOUT] / [WHISPER]
-    const toneMatch = line.match(/^\[(?:(?:TONE|VOICE|MOOD)\s*:\s*)?([a-z]+)\]$/i);
+    const toneMatch = line.match(/^\[(?:(?:TONE|VOICE)\s*:\s*)?([a-z]+)\]$/i);
     if (toneMatch) {
       const mappedTone = TONE_TAG_MAP[toneMatch[1].trim().toLowerCase()];
       if (mappedTone) {
@@ -303,6 +349,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       showTyping: pendingTyping || undefined,
       sfxStinger: pendingSfx,
       voiceTone: pendingTone,
+      mood: pendingMood,
     };
 
     currentThread!.messages.push(msg);
@@ -311,6 +358,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
     pendingImage = undefined;
     pendingSfx = undefined;
     pendingTone = undefined;
+    pendingMood = undefined;
   }
 
   const nonEmptyThreads = threads.filter((t) => t.messages.length > 0);
@@ -337,6 +385,9 @@ export function serializeThreadsToScript(threads: ChatThread[]): string {
         }
         if (m.voiceTone && m.voiceTone !== 'auto') {
           lines.push(`[TONE: ${m.voiceTone}]`);
+        }
+        if (m.mood && m.mood !== 'auto') {
+          lines.push(`[MOOD: ${m.mood}]`);
         }
         if (m.sfxStinger && m.sfxStinger !== 'none') {
           lines.push(`[SFX: ${SFX_TO_SHORT_TAG[m.sfxStinger] || m.sfxStinger}]`);

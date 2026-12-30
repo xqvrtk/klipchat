@@ -14,11 +14,13 @@ export function estimateMessageDurationSec(
   baseDelaySec: number,
   secPerChar: number,
   voiceRate = 1.0,
+  minFloor = 0.95,
 ): number {
   const cleanLen = text.trim().length;
-  const textSec = cleanLen > 0 ? Math.max(0.75, baseDelaySec + cleanLen * secPerChar) / Math.max(0.7, voiceRate) : 0;
-  const imageBonus = hasImage ? 1.15 : 0;
-  return Math.max(0.95, textSec + imageBonus);
+  const textSec =
+    cleanLen > 0 ? Math.max(minFloor * 0.78, baseDelaySec + cleanLen * secPerChar) / Math.max(0.7, voiceRate) : 0;
+  const imageBonus = hasImage ? (minFloor < 0.8 ? 0.65 : 1.15) : 0;
+  return Math.max(minFloor, textSec + imageBonus);
 }
 
 /**
@@ -27,7 +29,8 @@ export function estimateMessageDurationSec(
  * clear cleanly so the lower half stays open for gameplay, and switching threads restores header).
  */
 export function getPaceMultiplier(pace: StudioProject['timing']['pace'] = 'normal'): number {
-  if (pace === 'very-fast') return 0.5;
+  if (pace === 'turbo') return 0.42;
+  if (pace === 'very-fast') return 0.54;
   if (pace === 'fast') return 0.72;
   return 1.0;
 }
@@ -39,8 +42,10 @@ export function computeTimeline(
   const events: TimelineMessageEvent[] = [];
   const threadRanges: ComputedTimeline['threadRanges'] = [];
   const { timing, audio } = project;
+  const isTurbo = timing.pace === 'turbo';
+  const isCompact = Boolean(project.compactCard && project.overlayLayout === 'floating');
   const paceMult = getPaceMultiplier(timing.pace);
-  const maxPerPage = Math.max(3, Math.min(8, timing.maxBubblesPerPage));
+  const maxPerPage = Math.max(2, Math.min(8, timing.maxBubblesPerPage));
 
   let cursorSec = 0; // Immediate 0:00 hook bubble (no empty opening frame!)
 
@@ -50,7 +55,7 @@ export function computeTimeline(
     const threadStartSec = cursorSec;
 
     if (threadIndex > 0) {
-      const pause = Math.max(0.2, Math.min(0.55, timing.chatSwitchPauseSec * 0.35 * paceMult));
+      const pause = isTurbo ? 0.16 : Math.max(0.2, Math.min(0.55, timing.chatSwitchPauseSec * 0.35 * paceMult));
       cursorSec += pause;
     }
 
@@ -62,9 +67,15 @@ export function computeTimeline(
       // Visual height weight so tall messages / inline images paginate early cleanly
       const lineEstimate = Math.max(1, Math.ceil(msg.text.length / 26));
       const visualWeight = (msg.imageUrl ? 2.6 : 0) + 0.85 + lineEstimate * 0.45;
-      const pageCapacity = pageIndex === 0 ? maxPerPage : maxPerPage + 0.6;
+      const effectiveMaxPerPage = isCompact ? (pageIndex === 0 ? Math.min(maxPerPage, 4) : Math.min(maxPerPage, 3)) : maxPerPage;
+      const pageCapacity = isCompact ? effectiveMaxPerPage + 0.5 : pageIndex === 0 ? maxPerPage : maxPerPage + 0.6;
+      const photoForcesFreshPage =
+        Boolean(msg.imageUrl) && countOnPage > 0 && (isCompact || countOnPage >= 2);
 
-      if (countOnPage > 0 && (countOnPage >= maxPerPage || weightOnPage + visualWeight > pageCapacity + 1.4)) {
+      if (
+        photoForcesFreshPage ||
+        (countOnPage > 0 && (countOnPage >= effectiveMaxPerPage || weightOnPage + visualWeight > pageCapacity + 1.4))
+      ) {
         pageIndex += 1;
         weightOnPage = 0;
         countOnPage = 0;
@@ -80,7 +91,8 @@ export function computeTimeline(
 
       const shouldType =
         msg.showTyping === true ||
-        (msg.showTyping !== false &&
+        (!isTurbo &&
+          msg.showTyping !== false &&
           ((timing.typingMode === 'receiver' && msg.role === 'receiver') ||
             timing.typingMode === 'both'));
 
@@ -100,11 +112,13 @@ export function computeTimeline(
               msg.text,
               Boolean(msg.imageUrl),
               timing.baseDelaySec * paceMult,
-              timing.secPerChar * paceMult,
+              timing.secPerChar * (isTurbo ? 0.68 : paceMult),
               audio.voiceRate,
+              isTurbo ? 0.58 : 0.95,
             );
 
-      const postHold = (msg.holdSec !== undefined ? msg.holdSec : 0.22) * paceMult;
+      const postHold =
+        msg.holdSec !== undefined ? msg.holdSec * paceMult : isTurbo ? 0.05 : 0.22 * paceMult;
       const endSec = appearSec + voiceDurationSec + postHold;
 
       events.push({

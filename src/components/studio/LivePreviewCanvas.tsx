@@ -7,6 +7,7 @@ import {
   scheduleSceneCutSfx,
   scheduleStingerSfx,
 } from '../../lib/audioEngine';
+import { resolveAutoBoomEventIds } from '../../lib/expressions';
 import { CanvasLayerCache, renderStudioFrame } from '../../lib/renderer';
 import { computeTimeline } from '../../lib/timeline';
 import {
@@ -230,6 +231,8 @@ export function LivePreviewCanvas() {
         (acc, r, idx) => (idx > 0 && r.startSec < startFrom ? idx : acc),
         0,
       );
+      const autoBoomIds = resolveAutoBoomEventIds(playTimeline, currentProj);
+      const playMessagePops = currentProj.audio.messagePopsEnabled ?? true;
 
       // Start native GPU-decoded background <video> directly (ZERO canvas pixel readback!)
       const vid = previewVideoRef.current;
@@ -307,28 +310,36 @@ export function LivePreviewCanvas() {
               lastTriggeredIdx = i;
 
               if (currentProj.audio.sfxEnabled && audioCtx && audioCtx.state !== 'closed') {
-                scheduleMessageSfx(
-                  audioCtx,
-                  audioCtx.destination,
-                  audioCtx.currentTime,
-                  ev.message.role,
-                  currentProj.audio.sfxVolume,
-                  currentProj.audio.sfxPack ?? 'auto',
-                  currentProj.theme,
-                );
-                if (ev.message.sfxStinger && ev.message.sfxStinger !== 'none') {
+                if (playMessagePops) {
+                  scheduleMessageSfx(
+                    audioCtx,
+                    audioCtx.destination,
+                    audioCtx.currentTime,
+                    ev.message.role,
+                    currentProj.audio.sfxVolume,
+                    currentProj.audio.sfxPack ?? 'auto',
+                    currentProj.theme,
+                  );
+                }
+                const effectiveStinger =
+                  ev.message.sfxStinger && ev.message.sfxStinger !== 'none'
+                    ? ev.message.sfxStinger
+                    : autoBoomIds.has(ev.message.id)
+                      ? 'vine-boom'
+                      : undefined;
+                if (effectiveStinger) {
                   scheduleStingerSfx(
                     audioCtx,
                     audioCtx.destination,
                     audioCtx.currentTime,
-                    ev.message.sfxStinger,
+                    effectiveStinger,
                     currentProj.audio.sfxVolume,
                   );
                 }
               }
 
               if (currentProj.audio.voicesEnabled && ev.message.text.trim()) {
-                const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone);
+                const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone, ev.message.mood);
                 const lineGain = Math.min(
                   1.0,
                   currentProj.audio.voiceVolume * getToneGainMultiplier(analyzed.tone),
@@ -357,6 +368,10 @@ export function LivePreviewCanvas() {
                     (ev.message.role === 'sender'
                       ? currentProj.audio.senderVoice
                       : threadVoice || currentProj.audio.receiverVoice);
+                  const speakerStyle =
+                    ev.message.role === 'sender'
+                      ? currentProj.audio.senderVoiceStyle || currentProj.audio.voiceStyle || 'dramatic'
+                      : currentProj.audio.receiverVoiceStyle || currentProj.audio.voiceStyle || 'dramatic';
                   const prevEv = i > 0 ? playTimeline.events[i - 1] : undefined;
                   const nextEv = i + 1 < playTimeline.events.length ? playTimeline.events[i + 1] : undefined;
                   getVoiceAudioBuffer(
@@ -365,9 +380,10 @@ export function LivePreviewCanvas() {
                     currentProj.audio.voiceRate,
                     audioCtx,
                     currentProj.audio.voiceModel || 'eleven_v3',
-                    currentProj.audio.voiceStyle || 'dramatic',
+                    speakerStyle,
                     {
                       voiceTone: ev.message.voiceTone,
+                      mood: ev.message.mood,
                       previousText:
                         prevEv && prevEv.threadIndex === ev.threadIndex ? prevEv.message.text : undefined,
                       nextText:

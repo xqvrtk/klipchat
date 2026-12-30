@@ -3,14 +3,26 @@ export type ThemeAppearance = 'dark' | 'light';
 export type OverlayLayout = 'floating' | 'fullscreen';
 export type SenderRole = 'sender' | 'receiver';
 export type TypingMode = 'off' | 'receiver' | 'both';
-export type PacePreset = 'normal' | 'fast' | 'very-fast';
+export type PacePreset = 'normal' | 'fast' | 'very-fast' | 'turbo';
 export type ElevenLabsModelId =
   | 'eleven_v3'
   | 'eleven_multilingual_v2'
   | 'eleven_turbo_v2_5'
   | 'eleven_flash_v2_5';
-export type VoiceStylePreset = 'dramatic' | 'natural' | 'calm';
+export type VoiceStylePreset = 'dramatic' | 'natural' | 'calm' | 'deadpan';
 export type VoiceToneOverride = 'auto' | 'shout' | 'whisper' | 'normal';
+export type MascotMood =
+  | 'auto'
+  | 'smug'
+  | 'happy'
+  | 'angry'
+  | 'shocked'
+  | 'worried'
+  | 'crying'
+  | 'skeptical'
+  | 'sad'
+  | 'eyeroll';
+export type ResolvedMascotMood = Exclude<MascotMood, 'auto'>;
 export type BgPresetId = 'none' | 'custom';
 export type SfxPackId = 'auto' | 'imessage' | 'whatsapp' | 'instagram' | 'minimal';
 export type MessageSfxId =
@@ -49,6 +61,8 @@ export interface ChatMessage {
   voiceId?: string;
   /** Optional delivery emotion override (auto detects ALL-CAPS shouting automatically) */
   voiceTone?: VoiceToneOverride;
+  /** Optional reactive mascot facial expression override (auto detects from emoji & tone) */
+  mood?: MascotMood;
   /** Trigger typing bubble before this message appears */
   showTyping?: boolean;
   /** Optional viral SFX stinger fired when this message lands (e.g. vine-boom, record-scratch) */
@@ -72,11 +86,18 @@ export interface AudioConfig {
   voiceModel: ElevenLabsModelId;
   voiceEngineV3Migrated?: boolean;
   voiceStyle?: VoiceStylePreset;
+  /** Per-speaker delivery style overrides (e.g. Me = deadpan, Contact = dramatic) */
+  senderVoiceStyle?: VoiceStylePreset;
+  receiverVoiceStyle?: VoiceStylePreset;
   senderVoice: string;
   receiverVoice: string;
   voiceRate: number;
   voiceVolume: number;
   sfxEnabled: boolean;
+  /** Toggle regular send/receive bubble pops (turn off for Punchline-Only viral mix) */
+  messagePopsEnabled?: boolean;
+  /** Automatically fire rate-limited 808 Vine Booms on punchlines, photos & ALL-CAPS twists */
+  autoBoom?: boolean;
   sfxVolume: number;
   sfxPack?: SfxPackId;
   sceneCutSfx?: boolean;
@@ -120,6 +141,10 @@ export interface StudioProject {
   theme: ChatTheme;
   appearance: ThemeAppearance;
   overlayLayout: OverlayLayout;
+  /** Compact sharp-cornered viral Shorts card (3 bubbles per continuation page + fresh page on photos) */
+  compactCard?: boolean;
+  /** Glossy reactive speech-bubble mascot avatars on the active speaker's edge */
+  mascotAvatars?: boolean;
   customTheme?: CustomThemeColors;
   selfAvatarUrl?: string;
   exportResolution?: ExportResolution;

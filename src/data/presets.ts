@@ -97,8 +97,9 @@ FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions)
   [TYPING]            -> shows typing dots before the next message
   [WAIT: 1.0]         -> adds a 1-second dramatic pause
   [TONE: shout]       -> forces shouting or [TONE: whisper] for suspenseful whispers
+  [MOOD: crying]      -> sets the reactive mascot face (smug | happy | angry | shocked | worried | crying | skeptical | sad | eyeroll)
   [SFX: boom]         -> fires a viral stinger (boom | hit | scratch | whoosh | glitch | ding)
-  [IMG: photo.jpg | Short Caption]  -> attaches a photo bubble
+  [IMG: photo.jpg | Short Caption]  -> attaches a photo bubble (starts a fresh page in Compact mode)
 
 STORY RULES:
 - First line (0:00) MUST be an instant absurd/high-stakes hook.
@@ -202,7 +203,7 @@ export const MUSIC_TRACKS: Array<{
   { id: 'dramatic-piano', name: 'Midnight Piano', mood: 'Somber & gripping' },
   { id: 'suspense-pulse', name: 'Dark Tension Pulse', mood: 'Mystery & twist' },
   { id: 'lofi-chill', name: 'Late Night Lo-Fi', mood: 'Chill storytime' },
-  { id: 'none', name: 'No Background Music', mood: 'Voice + SFX only' },
+  { id: 'none', name: 'No Music (Dry Mix)', mood: 'Voices + Booms only' },
 ];
 
 export interface CuratedVoice {
@@ -229,6 +230,61 @@ export const CURATED_VOICES: CuratedVoice[] = [
 ];
 
 export const SAMPLE_SCRIPTS: Array<{ name: string; tag: string; script: string }> = [
+  {
+    name: 'The Stolen Safe (Viral Comedy)',
+    tag: 'Comedy',
+    script: `[CHAT: Unknown]
+[IMG: stolen-safe.jpg | Gray Keypad Safe]
+B: LOOK WHAT FOLLOWED ME HOME 😈
+B: i carried your safe right out of your house lil bro
+[SFX: boom]
+B: give me the code or i'm cutting it open 😤
+A: oh you don't have to cut it
+A: it's 1-2-3-4
+B: YOUR CODE IS 1234?? 💀
+A: nobody's ever wanted to open it
+B: why not?? 🤨
+A: just don't open it indoors 🙏
+A: or near anything you love
+B: is it a BOMB?
+A: lol no
+[SFX: boom]
+A: a bomb would be fine
+B: bro stop 😂
+A: you got any pets?
+B: a cat. why
+A: what's her name
+B: princess
+[SFX: boom]
+A: aw. i'll remember her 🙁
+B: STOP DOING THAT 😡
+B: I'M NOT SCARED!!
+[IMG: safe-blanket.jpg | Safe in Blankets & Beanie]
+B: that's just so it doesn't get scratched 😤
+A: you put a beanie on it
+B: IT'S A COLD GARAGE 😡
+A: wait how'd you carry it out? with your bare hands?
+B: YES WITH MY HANDS
+A: are your fingers tingly?
+[SFX: boom]
+B: no... wait... maybe?? 😳
+[IMG: oven-mitts.jpg | Goggles & Red Oven Mitts]
+B: THESE ARE FOR GRIP 😤
+A: how are you even texting in oven mitts?
+[SFX: boom]
+B: WITH MY NOSE 😤
+B: OK THAT'S IT I'M BRINGING IT BACK!!
+A: nah you stole it fair and square 👍
+[SFX: boom]
+B: $2,000 AND I CARRY IT UP MYSELF 😭
+A: deal 🤝
+[IMG: open-safe-cash.jpg | $400,000 Cash Inside]
+[SFX: boom]
+B: THAT'S JUST MONEY?!
+A: $400,000. well $402,000 now 🤷
+B: I HAD THE CODE 😭
+A: and oven mitts 💀`,
+  },
   {
     name: 'Max in the Car (2-Part Viral)',
     tag: 'Drama',
@@ -303,6 +359,8 @@ export function createDefaultProject(): StudioProject {
     theme: 'imessage',
     appearance: 'dark',
     overlayLayout: 'floating',
+    compactCard: false,
+    mascotAvatars: true,
     customTheme: { ...DEFAULT_CUSTOM_THEME },
     exportResolution: '1080p',
     exportFps: 30,
@@ -360,11 +418,15 @@ export function createDefaultProject(): StudioProject {
       voiceModel: 'eleven_v3',
       voiceEngineV3Migrated: true,
       voiceStyle: 'dramatic',
+      senderVoiceStyle: 'dramatic',
+      receiverVoiceStyle: 'dramatic',
       senderVoice: 'adam',
       receiverVoice: 'jessica',
       voiceRate: 1.0,
       voiceVolume: 0.95,
       sfxEnabled: true,
+      messagePopsEnabled: true,
+      autoBoom: false,
       sfxVolume: 0.72,
       sfxPack: 'auto',
       sceneCutSfx: true,

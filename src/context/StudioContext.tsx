@@ -174,9 +174,13 @@ function loadInitialProject(): StudioProject {
           : rawModel === 'eleven_turbo_v2_5' || rawModel === 'eleven_flash_v2_5'
             ? rawModel
             : 'eleven_v3';
-      const rawStyle = rawAudio.voiceStyle;
-      const voiceStyle =
-        rawStyle === 'natural' || rawStyle === 'calm' ? rawStyle : 'dramatic';
+      const normalizeStyle = (val: unknown, fallback: StudioProject['audio']['voiceStyle']) =>
+        val === 'natural' || val === 'calm' || val === 'deadpan' || val === 'dramatic'
+          ? val
+          : fallback;
+      const voiceStyle = normalizeStyle(rawAudio.voiceStyle, 'dramatic');
+      const senderVoiceStyle = normalizeStyle(rawAudio.senderVoiceStyle, voiceStyle);
+      const receiverVoiceStyle = normalizeStyle(rawAudio.receiverVoiceStyle, voiceStyle);
       const rawPack = rawAudio.sfxPack;
       const validSfxPacks = new Set(['auto', 'imessage', 'whatsapp', 'instagram', 'minimal']);
       const sfxPack =
@@ -188,11 +192,16 @@ function loadInitialProject(): StudioProject {
         voiceModel,
         voiceEngineV3Migrated: true,
         voiceStyle,
+        senderVoiceStyle,
+        receiverVoiceStyle,
         senderVoice: sender,
         receiverVoice: receiver,
         voiceRate: typeof rawAudio.voiceRate === 'number' ? rawAudio.voiceRate : 1.0,
         voiceVolume: typeof rawAudio.voiceVolume === 'number' ? rawAudio.voiceVolume : 0.95,
         sfxEnabled: typeof rawAudio.sfxEnabled === 'boolean' ? rawAudio.sfxEnabled : true,
+        messagePopsEnabled:
+          typeof rawAudio.messagePopsEnabled === 'boolean' ? rawAudio.messagePopsEnabled : true,
+        autoBoom: typeof rawAudio.autoBoom === 'boolean' ? rawAudio.autoBoom : false,
         sfxVolume: typeof rawAudio.sfxVolume === 'number' ? rawAudio.sfxVolume : 0.72,
         sfxPack,
         sceneCutSfx: typeof rawAudio.sceneCutSfx === 'boolean' ? rawAudio.sceneCutSfx : true,
@@ -205,8 +214,15 @@ function loadInitialProject(): StudioProject {
     }
     if (parsed.timing) {
       const p = parsed.timing.pace;
-      const validPace: PacePreset = p === 'fast' || p === 'very-fast' ? p : 'normal';
+      const validPace: PacePreset =
+        p === 'fast' || p === 'very-fast' || p === 'turbo' ? p : 'normal';
       parsed.timing = { ...parsed.timing, pace: validPace };
+    }
+    if (typeof parsed.compactCard !== 'boolean') {
+      parsed.compactCard = false;
+    }
+    if (typeof parsed.mascotAvatars !== 'boolean') {
+      parsed.mascotAvatars = true;
     }
     if (!parsed.customTheme) {
       parsed.customTheme = { ...DEFAULT_CUSTOM_THEME };

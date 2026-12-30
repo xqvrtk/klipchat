@@ -3,9 +3,12 @@ import type {
   ChatTheme,
   ComputedTimeline,
   CustomThemeColors,
+  ResolvedMascotMood,
+  SenderRole,
   StudioProject,
   TimelineMessageEvent,
 } from '../types/klipchat';
+import { detectMessageMood } from './expressions';
 
 export interface DrawableVideoFrame {
   drawWithFit: (
@@ -58,12 +61,23 @@ interface CachedTopChrome {
 export class CanvasLayerCache {
   private bubbles = new Map<string, CachedBubbleBitmap>();
   private topChrome = new Map<string, CachedTopChrome>();
+  private mascots = new Map<string, HTMLCanvasElement>();
   private blurScratch: HTMLCanvasElement | null = null;
   private maxBubbleEntries = 180;
 
   clear(): void {
     this.bubbles.clear();
     this.topChrome.clear();
+    this.mascots.clear();
+  }
+
+  getMascot(key: string, build: () => HTMLCanvasElement): HTMLCanvasElement {
+    const hit = this.mascots.get(key);
+    if (hit) return hit;
+    if (this.mascots.size >= 40) this.mascots.clear();
+    const created = build();
+    this.mascots.set(key, created);
+    return created;
   }
 
   getBlurScratch(w: number, h: number): HTMLCanvasElement {
@@ -482,21 +496,36 @@ function buildBubbleOffscreen(params: {
   contactName: string;
   clockTime: string;
   isFloating: boolean;
+  isCompact: boolean;
   showTail: boolean;
   cardW: number;
   innerPadX: number;
   s: number;
   assets: RenderAssets;
 }): CachedBubbleBitmap {
-  const { msg, theme, colors, customRadius, contactName, clockTime, isFloating, showTail, cardW, innerPadX, s, assets } = params;
+  const {
+    msg,
+    theme,
+    colors,
+    customRadius,
+    contactName,
+    clockTime,
+    isFloating,
+    isCompact,
+    showTail,
+    cardW,
+    innerPadX,
+    s,
+    assets,
+  } = params;
   const isSnap = theme === 'snapchat';
   const isSender = msg.role === 'sender';
 
   const fontSize = (isFloating ? 31 : 34) * s;
   const lineStep = fontSize * 1.28;
   const padX = (isFloating ? 26 : 30) * s;
-  const padY = (isFloating ? 20 : 22) * s;
-  const maxBubbleW = cardW - innerPadX * 2 - (isSnap ? 24 * s : 95 * s);
+  const padY = (isCompact ? 18 : isFloating ? 20 : 22) * s;
+  const maxBubbleW = cardW - innerPadX * 2 - (isSnap ? 24 * s : isCompact ? 76 * s : 95 * s);
 
   const fontStr = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans", system-ui, sans-serif`;
   const canvas = document.createElement('canvas');
@@ -515,13 +544,13 @@ function buildBubbleOffscreen(params: {
 
   const hasImg = Boolean(msg.imageUrl);
   const imgPad = 8 * s;
-  const imgH = hasImg ? 235 * s : 0;
+  const imgH = hasImg ? (isCompact ? 340 : 235) * s : 0;
   const lines = wrapLines(mctx, msg.text, maxBubbleW - padX * 2);
   const maxLineW = lines.reduce((m, l) => Math.max(m, mctx.measureText(l).width), 0);
 
   const whatsappTailPad = theme === 'whatsapp' ? 76 * s : 0;
   let bubbleW = Math.max(
-    hasImg ? Math.min(maxBubbleW, 380 * s) : 88 * s,
+    hasImg ? Math.min(maxBubbleW, (isCompact ? 680 : 380) * s) : 88 * s,
     Math.min(maxBubbleW, maxLineW + padX * 2 + whatsappTailPad),
   );
   if (isSnap) bubbleW = cardW - innerPadX * 2;
@@ -684,20 +713,22 @@ function drawChatOverlay(
   cache: CanvasLayerCache,
 ): void {
   const isFloating = project.overlayLayout === 'floating';
+  const isCompact = Boolean(project.compactCard && isFloating);
   const isSnap = project.theme === 'snapchat';
 
-  const cardX = isFloating ? w * 0.095 : 0;
-  const cardW = isFloating ? w * 0.81 : w;
-  const cardTopY = isFloating ? h * 0.125 : 0;
-  const cardRadius = isFloating ? 38 * s : 0;
-  const innerPadX = (isFloating ? 30 : 34) * s;
+  const cardX = isFloating ? (isCompact ? w * 0.088 : w * 0.095) : 0;
+  const cardW = isFloating ? (isCompact ? w * 0.824 : w * 0.81) : w;
+  const cardTopY = isFloating ? (isCompact ? h * 0.14 : h * 0.125) : 0;
+  const cardRadius = isFloating ? (isCompact ? 10 * s : 38 * s) : 0;
+  const mascotPadBonus = project.mascotAvatars && isFloating ? 16 * s : 0;
+  const innerPadX = (isCompact ? 26 : isFloating ? 30 : 34) * s + mascotPadBonus;
 
   const headerH = showHeader ? (project.theme === 'imessage' ? 160 * s : 120 * s) : 0;
   const topChromeH = headerH;
   const typingH = typingEvent ? 68 * s : 0;
-  const msgGap = (isSnap ? 22 : 16) * s;
-  const bodyPadTop = (showHeader ? 24 : 26) * s;
-  const bodyPadBot = 28 * s;
+  const msgGap = (isSnap ? 22 : isCompact ? 13 : 16) * s;
+  const bodyPadTop = (showHeader ? (isCompact ? 18 : 24) : isCompact ? 20 : 26) * s;
+  const bodyPadBot = (isCompact ? 20 : 28) * s;
 
   // Fetch/build cached offscreen bitmaps for every visible bubble on this page
   const clockTime = '9:41';
@@ -717,6 +748,8 @@ function drawChatOverlay(
       project.theme,
       project.appearance,
       project.overlayLayout,
+      isCompact ? 'c1' : 'c0',
+      project.mascotAvatars ? 'm1' : 'm0',
       customSig,
       ev.message.id,
       ev.message.role,
@@ -739,6 +772,7 @@ function drawChatOverlay(
         contactName,
         clockTime,
         isFloating,
+        isCompact,
         showTail,
         cardW,
         innerPadX,
@@ -830,6 +864,9 @@ function drawChatOverlay(
     cursorY -= contentH - availableBodyH;
   }
 
+  let lastBubbleTopY = cursorY;
+  let lastBubbleH = 0;
+
   for (let i = 0; i < renderedBubbles.length; i++) {
     const { ev, bmp } = renderedBubbles[i];
     const isOpeningHook = ev.threadIndex === 0 && ev.messageIndex === 0;
@@ -853,6 +890,8 @@ function drawChatOverlay(
       ctx.drawImage(bmp.canvas, bx - bmp.padLeft, cursorY);
     }
 
+    lastBubbleTopY = cursorY + offsetY;
+    lastBubbleH = bmp.bubbleH;
     cursorY += bmp.bubbleH + msgGap;
   }
 
@@ -872,6 +911,48 @@ function drawChatOverlay(
     ctx.lineWidth = 2 * s;
     roundRectPath(ctx, cardX, cardTopY, cardW, cardH, cardRadius);
     ctx.stroke();
+  }
+
+  // Reactive glossy speech-bubble mascot avatar anchored to the active speaker's edge
+  if (project.mascotAvatars && renderedBubbles.length > 0) {
+    const activeItem = renderedBubbles[renderedBubbles.length - 1];
+    const activeMsg = activeItem.ev.message;
+    const role: SenderRole = activeMsg.role;
+    const mood: ResolvedMascotMood = detectMessageMood(activeMsg.text, activeMsg.mood, role);
+    const mascotKey = `${w}|${role}|${mood}`;
+    const mascotCanvas = cache.getMascot(mascotKey, () => buildMascotBitmap(role, mood, s));
+
+    const mw = mascotCanvas.width;
+    const mh = mascotCanvas.height;
+    const isSender = role === 'sender';
+    const mx = isFloating
+      ? isSender
+        ? cardX + cardW - mw * 0.3
+        : cardX - mw * 0.7
+      : isSender
+        ? w - mw - 14 * s
+        : 14 * s;
+
+    const rawY = lastBubbleTopY + lastBubbleH * 0.52 - mh * 0.5;
+    const minY = cardTopY + (showHeader ? headerH * 0.72 : 4 * s);
+    const maxY = cardTopY + cardH - mh * 0.72;
+    const my = Math.max(minY, Math.min(maxY, rawY));
+
+    const isOpeningHook = activeItem.ev.threadIndex === 0 && activeItem.ev.messageIndex === 0;
+    const age = Math.max(0, timeSec - activeItem.ev.appearSec);
+    let popScale = 1;
+    let slideX = 0;
+    if (!isOpeningHook && age < 0.24) {
+      const t = age / 0.24;
+      popScale = 1 - Math.exp(-8.5 * t) * Math.cos(t * Math.PI * 1.55) * 0.34;
+      slideX = (1 - easeOutExpo(t)) * (isSender ? 18 * s : -18 * s);
+    }
+
+    ctx.save();
+    ctx.translate(mx + slideX + mw / 2, my + mh / 2);
+    ctx.scale(popScale, popScale);
+    ctx.drawImage(mascotCanvas, -mw / 2, -mh / 2);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -1113,4 +1194,312 @@ function drawTypingBubble(
     ctx.fill();
   }
   ctx.restore();
+}
+
+/**
+ * Pre-renders a glossy 3D-shaded reactive speech-bubble character avatar onto an offscreen
+ * canvas bitmap (cached per role+mood+resolution for near-zero per-frame cost at 60fps).
+ */
+function buildMascotBitmap(role: SenderRole, mood: ResolvedMascotMood, s: number): HTMLCanvasElement {
+  const isSender = role === 'sender';
+  const cw = Math.ceil(132 * s);
+  const ch = Math.ceil(124 * s);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d')!;
+
+  const bx = 14 * s;
+  const by = 10 * s;
+  const bw = 104 * s;
+  const bh = 86 * s;
+  const br = 24 * s;
+
+  const traceBubbleShape = (ox: number, oy: number) => {
+    const x = bx + ox;
+    const y = by + oy;
+    ctx.beginPath();
+    ctx.moveTo(x + br, y);
+    ctx.lineTo(x + bw - br, y);
+    ctx.quadraticCurveTo(x + bw, y, x + bw, y + br);
+    ctx.lineTo(x + bw, y + bh - br);
+    if (isSender) {
+      ctx.quadraticCurveTo(x + bw, y + bh, x + bw - 10 * s, y + bh);
+      ctx.lineTo(x + bw + 6 * s, y + bh + 15 * s);
+      ctx.quadraticCurveTo(x + bw - 16 * s, y + bh + 10 * s, x + bw - 28 * s, y + bh);
+      ctx.lineTo(x + br, y + bh);
+      ctx.quadraticCurveTo(x, y + bh, x, y + bh - br);
+    } else {
+      ctx.quadraticCurveTo(x + bw, y + bh, x + bw - br, y + bh);
+      ctx.lineTo(x + 28 * s, y + bh);
+      ctx.quadraticCurveTo(x + 16 * s, y + bh + 10 * s, x - 6 * s, y + bh + 15 * s);
+      ctx.lineTo(x + 10 * s, y + bh);
+      ctx.quadraticCurveTo(x, y + bh, x, y + bh - br);
+    }
+    ctx.lineTo(x, y + br);
+    ctx.quadraticCurveTo(x, y, x + br, y);
+    ctx.closePath();
+  };
+
+  // Soft zero-blur drop backing
+  traceBubbleShape(0, 6 * s);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  ctx.fill();
+
+  // Main glossy 3D bubble fill (Blue for Sender/Right, Green for Receiver/Left)
+  const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+  if (isSender) {
+    grad.addColorStop(0, '#60A5FA');
+    grad.addColorStop(0.55, '#2563EB');
+    grad.addColorStop(1, '#1D4ED8');
+  } else {
+    grad.addColorStop(0, '#4ADE80');
+    grad.addColorStop(0.55, '#22C55E');
+    grad.addColorStop(1, '#15803D');
+  }
+  traceBubbleShape(0, 0);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Glossy top specular sheen clipped inside bubble
+  ctx.save();
+  traceBubbleShape(0, 0);
+  ctx.clip();
+  const shine = ctx.createLinearGradient(bx, by, bx, by + bh * 0.5);
+  shine.addColorStop(0, 'rgba(255, 255, 255, 0.44)');
+  shine.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = shine;
+  roundRectPath(ctx, bx + 8 * s, by + 4 * s, bw - 16 * s, bh * 0.42, 16 * s);
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp outer white sticker border
+  traceBubbleShape(0, 0);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 4 * s;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  // Facial geometry center (leans subtly toward the chat bubbles!)
+  const lookShift = isSender ? -3 * s : 3 * s;
+  const cx = bx + bw * 0.5 + lookShift;
+  const eyeY = by + bh * 0.43;
+  const eyeGap = 19 * s;
+  const leftEyeX = cx - eyeGap;
+  const rightEyeX = cx + eyeGap;
+  const mouthY = by + bh * 0.72;
+
+  const drawWhiteEye = (ex: number, ey: number, rx: number, ry: number, px: number, py: number, pr: number) => {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+    ctx.lineWidth = 1.6 * s;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.arc(ex + px, ey + py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(ex + px - pr * 0.35, ey + py - pr * 0.35, Math.max(1.5 * s, pr * 0.34), 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (mood === 'crying') {
+    // Streaming cyan-blue tears down both cheeks
+    const tearGrad = ctx.createLinearGradient(0, eyeY, 0, by + bh);
+    tearGrad.addColorStop(0, '#BAE6FD');
+    tearGrad.addColorStop(1, '#38BDF8');
+    ctx.fillStyle = tearGrad;
+    roundRectPath(ctx, leftEyeX - 6 * s, eyeY + 4 * s, 12 * s, 32 * s, 6 * s);
+    ctx.fill();
+    roundRectPath(ctx, rightEyeX - 6 * s, eyeY + 4 * s, 12 * s, 32 * s, 6 * s);
+    ctx.fill();
+
+    drawWhiteEye(leftEyeX, eyeY, 11 * s, 11.5 * s, 0, 2 * s, 5.2 * s);
+    drawWhiteEye(rightEyeX, eyeY, 11 * s, 11.5 * s, 0, 2 * s, 5.2 * s);
+
+    // Worried upturned inner brows
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 11 * s, eyeY - 12 * s);
+    ctx.lineTo(leftEyeX + 8 * s, eyeY - 17 * s);
+    ctx.moveTo(rightEyeX + 11 * s, eyeY - 12 * s);
+    ctx.lineTo(rightEyeX - 8 * s, eyeY - 17 * s);
+    ctx.stroke();
+
+    // Open quivering crying mouth
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + 2 * s, 11 * s, 9 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FB7185';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + 6 * s, 6.5 * s, 3.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (mood === 'angry') {
+    drawWhiteEye(leftEyeX, eyeY + 2 * s, 11.5 * s, 9.5 * s, lookShift * 0.6, 1 * s, 5.2 * s);
+    drawWhiteEye(rightEyeX, eyeY + 2 * s, 11.5 * s, 9.5 * s, lookShift * 0.6, 1 * s, 5.2 * s);
+
+    // Heavy slanted V-brows cutting sharply over eyes
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 5.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 12 * s, eyeY - 12 * s);
+    ctx.lineTo(leftEyeX + 11 * s, eyeY - 3 * s);
+    ctx.moveTo(rightEyeX + 12 * s, eyeY - 12 * s);
+    ctx.lineTo(rightEyeX - 11 * s, eyeY - 3 * s);
+    ctx.stroke();
+
+    // Clenched scowl frown
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14 * s, mouthY + 5 * s);
+    ctx.quadraticCurveTo(cx, mouthY - 8 * s, cx + 14 * s, mouthY + 5 * s);
+    ctx.stroke();
+  } else if (mood === 'shocked') {
+    // Huge wide eyes + tiny shocked pupils + open O mouth
+    drawWhiteEye(leftEyeX, eyeY - 1 * s, 13 * s, 14 * s, 0, 0, 4.2 * s);
+    drawWhiteEye(rightEyeX, eyeY - 1 * s, 13 * s, 14 * s, 0, 0, 4.2 * s);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.beginPath();
+    ctx.ellipse(cx, mouthY + 2 * s, 9.5 * s, 11.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 2 * s;
+    ctx.stroke();
+  } else if (mood === 'worried') {
+    drawWhiteEye(leftEyeX, eyeY + 1 * s, 11.5 * s, 12.5 * s, lookShift * 0.5, 1.5 * s, 4.8 * s);
+    drawWhiteEye(rightEyeX, eyeY + 1 * s, 11.5 * s, 12.5 * s, lookShift * 0.5, 1.5 * s, 4.8 * s);
+
+    // Nervous high tilted brows
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 11 * s, eyeY - 11 * s);
+    ctx.lineTo(leftEyeX + 8 * s, eyeY - 17 * s);
+    ctx.moveTo(rightEyeX + 11 * s, eyeY - 11 * s);
+    ctx.lineTo(rightEyeX - 8 * s, eyeY - 17 * s);
+    ctx.stroke();
+
+    // Wavy tense mouth
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 13 * s, mouthY + 2 * s);
+    ctx.quadraticCurveTo(cx - 6 * s, mouthY - 4 * s, cx, mouthY + 2 * s);
+    ctx.quadraticCurveTo(cx + 6 * s, mouthY + 7 * s, cx + 13 * s, mouthY + 1 * s);
+    ctx.stroke();
+
+    // Glossy sky-blue sweat drop on forehead temple
+    const dropX = bx + bw - 18 * s;
+    const dropY = by + 16 * s;
+    ctx.fillStyle = '#38BDF8';
+    ctx.beginPath();
+    ctx.moveTo(dropX, dropY - 9 * s);
+    ctx.quadraticCurveTo(dropX + 8 * s, dropY + 4 * s, dropX, dropY + 11 * s);
+    ctx.quadraticCurveTo(dropX - 8 * s, dropY + 4 * s, dropX, dropY - 9 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2 * s;
+    ctx.stroke();
+  } else if (mood === 'eyeroll') {
+    // Pupils rolled all the way to the top edge of the eyes
+    drawWhiteEye(leftEyeX, eyeY, 12 * s, 12 * s, 0, -5.5 * s, 5.2 * s);
+    drawWhiteEye(rightEyeX, eyeY, 12 * s, 12 * s, 0, -5.5 * s, 5.2 * s);
+
+    // Flat unimpressed mouth
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12 * s, mouthY + 2 * s);
+    ctx.lineTo(cx + 12 * s, mouthY + 2 * s);
+    ctx.stroke();
+  } else if (mood === 'skeptical') {
+    // One squinted eye + one raised arched eyebrow
+    drawWhiteEye(leftEyeX, eyeY + 1 * s, 11 * s, 9 * s, lookShift * 0.8, 0, 4.8 * s);
+    drawWhiteEye(rightEyeX, eyeY, 11.5 * s, 12 * s, lookShift * 0.8, -1 * s, 5 * s);
+
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 11 * s, eyeY - 10 * s);
+    ctx.lineTo(leftEyeX + 10 * s, eyeY - 8 * s);
+    ctx.moveTo(rightEyeX - 10 * s, eyeY - 15 * s);
+    ctx.quadraticCurveTo(rightEyeX, eyeY - 22 * s, rightEyeX + 11 * s, eyeY - 13 * s);
+    ctx.stroke();
+
+    // Slightly crooked skeptical line mouth
+    ctx.beginPath();
+    ctx.moveTo(cx - 11 * s, mouthY + 3 * s);
+    ctx.quadraticCurveTo(cx + 2 * s, mouthY + 1 * s, cx + 13 * s, mouthY - 3 * s);
+    ctx.stroke();
+  } else if (mood === 'sad') {
+    drawWhiteEye(leftEyeX, eyeY + 1 * s, 11.5 * s, 12 * s, 0, 2 * s, 5.5 * s);
+    drawWhiteEye(rightEyeX, eyeY + 1 * s, 11.5 * s, 12 * s, 0, 2 * s, 5.5 * s);
+
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 11 * s, eyeY - 10 * s);
+    ctx.lineTo(leftEyeX + 8 * s, eyeY - 16 * s);
+    ctx.moveTo(rightEyeX + 11 * s, eyeY - 10 * s);
+    ctx.lineTo(rightEyeX - 8 * s, eyeY - 16 * s);
+    ctx.stroke();
+
+    // Gentle pity frown
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11 * s, mouthY + 5 * s);
+    ctx.quadraticCurveTo(cx, mouthY - 5 * s, cx + 11 * s, mouthY + 5 * s);
+    ctx.stroke();
+  } else if (mood === 'smug') {
+    drawWhiteEye(leftEyeX, eyeY + 1 * s, 11.5 * s, 10.5 * s, lookShift * 0.9, 0, 5.2 * s);
+    drawWhiteEye(rightEyeX, eyeY + 1 * s, 11.5 * s, 10.5 * s, lookShift * 0.9, 0, 5.2 * s);
+
+    // Subtle mischievous slanted brows
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftEyeX - 10 * s, eyeY - 13 * s);
+    ctx.lineTo(leftEyeX + 9 * s, eyeY - 9 * s);
+    ctx.moveTo(rightEyeX + 10 * s, eyeY - 14 * s);
+    ctx.lineTo(rightEyeX - 9 * s, eyeY - 10 * s);
+    ctx.stroke();
+
+    // Confident smirk grin
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 3.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14 * s, mouthY - 1 * s);
+    ctx.quadraticCurveTo(cx + 2 * s, mouthY + 12 * s, cx + 16 * s, mouthY - 4 * s);
+    ctx.quadraticCurveTo(cx + 2 * s, mouthY + 2 * s, cx - 14 * s, mouthY - 1 * s);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // 'happy' — friendly chill deadpan smile
+    drawWhiteEye(leftEyeX, eyeY, 11 * s, 12 * s, lookShift * 0.5, 0, 5.4 * s);
+    drawWhiteEye(rightEyeX, eyeY, 11 * s, 12 * s, lookShift * 0.5, 0, 5.4 * s);
+
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4.4 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 13 * s, mouthY - 2 * s);
+    ctx.quadraticCurveTo(cx, mouthY + 10 * s, cx + 13 * s, mouthY - 2 * s);
+    ctx.stroke();
+  }
+
+  return canvas;
 }

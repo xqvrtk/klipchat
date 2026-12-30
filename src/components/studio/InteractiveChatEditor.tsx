@@ -11,6 +11,7 @@ import {
   Megaphone,
   Play,
   Send,
+  Smile,
   Sparkles,
   Trash2,
   Video,
@@ -25,9 +26,16 @@ import {
   VIRAL_SFX_STINGERS,
 } from '../../data/presets';
 import { previewSfx } from '../../lib/audioEngine';
+import { detectMessageMood, MASCOT_MOOD_OPTIONS } from '../../lib/expressions';
 import { parseSmartScript, serializeThreadsToScript } from '../../lib/scriptParser';
 import { analyzeVoiceLine } from '../../lib/ttsCache';
-import type { ChatMessage, MessageSfxId, SenderRole, VoiceToneOverride } from '../../types/klipchat';
+import type {
+  ChatMessage,
+  MascotMood,
+  MessageSfxId,
+  SenderRole,
+  VoiceToneOverride,
+} from '../../types/klipchat';
 
 export type CenterEditorMode = 'chat' | 'script';
 
@@ -292,6 +300,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <code className="font-mono-tech text-[var(--kc-ink)]">B:</code> left,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[TONE: shout]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[MOOD: crying]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[SFX: boom]</code>.
         </p>
 
@@ -341,8 +350,11 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   }
 
   const renderInlineInspector = (msg: ChatMessage, idx: number) => {
-    const autoPreview = analyzeVoiceLine(msg.text, 'auto');
+    const autoPreview = analyzeVoiceLine(msg.text, 'auto', msg.mood);
     const activeOverride: VoiceToneOverride = msg.voiceTone ?? 'auto';
+    const resolvedMood = detectMessageMood(msg.text, msg.mood, msg.role);
+    const resolvedMoodLabel =
+      MASCOT_MOOD_OPTIONS.find((m) => m.id === resolvedMood)?.shortLabel ?? resolvedMood;
     const autoHint =
       autoPreview.tone === 'shout'
         ? 'Auto: Shout'
@@ -475,6 +487,31 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               );
             })}
           </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
+          <label
+            htmlFor="msg-mood-select"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]"
+          >
+            <Smile className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+            Face
+          </label>
+          <select
+            id="msg-mood-select"
+            value={msg.mood ?? 'auto'}
+            onChange={(e) => {
+              const next = e.target.value as MascotMood;
+              updateMessage(msg.id, { mood: next === 'auto' ? undefined : next });
+            }}
+            className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
+          >
+            {MASCOT_MOOD_OPTIONS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.id === 'auto' ? `Auto (${resolvedMoodLabel})` : m.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
@@ -810,10 +847,14 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                     {(msg.showTyping ||
                       (msg.delaySec ?? 0) > 0 ||
                       toneBadge ||
+                      (msg.mood && msg.mood !== 'auto') ||
                       (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
                       <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
                         {[
                           toneBadge,
+                          msg.mood && msg.mood !== 'auto'
+                            ? `FACE: ${MASCOT_MOOD_OPTIONS.find((m) => m.id === msg.mood)?.shortLabel ?? msg.mood}`
+                            : '',
                           msg.showTyping ? 'typing…' : '',
                           (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
                           msg.sfxStinger && msg.sfxStinger !== 'none'
