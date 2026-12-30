@@ -5,8 +5,8 @@ import { CREDIT_PACKS, getActivePaymentProvider } from '../lib/payments';
 import type { CreditPack } from '../types/klipchat';
 import { FeaturePollSection } from './FeaturePollSection';
 import { HERO_DEMO_CUES, HeroCanvasPreview } from './HeroCanvasPreview';
-import { KlipChatLogo } from './KlipChatLogo';
 import type { AppView } from './Navbar';
+import { SiteFooter } from './SiteFooter';
 
 interface LandingPageProps {
   onNavigate: (view: AppView, hash?: string) => void;
@@ -26,8 +26,8 @@ const FAQS = [
     a: 'Upload your clip in Studio → Background and use the Start Timestamp Scrubber or 1-click Randomize Start button to jump straight to a fresh biome for every Short, or slice it into 65s segments locally.',
   },
   {
-    q: 'Does exporting work on Linux, macOS, Windows, and mobile?',
-    a: 'Yes. Exports run offline frame-by-frame inside your browser via WebCodecs (H.264/AAC MP4) with an automatic MediaRecorder fallback carrying the same OfflineAudioContext audio mix on Firefox/Zen.',
+    q: 'Does exporting work on macOS, Windows, Linux, and mobile?',
+    a: 'Yes. Exports run locally inside your browser with zero uploads: offline 60fps WebCodecs H.264 MP4 on Chrome, Edge, and macOS Safari, offline 60fps WebCodecs WebM on Linux/Windows/macOS Firefox & Zen, and a smooth MediaRecorder fallback on older browsers.',
   },
   {
     q: 'How does the 20% partner referral link work?',
@@ -36,7 +36,7 @@ const FAQS = [
 ];
 
 export function LandingPage({ onNavigate }: LandingPageProps) {
-  const { purchasePack, isDemoMode } = useAuth();
+  const { purchasePack } = useAuth();
   const [seekSignal, setSeekSignal] = useState<{ timeSec: number; nonce: number } | null>(null);
   const [activeCueMsgId, setActiveCueMsgId] = useState<string>('c1');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -240,7 +240,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <span className="text-xs font-semibold text-[#484A52]">
               Checkout:{' '}
               <span className="font-mono-tech text-[11px] font-bold text-[#111214] uppercase">
-                {provider === 'demo' && isDemoMode ? 'DEMO SANDBOX' : provider}
+                {provider === 'demo' ? 'ONE-TIME PACKS' : provider}
               </span>
             </span>
           </div>
@@ -402,25 +402,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
         </section>
 
-        {/* ANCHORED DARK STUDIO CLOSE (FOOTER) WITH CRISP PHYSICAL SLATE BASE EDGE */}
-        <footer className="border-b-[5px] border-[#F4F2EC] bg-[#171920] px-6 py-8 text-[#F4F2EC] sm:px-9">
-          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
-            <div className="flex flex-col items-center gap-2 sm:items-start">
-              <KlipChatLogo size={24} surface="dark" />
-              <p className="text-xs font-medium text-[#A3AAB6]">
-                Local 60fps browser texting-story studio · Built for Shorts, TikTok & Reels
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('studio')}
-              className="inline-flex items-center gap-2 rounded border border-white/15 bg-[#0060CC] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
-            >
-              Launch Studio
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </footer>
+        <SiteFooter onNavigate={onNavigate} />
       </main>
     </div>
   );

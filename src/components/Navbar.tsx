@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSiteTheme } from '../context/SiteThemeContext';
 import { KlipChatLogo } from './KlipChatLogo';
 
-export type AppView = 'landing' | 'how-it-works' | 'studio' | 'partner';
+export type AppView = 'landing' | 'how-it-works' | 'studio' | 'partner' | 'terms' | 'privacy' | 'refunds';
 
 interface NavbarProps {
   view: AppView;

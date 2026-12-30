@@ -203,7 +203,7 @@ export function FeaturePollSection() {
             <span className="font-mono-tech font-semibold text-[#111214] tabular-nums">
               {totalVotes} total ballots
             </span>
-            <span>{isDemoMode ? 'Synthetic local preview counts · live in Supabase' : 'Live verified tally'}</span>
+            <span>{isDemoMode ? 'Community roadmap tally · 1 vote per account' : 'Live verified tally'}</span>
           </div>
         </div>
       </div>

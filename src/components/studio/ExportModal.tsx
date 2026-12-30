@@ -5,6 +5,7 @@ import { useStudio } from '../../context/StudioContext';
 import {
   canUseWebCodecsMp4,
   exportStudioVideo,
+  triggerBrowserDownload,
   type ExportProgress,
   type ExportResult,
 } from '../../lib/exporter';
@@ -17,7 +18,7 @@ interface ExportModalProps {
   onGoToPricing: () => void;
 }
 
-export function ExportModal({ open, onClose }: ExportModalProps) {
+export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) {
   const { project, timeline, setExportResolution, videoElRef, imageCacheRef, customMusicBuffer } = useStudio();
   const { profile, isDemoMode, consumeExportCredit } = useAuth();
 
@@ -96,11 +97,8 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
       setDownloadUrl(url);
       setResult(res);
 
-      // Auto-trigger browser download
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = res.filename;
-      a.click();
+      // Auto-trigger cross-platform browser download (macOS Safari + Windows + Linux)
+      triggerBrowserDownload(url, res.filename);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Video export failed.';
       if (msg !== 'Export cancelled') setError(msg);
@@ -263,32 +261,51 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
 
           {/* Error */}
           {error && (
-            <div className="mt-4 flex items-start gap-2 rounded border-2 border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] p-3 text-xs font-semibold text-[var(--kc-err-text)]">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+            <div className="mt-4 flex flex-col gap-2 rounded border-2 border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] p-3 text-xs font-semibold text-[var(--kc-err-text)]">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+              {profile && profile.credits < 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onGoToPricing();
+                  }}
+                  className="self-start rounded border border-[#111214] bg-[#0060CC] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#004BA3]"
+                >
+                  Get Export Credits →
+                </button>
+              )}
             </div>
           )}
 
           {/* Completed State */}
           {result && downloadUrl && (
-            <div className="mt-4 flex items-center justify-between gap-3 rounded border-2 border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] p-3.5 text-xs">
-              <div className="flex items-center gap-2 text-[var(--kc-ok-text)]">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <div>
-                  <p className="font-bold text-[#111214]">{result.filename}</p>
-                  <p className="font-mono-tech text-[11px] tabular-nums">
-                    {(result.blob.size / (1024 * 1024)).toFixed(2)} MB · {result.pipeline}
-                  </p>
+            <div className="mt-4 space-y-2 rounded border-2 border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] p-3.5 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[var(--kc-ok-text)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <div>
+                    <p className="font-bold text-[#111214]">{result.filename}</p>
+                    <p className="font-mono-tech text-[11px] tabular-nums">
+                      {(result.blob.size / (1024 * 1024)).toFixed(2)} MB · {result.pipeline}
+                    </p>
+                  </div>
                 </div>
+                <a
+                  href={downloadUrl}
+                  download={result.filename}
+                  className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#0060CC] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#004BA3]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </a>
               </div>
-              <a
-                href={downloadUrl}
-                download={result.filename}
-                className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#0060CC] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#004BA3]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download
-              </a>
+              {result.resolutionNote && (
+                <p className="text-[11px] font-medium text-[var(--kc-ok-text)]">{result.resolutionNote}</p>
+              )}
             </div>
           )}
 

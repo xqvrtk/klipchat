@@ -1,8 +1,14 @@
 import { Check, Copy, DollarSign, Link2, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import type { AppView } from './Navbar';
+import { SiteFooter } from './SiteFooter';
 
-export function PartnerPage() {
+interface PartnerPageProps {
+  onNavigate: (view: AppView, hash?: string) => void;
+}
+
+export function PartnerPage({ onNavigate }: PartnerPageProps) {
   const { profile, referralStats, openAuthModal } = useAuth();
   const [copied, setCopied] = useState(false);
   const [monthlyBuyers, setMonthlyBuyers] = useState(120);
@@ -188,6 +194,8 @@ export function PartnerPage() {
             </div>
           )}
         </section>
+
+        <SiteFooter onNavigate={onNavigate} />
       </main>
     </div>
   );

@@ -118,11 +118,22 @@ export async function launchPackCheckout(params: {
     return { mode: 'redirect' };
   }
 
-  // Local Demo Sandbox top-up (when no payment keys are wired yet)
-  onDemoGrant?.(pack);
+  // Only grant sandbox credits when explicitly enabled in local dev via VITE_ENABLE_DEMO_CHECKOUT=true
+  const demoCheckoutEnabled =
+    (import.meta.env.VITE_ENABLE_DEMO_CHECKOUT as string | undefined)?.toLowerCase() === 'true';
+
+  if (demoCheckoutEnabled) {
+    onDemoGrant?.(pack);
+    return {
+      mode: 'demo_granted',
+      grantedCredits: pack.credits,
+      message: `Sandbox checkout: added ${pack.credits} export credits to your account.`,
+    };
+  }
+
   return {
-    mode: 'demo_granted',
-    grantedCredits: pack.credits,
-    message: `Demo mode: added ${pack.credits} export credits to your account.`,
+    mode: 'error',
+    message:
+      'Paid credit pack checkout is activating soon — you can keep exporting free in Studio in the meantime.',
   };
 }

@@ -1,8 +1,13 @@
 import { Lock, Mail, Sparkles, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import type { AppView } from './Navbar';
 
-export function AuthModal() {
+interface AuthModalProps {
+  onNavigate?: (view: AppView) => void;
+}
+
+export function AuthModal({ onNavigate }: AuthModalProps) {
   const {
     authModalOpen,
     authModalReason,
@@ -86,8 +91,8 @@ export function AuthModal() {
 
           {isDemoMode && (
             <div className="mt-3 rounded border border-[#111214]/30 bg-[#ECE9E0] px-3 py-2.5 text-xs leading-relaxed text-[#484A52]">
-              Running in <strong className="text-[#111214]">Local Studio Mode</strong> (Supabase keys not set yet). Sign
-              in below to test credits, the +1 poll bonus, and affiliate links locally.
+              Create a quick <strong className="text-[#111214]">Creator Session</strong> saved in this browser to
+              track your exports, vote in the roadmap ballot, and copy your partner link.
             </div>
           )}
 
@@ -97,7 +102,7 @@ export function AuthModal() {
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-md border-2 border-[#111214] bg-[#ECE9E0] px-4 py-2.5 text-sm font-bold text-[#111214] transition-colors hover:bg-white"
           >
             <Sparkles className="h-4 w-4 text-[#0060CC]" />
-            {isDemoMode ? 'Continue as Local Creator (Instant)' : 'Continue with Google'}
+            {isDemoMode ? 'Continue Instantly (Guest Creator)' : 'Continue with Google'}
           </button>
 
           <div className="my-4 flex items-center gap-3">
@@ -173,7 +178,7 @@ export function AuthModal() {
               {submitting
                 ? 'Please wait…'
                 : isDemoMode
-                  ? 'Start Local Session'
+                  ? 'Start Creator Session'
                   : mode === 'signup'
                     ? 'Create account & get 1 free credit'
                     : 'Sign in'}
@@ -195,6 +200,32 @@ export function AuthModal() {
               </button>
             </p>
           )}
+
+          <p className="mt-4 text-center text-[11px] leading-relaxed text-[#5A5C64]">
+            By continuing, you agree to our{' '}
+            <button
+              type="button"
+              onClick={() => {
+                closeAuthModal();
+                onNavigate?.('terms');
+              }}
+              className="font-semibold text-[#111214] underline"
+            >
+              Terms
+            </button>{' '}
+            and{' '}
+            <button
+              type="button"
+              onClick={() => {
+                closeAuthModal();
+                onNavigate?.('privacy');
+              }}
+              className="font-semibold text-[#111214] underline"
+            >
+              Privacy Policy
+            </button>
+            .
+          </p>
         </div>
       </div>
     </div>

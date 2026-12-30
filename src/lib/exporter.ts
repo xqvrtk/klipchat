@@ -21,15 +21,21 @@ export interface ExportResult {
   ttsIncluded: boolean;
   durationSec: number;
   framesRendered: number;
+  /** Non-empty when a device auto-stepped 4K down to 1080p for hardware compatibility */
+  resolutionNote?: string;
 }
 
 export interface WebCodecsCapability {
   supported: boolean;
   container: 'mp4' | 'webm' | 'none';
+  width: number;
+  height: number;
   videoCodec: string;
   webmVideoMuxCodec?: 'V_VP8' | 'V_VP9';
   audioSupported: boolean;
   audioCodec?: 'mp4a.40.2' | 'opus';
+  mp4AudioMuxCodec?: 'aac' | 'opus';
+  steppedDownFrom4k?: boolean;
   label: string;
 }
 
@@ -40,30 +46,18 @@ export function getExportDimensions(resolution: ExportResolution): { width: numb
   return { width: 1080, height: 1920, bitrate: 10_000_000 };
 }
 
-/**
- * Detects the best deterministic OFFLINE WebCodecs pipeline supported by the browser:
- * 1. MP4 (H.264 + AAC) — Chrome, Edge, Safari
- * 2. WebM (VP8/VP9 + Opus) — Firefox & Zen Browser on Linux/macOS/Windows (ZERO dropped frames!)
- * 3. Falls back to MediaRecorder only if WebCodecs is completely unavailable.
- */
-export async function canUseWebCodecsMp4(width: number, height: number): Promise<WebCodecsCapability> {
+async function probeWebCodecsAtSize(width: number, height: number): Promise<WebCodecsCapability | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
-    return {
-      supported: false,
-      container: 'none',
-      videoCodec: '',
-      audioSupported: false,
-      label: 'MediaRecorder Fallback (720p 30fps)',
-    };
+    return null;
   }
 
   const bitrate = width >= 2160 ? 22_000_000 : 10_000_000;
 
-  // 1. Check MP4 (H.264 + AAC)
+  // 1. Probe H.264 profiles covering macOS Apple Silicon (5.2), Windows/Linux GPUs (5.1/4.2), and Safari Baseline
   const h264Codecs =
     width >= 2160
-      ? ['avc1.640033', 'avc1.640032', 'avc1.4d0033']
-      : ['avc1.64002a', 'avc1.4d002a', 'avc1.420028'];
+      ? ['avc1.640034', 'avc1.640033', 'avc1.640032', 'avc1.4d0033']
+      : ['avc1.64002a', 'avc1.4d002a', 'avc1.42E02A', 'avc1.420028', 'avc1.42001f'];
 
   let chosenH264 = '';
   for (const codec of h264Codecs) {
@@ -74,18 +68,21 @@ export async function canUseWebCodecsMp4(width: number, height: number): Promise
         height,
         framerate: 60,
         bitrate,
+        avc: { format: 'avc' },
       });
       if (check.supported) {
         chosenH264 = codec;
         break;
       }
     } catch {
-      // try next
+      // try next profile
     }
   }
 
+  // Probe AudioEncoder: AAC (Chrome/Edge/macOS Safari) or Opus (Firefox/Zen/Chrome/Edge)
   let aacSupported = false;
-  if (chosenH264 && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
+  let opusSupported = false;
+  if (typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     try {
       const aCheck = await AudioEncoder.isConfigSupported({
         codec: 'mp4a.40.2',
@@ -97,20 +94,51 @@ export async function canUseWebCodecsMp4(width: number, height: number): Promise
     } catch {
       aacSupported = false;
     }
+
+    try {
+      const oCheck = await AudioEncoder.isConfigSupported({
+        codec: 'opus',
+        sampleRate: 48000,
+        numberOfChannels: 2,
+        bitrate: 128_000,
+      });
+      opusSupported = Boolean(oCheck.supported);
+    } catch {
+      opusSupported = false;
+    }
   }
 
+  // Tier 1: Universal MP4 (H.264 + AAC) — macOS Chrome/Safari, Windows Chrome/Edge, Linux Chrome
   if (chosenH264 && aacSupported) {
     return {
       supported: true,
       container: 'mp4',
+      width,
+      height,
       videoCodec: chosenH264,
       audioSupported: true,
       audioCodec: 'mp4a.40.2',
-      label: 'WebCodecs H.264 MP4 (60fps offline)',
+      mp4AudioMuxCodec: 'aac',
+      label: `WebCodecs H.264 MP4 (${width >= 2160 ? '4K' : '1080p'} · 60fps offline)`,
     };
   }
 
-  // 2. Check WebM (VP8 / VP9 + Opus) — unlocks buttery-smooth offline 60fps export on Zen / Firefox!
+  // Tier 2: MP4 (H.264 + Opus) — Firefox/Zen builds with OpenH264/VAAPI + Opus
+  if (chosenH264 && opusSupported) {
+    return {
+      supported: true,
+      container: 'mp4',
+      width,
+      height,
+      videoCodec: chosenH264,
+      audioSupported: true,
+      audioCodec: 'opus',
+      mp4AudioMuxCodec: 'opus',
+      label: `WebCodecs H.264 MP4 (${width >= 2160 ? '4K' : '1080p'} · 60fps offline)`,
+    };
+  }
+
+  // Tier 3: Offline WebM (VP8 / VP9 + Opus) — Linux/Windows/macOS Firefox & Zen (ZERO dropped frames!)
   const webmCandidates: Array<{ codec: string; mux: 'V_VP8' | 'V_VP9' }> = [
     { codec: 'vp8', mux: 'V_VP8' },
     { codec: 'vp09.00.41.08', mux: 'V_VP9' },
@@ -136,57 +164,71 @@ export async function canUseWebCodecsMp4(width: number, height: number): Promise
     }
   }
 
-  let opusSupported = false;
-  if (chosenWebm && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
-    try {
-      const oCheck = await AudioEncoder.isConfigSupported({
-        codec: 'opus',
-        sampleRate: 48000,
-        numberOfChannels: 2,
-        bitrate: 128_000,
-      });
-      opusSupported = Boolean(oCheck.supported);
-    } catch {
-      opusSupported = false;
-    }
-  }
-
   if (chosenWebm && opusSupported) {
     return {
       supported: true,
       container: 'webm',
+      width,
+      height,
       videoCodec: chosenWebm.codec,
       webmVideoMuxCodec: chosenWebm.mux,
       audioSupported: true,
       audioCodec: 'opus',
-      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (60fps offline · Firefox/Zen)`,
+      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (${width >= 2160 ? '4K' : '1080p'} · 60fps offline)`,
     };
   }
 
-  // 3. Video-only MP4/WebM fallback if no audio is needed
+  // Video-only WebCodecs (only used when project has zero audio tracks)
   if (chosenH264) {
     return {
       supported: true,
       container: 'mp4',
+      width,
+      height,
       videoCodec: chosenH264,
       audioSupported: false,
-      label: 'WebCodecs H.264 MP4 (video-only offline)',
+      label: `WebCodecs H.264 MP4 (video-only offline)`,
     };
+  }
+
+  return null;
+}
+
+/**
+ * Cross-platform WebCodecs capability detector for macOS, Windows, Linux, and mobile browsers.
+ * If 4K is requested on a GPU/browser capped at 1080p, automatically steps down to 1080p60 offline
+ * WebCodecs rather than falling back to lower-fps real-time MediaRecorder.
+ */
+export async function canUseWebCodecsMp4(width: number, height: number): Promise<WebCodecsCapability> {
+  const exact = await probeWebCodecsAtSize(width, height);
+  if (exact) return exact;
+
+  // Graceful 4K -> 1080p offline WebCodecs step-down (keeps buttery 60fps on laptops/older GPUs!)
+  if (width > 1080 || height > 1920) {
+    const fallback1080 = await probeWebCodecsAtSize(1080, 1920);
+    if (fallback1080) {
+      return {
+        ...fallback1080,
+        steppedDownFrom4k: true,
+        label: `${fallback1080.label} (4K auto-stepped to 1080p)`,
+      };
+    }
   }
 
   return {
     supported: false,
     container: 'none',
+    width: 720,
+    height: 1280,
     videoCodec: '',
     audioSupported: false,
-    label: 'MediaRecorder Fallback (720p 30fps)',
+    label: 'Cross-Browser MediaRecorder Fallback (720p · 30fps)',
   };
 }
 
 async function seekVideoTo(video: HTMLVideoElement, targetSec: number): Promise<void> {
   if (!video.duration || !Number.isFinite(video.duration)) return;
   const dur = video.duration;
-  // Keep slightly inside duration end to avoid EOF blank frames on loop wrap
   const safeDur = Math.max(0.1, dur - 0.04);
   const wrapped = ((targetSec % safeDur) + safeDur) % safeDur;
   if (Math.abs(video.currentTime - wrapped) < 0.006 && video.readyState >= 2) return;
@@ -223,11 +265,27 @@ function sanitizeFilename(name: string): string {
 }
 
 /**
- * Deterministic Offline 60fps Video Exporter:
- * 1. Pre-mixes ElevenLabs voices + messenger SFX + viral stingers + volume-ducked music via OfflineAudioContext
- * 2. Primary: Frame-by-frame offline WebCodecs MP4 (H.264/AAC) OR WebM (VP8/VP9 + Opus for Zen/Firefox!)
- *    with deterministic timestamp stepping -> ZERO dropped frames regardless of CPU speed!
- * 3. Last-resort Fallback: Smooth 720p @ 30fps VP8 MediaRecorder only when WebCodecs is unavailable.
+ * Triggers a reliable cross-platform file download on macOS Safari, Windows Edge/Chrome,
+ * Linux Firefox/Zen, and mobile browsers (attaches link to DOM before clicking).
+ */
+export function triggerBrowserDownload(blobUrl: string, filename: string): void {
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  window.setTimeout(() => {
+    if (a.parentNode) a.parentNode.removeChild(a);
+  }, 150);
+}
+
+/**
+ * Cross-platform deterministic 60fps Video Exporter (macOS, Windows, Linux, mobile):
+ * 1. Mixes ElevenLabs voices + messenger SFX + viral stingers + volume-ducked music via OfflineAudioContext
+ * 2. Primary: Frame-by-frame offline WebCodecs MP4 (H.264 + AAC/Opus) OR WebM (VP8/VP9 + Opus)
+ * 3. Safe Fallback: Native MP4 (Safari) or fast VP8 WebM MediaRecorder with explicit AudioContext.resume()
  */
 export async function exportStudioVideo(params: {
   project: StudioProject;
@@ -240,10 +298,10 @@ export async function exportStudioVideo(params: {
 }): Promise<ExportResult> {
   const { project, timeline, resolution, assets, customMusicBuffer, signal, onProgress } = params;
   const fps = 60;
-  const { width, height, bitrate } = getExportDimensions(resolution);
+  const requested = getExportDimensions(resolution);
   const slug = sanitizeFilename(project.title);
 
-  const webCodecsInfo = await canUseWebCodecsMp4(width, height);
+  const webCodecsInfo = await canUseWebCodecsMp4(requested.width, requested.height);
   const needsAudio =
     project.audio.voicesEnabled ||
     project.audio.sfxEnabled ||
@@ -279,22 +337,28 @@ export async function exportStudioVideo(params: {
   if (signal?.aborted) throw new Error('Export cancelled');
 
   if (useWebCodecs && webCodecsInfo.container !== 'none') {
-    return exportWithWebCodecs({
+    const actualRes: ExportResolution = webCodecsInfo.width >= 2160 ? '4k' : '1080p';
+    const actualBitrate = actualRes === '4k' ? 22_000_000 : 10_000_000;
+    const res = await exportWithWebCodecs({
       project,
       timeline: syncedTimeline,
       audioBuffer,
       ttsIncluded,
-      width,
-      height,
+      width: webCodecsInfo.width,
+      height: webCodecsInfo.height,
       fps,
-      bitrate,
+      bitrate: actualBitrate,
       capability: webCodecsInfo,
       assets,
       slug,
-      resolution,
+      resolution: actualRes,
       signal,
       onProgress,
     });
+    if (webCodecsInfo.steppedDownFrom4k) {
+      res.resolutionNote = 'This browser/GPU capped 4K encoding — exported crisp 1080p @ 60fps instead.';
+    }
+    return res;
   }
 
   return exportWithMediaRecorder({
@@ -358,7 +422,11 @@ async function exportWithWebCodecs(params: {
         target: mp4Target!,
         video: { codec: 'avc', width, height },
         audio: includeAudio
-          ? { codec: 'aac', sampleRate: audioBuffer.sampleRate, numberOfChannels: audioBuffer.numberOfChannels }
+          ? {
+              codec: capability.mp4AudioMuxCodec || 'aac',
+              sampleRate: audioBuffer.sampleRate,
+              numberOfChannels: audioBuffer.numberOfChannels,
+            }
           : undefined,
         fastStart: 'in-memory',
       })
@@ -398,6 +466,7 @@ async function exportWithWebCodecs(params: {
     bitrate,
     framerate: fps,
     latencyMode: 'quality',
+    ...(isMp4 ? { avc: { format: 'avc' } } : {}),
   });
 
   let audioEncoder: AudioEncoder | null = null;
@@ -459,7 +528,6 @@ async function exportWithWebCodecs(params: {
         await new Promise((r) => setTimeout(r, 8));
       }
 
-      // Deterministic manual timeline stepping — ZERO dropped frames even on 2-core CPUs!
       const timeSec = frameIdx / fps;
       if (customVideo) {
         const baseOffset = project.background.videoStartOffsetSec ?? 0;
@@ -488,17 +556,17 @@ async function exportWithWebCodecs(params: {
     }
 
     if (audioEncoder) {
+      const isOpus = capability.audioCodec === 'opus';
       onProgress?.({
         phase: 'muxing',
         percent: 90,
-        label: `Encoding synced ${isMp4 ? 'AAC' : 'Opus'} audio track…`,
+        label: `Encoding synced ${isOpus ? 'Opus' : 'AAC'} audio track…`,
         pipeline,
       });
 
       const numChannels = audioBuffer.numberOfChannels;
       const sampleRate = audioBuffer.sampleRate;
-      // 960 frames = exact 20ms Opus frame at 48kHz (also works cleanly for AAC!)
-      const chunkFrames = isMp4 ? 4096 : 960;
+      const chunkFrames = isOpus ? 960 : 4096;
       const channels: Float32Array[] = [];
       for (let c = 0; c < numChannels; c++) {
         channels.push(audioBuffer.getChannelData(c));
@@ -603,9 +671,20 @@ async function exportWithMediaRecorder(params: {
     onProgress,
   } = params;
 
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error(
+      'This browser does not support client-side video export. Open KlipChat in Chrome, Safari, Edge, Firefox, or Zen.',
+    );
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
+  if (typeof canvas.captureStream !== 'function') {
+    throw new Error(
+      'Your browser version does not support canvas video recording. Update Safari/Chrome/Firefox to export.',
+    );
+  }
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('Could not initialize export canvas');
 
@@ -614,6 +693,10 @@ async function exportWithMediaRecorder(params: {
   const AudioCtx =
     window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const audioCtx = new AudioCtx();
+  // macOS & iOS Safari start AudioContext suspended until explicitly resumed!
+  if (audioCtx.state === 'suspended') {
+    await audioCtx.resume().catch(() => {});
+  }
   const dest = audioCtx.createMediaStreamDestination();
   const audioSrc = audioCtx.createBufferSource();
   audioSrc.buffer = audioBuffer;
@@ -625,9 +708,10 @@ async function exportWithMediaRecorder(params: {
     ...dest.stream.getAudioTracks(),
   ]);
 
-  // Prefer fast VP8 over slow CPU VP9 in real-time fallback so frames don't drop
+  // Native MP4 first (macOS/iOS Safari), then fast VP8 WebM (never slow real-time CPU VP9 first!)
   const mimeCandidates = [
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1',
     'video/mp4',
     'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9,opus',
@@ -647,7 +731,7 @@ async function exportWithMediaRecorder(params: {
   };
 
   const donePromise = new Promise<Blob>((resolve, reject) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || `video/${extension}` }));
     recorder.onerror = () => reject(new Error('MediaRecorder encoding failed'));
   });
 

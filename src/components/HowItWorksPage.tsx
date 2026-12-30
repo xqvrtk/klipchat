@@ -6,8 +6,8 @@ import { CanvasLayerCache, renderStudioFrame } from '../lib/renderer';
 import { parseSmartScript } from '../lib/scriptParser';
 import { computeTimeline } from '../lib/timeline';
 import type { ChatTheme, ThemeAppearance } from '../types/klipchat';
-import { KlipChatLogo } from './KlipChatLogo';
 import type { AppView } from './Navbar';
+import { SiteFooter } from './SiteFooter';
 
 interface HowItWorksPageProps {
   onNavigate: (view: AppView, hash?: string) => void;
@@ -335,25 +335,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
           </pre>
         </section>
 
-        {/* Anchored Dark Studio Close */}
-        <footer className="border-b-[5px] border-[#F4F2EC] bg-[#171920] px-6 py-8 text-[#F4F2EC] sm:px-9">
-          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
-            <div className="flex flex-col items-center gap-2 sm:items-start">
-              <KlipChatLogo size={24} surface="dark" />
-              <p className="text-xs font-medium text-[#A3AAB6]">
-                Local 60fps browser texting-story studio · Built for Shorts, TikTok & Reels
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleOpenInStudio}
-              className="inline-flex items-center gap-2 rounded border border-white/15 bg-[#0060CC] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
-            >
-              Launch Studio
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </footer>
+        <SiteFooter onNavigate={onNavigate} />
       </main>
     </div>
   );
