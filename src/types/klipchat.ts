@@ -62,8 +62,6 @@ export interface ChatThread {
   avatarColor: string;
   avatarUrl?: string;
   subtitle?: string;
-  /** Optional scene transition banner (e.g. "THE NEXT DAY" or "2 HOURS LATER") */
-  transitionLabel?: string;
   /** Optional character voice override for this contact */
   voiceId?: string;
   messages: ChatMessage[];
@@ -155,7 +153,6 @@ export interface ComputedTimeline {
     threadId: string;
     startSec: number;
     endSec: number;
-    transitionBannerEndSec: number;
   }>;
   totalDurationSec: number;
 }

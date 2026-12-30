@@ -433,6 +433,36 @@ export function LivePreviewCanvas() {
     setIsPlaying(true);
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        tag === 'BUTTON' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (isPlaying) {
+        setCurrentTimeSec(playheadRef.current);
+        setIsPlaying(false);
+      } else {
+        if (playheadRef.current >= activeTimelineRef.current.totalDurationSec - 0.12) {
+          playheadRef.current = 0;
+          setCurrentTimeSec(0);
+        }
+        setIsPlaying(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPlaying, setCurrentTimeSec, setIsPlaying]);
+
   const restart = () => {
     setIsPlaying(false);
     playheadRef.current = 0;
@@ -449,7 +479,7 @@ export function LivePreviewCanvas() {
   };
 
   return (
-    <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[360px]">
+    <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[316px] xl:max-w-[320px]">
       {/* Tall 9:16 Live Preview: Hardware-accelerated <video> behind crisp 720x1280 transparent chat <canvas> */}
       <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] bg-[#08080B] shadow-[0_24px_56px_rgba(0,0,0,0.52)]">
         {hasNativeVideoBg && (
@@ -499,7 +529,7 @@ export function LivePreviewCanvas() {
             aria-label="Play preview"
             className="group absolute inset-0 z-20 flex items-center justify-center bg-black/10 transition-colors hover:bg-black/20"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-[#131317]/88 text-white shadow-lg transition-transform group-hover:scale-105">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-[#131317]/95 text-white shadow-lg backdrop-blur-sm transition-transform group-hover:scale-105">
               <Play className="ml-0.5 h-6 w-6 fill-current" />
             </span>
           </button>

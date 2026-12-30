@@ -36,15 +36,19 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
 
   const handleSelectThread = (threadId: string) => {
     setActiveThreadId(threadId);
+    const firstEv = timeline.events.find((ev) => ev.threadId === threadId);
     const range = timeline.threadRanges.find((r) => r.threadId === threadId);
-    if (range) {
+    if (firstEv) {
       setIsPlaying(false);
-      setCurrentTimeSec(range.transitionBannerEndSec + 0.05);
+      setCurrentTimeSec(firstEv.appearSec + 0.05);
+    } else if (range) {
+      setIsPlaying(false);
+      setCurrentTimeSec(range.startSec + 0.05);
     }
   };
 
   return (
-    <div className="mx-auto max-w-[1560px] px-2.5 pt-3 pb-24 sm:px-6 sm:pt-5 lg:pb-12">
+    <div className="mx-auto max-w-[1560px] px-2.5 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-6">
       <main className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
         {/* Top Project Bar — compact 1-row bar on mobile, full bar on desktop */}
         <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-2.5 sm:flex-wrap sm:gap-2.5 sm:px-6 sm:py-3">
@@ -130,7 +134,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
           <div
             className={`${
               mobilePane === 'controls' ? 'block' : 'hidden'
-            } lg:block lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto lg:border-r lg:border-[var(--kc-border)]`}
+            } lg:block lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto lg:border-r lg:border-[var(--kc-border)]`}
           >
             <StudioControlsRail onOpenExport={() => setExportOpen(true)} />
           </div>
@@ -139,7 +143,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
           <div
             className={`${
               mobilePane === 'controls' ? 'hidden' : 'flex'
-            } flex-col bg-[var(--kc-bg-elevated)] lg:flex lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto`}
+            } flex-col bg-[var(--kc-bg-elevated)] lg:flex lg:max-h-[calc(100vh-132px)] lg:overflow-y-auto`}
           >
             {/* Stage Toolbar — single swipeable pill row on mobile, wrapped bar on desktop */}
             <div className="flex items-center justify-between gap-3 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-2 sm:px-6 sm:py-2.5">
@@ -191,7 +195,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                         >
                           {t.avatarInitial}
                         </span>
-                        <span className="max-w-[95px] truncate">
+                        <span className="max-w-[148px] truncate">
                           Chat {idx + 1}: {t.contactName}
                         </span>
                       </button>
@@ -200,7 +204,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   {project.threads.length < 4 && (
                     <button
                       type="button"
-                      onClick={() => addThread(`Friend ${project.threads.length + 1}`, 'LATER THAT DAY')}
+                      onClick={() => addThread(`Friend ${project.threads.length + 1}`)}
                       className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-[var(--kc-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-accent-border)] hover:text-[var(--kc-ink)] lg:py-1"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -237,8 +241,8 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
             </div>
 
             {/* Open Twin-Pillar Stage */}
-            <div className="flex-1 px-3 py-4 sm:px-8 sm:py-8">
-              <div className="mx-auto grid max-w-[960px] grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-2 lg:gap-10">
+            <div className="flex-1 px-3 py-4 sm:px-6 sm:py-5">
+              <div className="mx-auto grid max-w-[960px] grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-2 lg:gap-8">
                 <div
                   className={`${
                     mobilePane === 'preview' ? 'hidden lg:flex' : 'flex'
@@ -250,7 +254,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                 <div
                   className={`${
                     mobilePane === 'chat' ? 'hidden lg:flex' : 'flex'
-                  } w-full justify-center lg:sticky lg:top-6`}
+                  } w-full justify-center lg:sticky lg:top-5`}
                 >
                   <LivePreviewCanvas />
                 </div>

@@ -334,7 +334,7 @@ export function renderStudioFrame(
     drawBackgroundLayer(ctx, w, h, project, timeSec, assets, cache);
   }
 
-  // 2. ACTIVE THREAD, TRANSITION BANNER & PAGE EVENTS
+  // 2. ACTIVE THREAD & PAGE EVENTS
   const activeRange =
     timeline.threadRanges.find((r) => timeSec >= r.startSec && timeSec < r.endSec) ??
     timeline.threadRanges[timeline.threadRanges.length - 1];
@@ -345,19 +345,6 @@ export function renderStudioFrame(
   }
 
   const thread = project.threads[activeRange.threadIndex];
-  const isTransitionBanner =
-    Boolean(thread?.transitionLabel) &&
-    timeSec >= activeRange.startSec &&
-    timeSec < activeRange.transitionBannerEndSec;
-
-  if (isTransitionBanner && thread.transitionLabel) {
-    const progress =
-      (timeSec - activeRange.startSec) /
-      Math.max(0.2, activeRange.transitionBannerEndSec - activeRange.startSec);
-    drawTransitionBanner(ctx, w, h, s, thread.transitionLabel, progress);
-    ctx.restore();
-    return;
-  }
 
   const threadEvents = timeline.events.filter((ev) => ev.threadIndex === activeRange.threadIndex);
   const startedEvents = threadEvents.filter((ev) => timeSec >= ev.typingStartSec);
@@ -484,40 +471,6 @@ function drawBackgroundLayer(
     ctx.fillStyle = `rgba(8, 10, 14, ${Math.min(0.85, background.dimOpacity)})`;
     ctx.fillRect(0, 0, w, h);
   }
-}
-
-function drawTransitionBanner(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  s: number,
-  label: string,
-  progress: number,
-): void {
-  const fade = progress < 0.18 ? progress / 0.18 : progress > 0.82 ? (1 - progress) / 0.18 : 1;
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, fade));
-
-  ctx.font = `700 ${42 * s}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
-  const textW = ctx.measureText(label.toUpperCase()).width;
-  const pillW = Math.min(w * 0.84, textW + 104 * s);
-  const pillH = 104 * s;
-  const pillX = (w - pillW) / 2;
-  const pillY = h * 0.28;
-
-  ctx.fillStyle = 'rgba(13, 14, 18, 0.92)';
-  roundRectPath(ctx, pillX, pillY, pillW, pillH, 28 * s);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.lineWidth = 2 * s;
-  ctx.stroke();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label.toUpperCase(), w / 2, pillY + pillH / 2);
-  ctx.restore();
 }
 
 function buildBubbleOffscreen(params: {
@@ -915,7 +868,7 @@ function drawChatOverlay(
   ctx.restore();
 
   if (isFloating) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.strokeStyle = project.appearance === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.12)';
     ctx.lineWidth = 2 * s;
     roundRectPath(ctx, cardX, cardTopY, cardW, cardH, cardRadius);
     ctx.stroke();
@@ -1153,8 +1106,8 @@ function drawTypingBubble(
     const bounce = Math.max(0, Math.sin(phase));
     const dotX = x + w * 0.28 + i * (w * 0.22);
     const dotY = y + h * 0.52 - bounce * 7 * s;
-    ctx.fillStyle = isSender ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.68)';
-    ctx.globalAlpha = 0.45 + bounce * 0.55;
+    ctx.fillStyle = isSender ? colors.sentText : colors.recvText;
+    ctx.globalAlpha = 0.4 + bounce * 0.5;
     ctx.beginPath();
     ctx.arc(dotX, dotY, 7 * s, 0, Math.PI * 2);
     ctx.fill();

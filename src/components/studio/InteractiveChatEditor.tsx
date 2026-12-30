@@ -52,9 +52,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
     registerImageUrl,
   } = useStudio();
 
-  const [selectedMsgId, setSelectedMsgId] = useState<string | null>(
-    () => activeThread.messages[0]?.id ?? null,
-  );
+  const [selectedMsgId, setSelectedMsgId] = useState<string | null>(null);
   const [composerRole, setComposerRole] = useState<SenderRole>('sender');
   const [composerText, setComposerText] = useState('');
   const [rawScript, setRawScript] = useState(() => serializeThreadsToScript(project.threads));
@@ -63,7 +61,15 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const selectedInputRef = useRef<HTMLInputElement | null>(null);
+  const selectedInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerFormRef = useRef<HTMLFormElement | null>(null);
+
+  const autoResizeTextarea = (el: HTMLTextAreaElement | null, maxPx: number) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+  };
 
   useEffect(() => {
     if (mode === 'script') {
@@ -72,15 +78,22 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   }, [mode, project.threads]);
 
   useEffect(() => {
-    const stillExists = activeThread.messages.some((m) => m.id === selectedMsgId);
-    if (!stillExists) {
-      setSelectedMsgId(activeThread.messages[0]?.id ?? null);
+    if (selectedMsgId && !activeThread.messages.some((m) => m.id === selectedMsgId)) {
+      setSelectedMsgId(null);
     }
   }, [activeThread.id, activeThread.messages, selectedMsgId]);
 
   const selectedIndex = activeThread.messages.findIndex((m) => m.id === selectedMsgId);
   const selectedMsg: ChatMessage | null = selectedIndex >= 0 ? activeThread.messages[selectedIndex] : null;
   const parsedScript = useMemo(() => parseSmartScript(rawScript), [rawScript]);
+
+  useEffect(() => {
+    autoResizeTextarea(selectedInputRef.current, 240);
+  }, [selectedMsg?.id, selectedMsg?.text, mode]);
+
+  useEffect(() => {
+    autoResizeTextarea(composerInputRef.current, 104);
+  }, [composerText, mode]);
 
   const jumpPreviewToMessage = (msgId: string) => {
     const ev = timeline.events.find((e) => e.message.id === msgId);
@@ -93,17 +106,30 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   const handleBubbleClick = (msgId: string) => {
     setSelectedMsgId(msgId);
     jumpPreviewToMessage(msgId);
-    setTimeout(() => selectedInputRef.current?.focus(), 20);
+    setTimeout(() => {
+      const el = selectedInputRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
+    }, 20);
+  };
+
+  const submitComposerMessage = () => {
+    const clean = composerText.trim();
+    if (!clean) return;
+    addMessage(composerRole, clean);
+    setComposerText('');
+    setComposerRole((r) => (r === 'sender' ? 'receiver' : 'sender'));
+    requestAnimationFrame(() => {
+      composerFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   };
 
   const handleComposerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = composerText.trim();
-    if (!clean) return;
-    const newId = addMessage(composerRole, clean);
-    setComposerText('');
-    setSelectedMsgId(newId);
-    setComposerRole((r) => (r === 'sender' ? 'receiver' : 'sender'));
+    submitComposerMessage();
   };
 
   const handleAttachPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -206,7 +232,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <button
             type="button"
             onClick={handlePasteClipboard}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+            className="kc-btn-primary inline-flex items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
           >
             <ClipboardPaste className="h-4 w-4" />
             Paste from Clipboard
@@ -214,7 +240,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <button
             type="button"
             onClick={handleCopyAiPrompt}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-2)]"
+            className="kc-btn-secondary inline-flex items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-2)]"
           >
             {copiedAiPrompt ? (
               <Check className="h-4 w-4 text-[var(--kc-ok-text)]" />
@@ -264,7 +290,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
         <p className="mt-3 text-xs text-[var(--kc-body)]">
           Format: <code className="font-mono-tech text-[var(--kc-ink)]">A:</code> right,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">B:</code> left,{' '}
-          <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name | Banner]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[TONE: shout]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[SFX: boom]</code>.
         </p>
@@ -304,7 +330,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             type="button"
             disabled={parsedScript.messageCount === 0}
             onClick={handleApplyScript}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
+            className="kc-btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
             Apply script to chat
@@ -314,11 +340,301 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
     );
   }
 
+  const renderInlineInspector = (msg: ChatMessage, idx: number) => {
+    const autoPreview = analyzeVoiceLine(msg.text, 'auto');
+    const activeOverride: VoiceToneOverride = msg.voiceTone ?? 'auto';
+    const autoHint =
+      autoPreview.tone === 'shout'
+        ? 'Auto: Shout'
+        : autoPreview.hasEmphaticCaps
+          ? 'Auto: Capped emphasis'
+          : 'Auto detects ALL-CAPS';
+
+    return (
+      <div className="my-2.5 w-full rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-3.5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono-tech text-[11px] font-semibold text-[var(--kc-muted)] tabular-nums">
+            Message {idx + 1} of {activeThread.messages.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedMsgId(null)}
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
+          >
+            <Check className="h-3 w-3" />
+            Done
+          </button>
+        </div>
+
+        <textarea
+          ref={selectedInputRef}
+          rows={2}
+          value={msg.text}
+          onChange={(e) => updateMessage(msg.id, { text: e.target.value })}
+          placeholder="Type message text..."
+          aria-label="Selected message text"
+          className="mt-2.5 block max-h-[240px] w-full resize-none overflow-y-auto rounded-xl border border-[var(--kc-accent-border)] bg-[var(--kc-input)] px-3 py-2 text-sm leading-snug font-medium text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:outline-none"
+        />
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div>
+            <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Sender</span>
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+              <button
+                type="button"
+                onClick={() => updateMessage(msg.id, { role: 'receiver' })}
+                className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
+                  msg.role === 'receiver'
+                    ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                }`}
+              >
+                {activeThread.contactName}
+              </button>
+              <button
+                type="button"
+                onClick={() => updateMessage(msg.id, { role: 'sender' })}
+                className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
+                  msg.role === 'sender'
+                    ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                }`}
+              >
+                Me
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Typing dots</span>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+              {(
+                [
+                  { label: 'Auto', val: undefined },
+                  { label: 'Show', val: true },
+                  { label: 'Hide', val: false },
+                ] as const
+              ).map((opt) => {
+                const active = msg.showTyping === opt.val;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => updateMessage(msg.id, { showTyping: opt.val })}
+                    className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                        : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-[var(--kc-border)] pt-3">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
+              <Megaphone className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+              Voice tone
+            </span>
+            <span className="font-mono-tech text-[11px] text-[var(--kc-muted)]">
+              {activeOverride === 'auto' ? autoHint : `Forced: ${activeOverride}`}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+            {(
+              [
+                { id: 'auto', label: 'Auto' },
+                { id: 'shout', label: 'Shout' },
+                { id: 'whisper', label: 'Whisper' },
+                { id: 'normal', label: 'Normal' },
+              ] as Array<{ id: VoiceToneOverride; label: string }>
+            ).map((opt) => {
+              const active = activeOverride === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() =>
+                    updateMessage(msg.id, {
+                      voiceTone: opt.id === 'auto' ? undefined : opt.id,
+                    })
+                  }
+                  className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                      : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
+          <label
+            htmlFor="msg-stinger-select"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]"
+          >
+            <Bell className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+            SFX
+          </label>
+          <select
+            id="msg-stinger-select"
+            value={msg.sfxStinger ?? 'none'}
+            onChange={(e) => {
+              const next = e.target.value as MessageSfxId;
+              updateMessage(msg.id, { sfxStinger: next === 'none' ? undefined : next });
+              if (next !== 'none') {
+                previewSfx(next, project.audio.sfxVolume, project.audio.sfxPack ?? 'auto', project.theme);
+              }
+            }}
+            className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
+          >
+            {VIRAL_SFX_STINGERS.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.label}
+              </option>
+            ))}
+          </select>
+          {msg.sfxStinger && msg.sfxStinger !== 'none' && (
+            <button
+              type="button"
+              onClick={() =>
+                previewSfx(
+                  msg.sfxStinger!,
+                  project.audio.sfxVolume,
+                  project.audio.sfxPack ?? 'auto',
+                  project.theme,
+                )
+              }
+              aria-label="Preview message sound effect"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-accent-border)]"
+            >
+              <Play className="h-3 w-3 fill-current text-[var(--kc-accent-text)]" />
+              Test
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-3">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
+            >
+              <ImagePlus className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+              {msg.imageUrl ? 'Replace' : 'Photo'}
+            </button>
+            {msg.imageUrl && (
+              <button
+                type="button"
+                onClick={() => updateMessage(msg.id, { imageUrl: undefined, imageLabel: undefined })}
+                className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--kc-err-text)]"
+              >
+                <X className="h-3 w-3" />
+                Clear
+              </button>
+            )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAttachPhoto}
+              className="hidden"
+            />
+          </div>
+
+          <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
+            <span>Pause</span>
+            <input
+              type="number"
+              min={0}
+              max={8}
+              step={0.2}
+              value={msg.delaySec ?? 0}
+              onChange={(e) =>
+                updateMessage(msg.id, {
+                  delaySec: Math.max(0, parseFloat(e.target.value) || 0) || undefined,
+                })
+              }
+              className="font-mono-tech w-12 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-1.5 py-0.5 text-center text-xs font-semibold text-[var(--kc-ink)] tabular-nums"
+            />
+            <span>s</span>
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--kc-border)] pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              const id = insertMessageAt(idx, msg.role === 'sender' ? 'receiver' : 'sender', '');
+              setSelectedMsgId(id);
+              setTimeout(() => selectedInputRef.current?.focus(), 20);
+            }}
+            className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
+          >
+            Insert above
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const id = insertMessageAt(idx + 1, msg.role === 'sender' ? 'receiver' : 'sender', '');
+              setSelectedMsgId(id);
+              setTimeout(() => selectedInputRef.current?.focus(), 20);
+            }}
+            className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
+          >
+            Insert below
+          </button>
+          <button
+            type="button"
+            disabled={idx <= 0}
+            onClick={() => moveMessage(msg.id, 'up')}
+            aria-label="Move message up"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={idx >= activeThread.messages.length - 1}
+            onClick={() => moveMessage(msg.id, 'down')}
+            aria-label="Move message down"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const nextCandidate =
+                activeThread.messages[idx + 1]?.id ?? activeThread.messages[idx - 1]?.id ?? null;
+              deleteMessage(msg.id);
+              setSelectedMsgId(nextCandidate);
+            }}
+            className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-err-text)] transition-opacity hover:opacity-85 sm:min-h-0"
+          >
+            <Trash2 className="h-3 w-3" />
+            Delete
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="flex w-full max-w-[384px] flex-col">
-      {/* Tall Vertical Interactive Messenger Card (NO phone status bar/bezel!) */}
+    <div className="flex w-full max-w-[396px] flex-col">
+      {/* Full-Height Interactive Messenger Card — shows EVERY message cleanly with zero clipped bubbles */}
       <div
-        className={`flex h-[min(56dvh,470px)] w-full flex-col overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] shadow-[0_24px_56px_rgba(0,0,0,0.45)] lg:h-[600px] ${chatSurfaceClass}`}
+        className={`flex w-full flex-col overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] shadow-[0_24px_56px_rgba(0,0,0,0.45)] ${chatSurfaceClass}`}
         style={theme === 'custom' ? { backgroundColor: custom.cardBg, color: custom.recvText } : undefined}
       >
         {/* Messenger Contact Header */}
@@ -384,8 +700,8 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           )}
         </div>
 
-        {/* Scrollable Clickable Messages Stream */}
-        <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
+        {/* Full Clickable Messages Stream (expands naturally so no message is half-cut) */}
+        <div className="space-y-2.5 px-4 pt-4 pb-5">
           {activeThread.messages.length === 0 && (
             <p className="py-10 text-center text-xs opacity-60">
               No messages yet — add your first line below.
@@ -408,40 +724,44 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             if (theme === 'snapchat') {
               const barColor = isSender ? '#F23C57' : '#0FADFF';
               return (
-                <button
-                  key={msg.id}
-                  type="button"
-                  onClick={() => handleBubbleClick(msg.id)}
-                  className={`block w-full rounded-lg px-2 py-1.5 text-left transition-all ${
-                    isSelected ? 'bg-[#C4B5FD]/15 ring-2 ring-[#C4B5FD]' : 'hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <span className="block text-[11px] font-bold uppercase" style={{ color: barColor }}>
-                    {isSender ? 'ME' : activeThread.contactName}
-                    {toneBadge ? ` · ${toneBadge}` : ''}
-                  </span>
-                  <div className="mt-0.5 flex items-stretch gap-2">
-                    <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: barColor }} />
-                    <div className="min-w-0 flex-1 text-sm">
-                      {msg.imageUrl && (
-                        <div className="mb-1.5 overflow-hidden rounded-lg border border-white/15">
-                          {msg.imageUrl.startsWith('preset:') ? (
-                            <div className="bg-slate-800 px-3 py-5 text-xs text-slate-200">
-                              Photo: {msg.imageLabel || 'Attachment'}
-                            </div>
-                          ) : (
-                            <img
-                              src={msg.imageUrl}
-                              alt={msg.imageLabel || 'Attachment'}
-                              className="max-h-48 w-full object-cover"
-                            />
-                          )}
-                        </div>
-                      )}
-                      <span>{msg.text || <em className="opacity-50">Empty message</em>}</span>
+                <div key={msg.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleBubbleClick(msg.id)}
+                    className={`block w-full rounded-lg px-2 py-1.5 text-left transition-all ${
+                      isSelected ? 'bg-[#C4B5FD]/15 ring-2 ring-[#C4B5FD]' : 'hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <span className="block text-[11px] font-bold uppercase" style={{ color: barColor }}>
+                      {isSender ? 'ME' : activeThread.contactName}
+                      {toneBadge ? ` · ${toneBadge}` : ''}
+                    </span>
+                    <div className="mt-0.5 flex items-stretch gap-2">
+                      <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: barColor }} />
+                      <div className="min-w-0 flex-1 text-sm">
+                        {msg.imageUrl && (
+                          <div className="mb-1.5 overflow-hidden rounded-lg border border-white/15">
+                            {msg.imageUrl.startsWith('preset:') ? (
+                              <div className="bg-slate-800 px-3 py-5 text-xs text-slate-200">
+                                Photo: {msg.imageLabel || 'Attachment'}
+                              </div>
+                            ) : (
+                              <img
+                                src={msg.imageUrl}
+                                alt={msg.imageLabel || 'Attachment'}
+                                className="max-h-48 w-full object-cover"
+                              />
+                            )}
+                          </div>
+                        )}
+                        <span className="whitespace-pre-wrap break-words">
+                          {msg.text || <em className="opacity-50">Empty message</em>}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </button>
+                  {isSelected && renderInlineInspector(msg, idx)}
+                </div>
               );
             }
 
@@ -455,55 +775,58 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 : undefined;
 
             return (
-              <div key={msg.id} className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
-                <button
-                  type="button"
-                  onClick={() => handleBubbleClick(msg.id)}
-                  style={customStyle}
-                  className={`group relative max-w-[84%] rounded-[18px] px-3.5 py-2 text-left text-sm leading-snug transition-all ${getBubbleClass(
-                    msg.role,
-                  )} ${
-                    isSelected
-                      ? 'ring-2 ring-[#C4B5FD] ring-offset-2 ring-offset-black/75'
-                      : 'hover:brightness-110'
-                  }`}
-                >
-                  {msg.imageUrl && (
-                    <div className="mb-1.5 overflow-hidden rounded-xl">
-                      {msg.imageUrl.startsWith('preset:') ? (
-                        <div className="bg-black/35 px-3 py-5 text-xs text-white/90">
-                          IMG · {msg.imageLabel || 'Attachment'}
-                        </div>
-                      ) : (
-                        <img
-                          src={msg.imageUrl}
-                          alt={msg.imageLabel || 'Attachment'}
-                          className="max-h-48 w-full object-cover"
-                        />
-                      )}
-                    </div>
-                  )}
-                  <span className="block break-words">
-                    {msg.text || <em className="opacity-60">Empty message #{idx + 1}</em>}
-                  </span>
-                  {(msg.showTyping ||
-                    (msg.delaySec ?? 0) > 0 ||
-                    toneBadge ||
-                    (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
-                    <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
-                      {[
-                        toneBadge,
-                        msg.showTyping ? 'typing…' : '',
-                        (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
-                        msg.sfxStinger && msg.sfxStinger !== 'none'
-                          ? `SFX: ${VIRAL_SFX_STINGERS.find((s) => s.id === msg.sfxStinger)?.shortLabel ?? msg.sfxStinger}`
-                          : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+              <div key={msg.id}>
+                <div className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
+                  <button
+                    type="button"
+                    onClick={() => handleBubbleClick(msg.id)}
+                    style={customStyle}
+                    className={`group relative max-w-[84%] rounded-[18px] px-3.5 py-2 text-left text-sm leading-snug transition-all ${getBubbleClass(
+                      msg.role,
+                    )} ${
+                      isSelected
+                        ? `ring-2 ring-[#C4B5FD] ring-offset-2 ${isDark ? 'ring-offset-[#050507]' : 'ring-offset-white'}`
+                        : 'hover:brightness-110'
+                    }`}
+                  >
+                    {msg.imageUrl && (
+                      <div className="mb-1.5 overflow-hidden rounded-xl">
+                        {msg.imageUrl.startsWith('preset:') ? (
+                          <div className="bg-black/35 px-3 py-5 text-xs text-white/90">
+                            IMG · {msg.imageLabel || 'Attachment'}
+                          </div>
+                        ) : (
+                          <img
+                            src={msg.imageUrl}
+                            alt={msg.imageLabel || 'Attachment'}
+                            className="max-h-48 w-full object-cover"
+                          />
+                        )}
+                      </div>
+                    )}
+                    <span className="block whitespace-pre-wrap break-words">
+                      {msg.text || <em className="opacity-60">Empty message #{idx + 1}</em>}
                     </span>
-                  )}
-                </button>
+                    {(msg.showTyping ||
+                      (msg.delaySec ?? 0) > 0 ||
+                      toneBadge ||
+                      (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
+                      <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
+                        {[
+                          toneBadge,
+                          msg.showTyping ? 'typing…' : '',
+                          (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
+                          msg.sfxStinger && msg.sfxStinger !== 'none'
+                            ? `SFX: ${VIRAL_SFX_STINGERS.find((s) => s.id === msg.sfxStinger)?.shortLabel ?? msg.sfxStinger}`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </button>
+                </div>
+                {isSelected && renderInlineInspector(msg, idx)}
               </div>
             );
           })}
@@ -511,343 +834,51 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
 
         {/* Quick Add Composer Bar */}
         <form
+          ref={composerFormRef}
           onSubmit={handleComposerSubmit}
-          className="flex shrink-0 items-center gap-1.5 border-t border-[var(--kc-border)] bg-[var(--kc-surface)] p-2.5 text-[var(--kc-ink)]"
+          className="flex shrink-0 items-end gap-1.5 border-t border-[var(--kc-border)] bg-[var(--kc-surface)] p-2.5 text-[var(--kc-ink)]"
         >
           <button
             type="button"
             onClick={() => setComposerRole((r) => (r === 'sender' ? 'receiver' : 'sender'))}
-            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`max-w-[92px] shrink-0 truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               composerRole === 'sender'
                 ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                 : 'border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)]'
             }`}
             title="Click to switch who sends the next line"
           >
-            {composerRole === 'sender' ? 'Me' : activeThread.contactName.slice(0, 9)}
+            {composerRole === 'sender' ? 'Me' : activeThread.contactName}
           </button>
-          <input
-            type="text"
+          <textarea
+            ref={composerInputRef}
+            rows={1}
             value={composerText}
             onChange={(e) => setComposerText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitComposerMessage();
+              }
+            }}
             placeholder="Add line and press Enter…"
             aria-label="New message text"
-            className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
+            className="max-h-[104px] min-w-0 flex-1 resize-none overflow-y-auto rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs leading-snug text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
           />
           <button
             type="submit"
             aria-label="Add message"
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--kc-accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+            className="inline-flex h-[30px] shrink-0 items-center justify-center rounded-lg bg-[var(--kc-accent)] px-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
           >
             <Send className="h-3.5 w-3.5" />
           </button>
         </form>
       </div>
 
-      {/* Inline Selected Message Inspector */}
-      {selectedMsg && (
-        <div className="mt-3.5 w-full rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-4 shadow-[var(--kc-shadow-card)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-tech text-[11px] font-semibold text-[var(--kc-muted)] tabular-nums">
-              Message {selectedIndex + 1} of {activeThread.messages.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedMsgId(null)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
-            >
-              <Check className="h-3 w-3" />
-              Done
-            </button>
-          </div>
-
-          <input
-            ref={selectedInputRef}
-            type="text"
-            value={selectedMsg.text}
-            onChange={(e) => updateMessage(selectedMsg.id, { text: e.target.value })}
-            placeholder="Type message text..."
-            aria-label="Selected message text"
-            className="mt-2.5 w-full rounded-xl border border-[var(--kc-accent-border)] bg-[var(--kc-input)] px-3 py-2 text-sm font-medium text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:outline-none"
-          />
-
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <div>
-              <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Sender</span>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => updateMessage(selectedMsg.id, { role: 'receiver' })}
-                  className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
-                    selectedMsg.role === 'receiver'
-                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                      : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                  }`}
-                >
-                  {activeThread.contactName}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateMessage(selectedMsg.id, { role: 'sender' })}
-                  className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
-                    selectedMsg.role === 'sender'
-                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                      : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                  }`}
-                >
-                  Me
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Typing dots</span>
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                {(
-                  [
-                    { label: 'Auto', val: undefined },
-                    { label: 'Show', val: true },
-                    { label: 'Hide', val: false },
-                  ] as const
-                ).map((opt) => {
-                  const active = selectedMsg.showTyping === opt.val;
-                  return (
-                    <button
-                      key={opt.label}
-                      type="button"
-                      onClick={() => updateMessage(selectedMsg.id, { showTyping: opt.val })}
-                      className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
-                        active
-                          ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
-                          : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 border-t border-[var(--kc-border)] pt-3">
-            {(() => {
-              const autoPreview = analyzeVoiceLine(selectedMsg.text, 'auto');
-              const activeOverride: VoiceToneOverride = selectedMsg.voiceTone ?? 'auto';
-              const autoHint =
-                autoPreview.tone === 'shout'
-                  ? 'Auto: Shout'
-                  : autoPreview.hasEmphaticCaps
-                    ? 'Auto: Capped emphasis'
-                    : 'Auto detects ALL-CAPS';
-              return (
-                <>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
-                      <Megaphone className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
-                      Voice tone
-                    </span>
-                    <span className="font-mono-tech text-[11px] text-[var(--kc-muted)]">
-                      {activeOverride === 'auto' ? autoHint : `Forced: ${activeOverride}`}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                    {(
-                      [
-                        { id: 'auto', label: 'Auto' },
-                        { id: 'shout', label: 'Shout' },
-                        { id: 'whisper', label: 'Whisper' },
-                        { id: 'normal', label: 'Normal' },
-                      ] as Array<{ id: VoiceToneOverride; label: string }>
-                    ).map((opt) => {
-                      const active = activeOverride === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() =>
-                            updateMessage(selectedMsg.id, {
-                              voiceTone: opt.id === 'auto' ? undefined : opt.id,
-                            })
-                          }
-                          className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
-                            active
-                              ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                              : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-
-          <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
-            <label
-              htmlFor="msg-stinger-select"
-              className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]"
-            >
-              <Bell className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
-              SFX
-            </label>
-            <select
-              id="msg-stinger-select"
-              value={selectedMsg.sfxStinger ?? 'none'}
-              onChange={(e) => {
-                const next = e.target.value as MessageSfxId;
-                updateMessage(selectedMsg.id, { sfxStinger: next === 'none' ? undefined : next });
-                if (next !== 'none') {
-                  previewSfx(next, project.audio.sfxVolume, project.audio.sfxPack ?? 'auto', project.theme);
-                }
-              }}
-              className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
-            >
-              {VIRAL_SFX_STINGERS.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.label}
-                </option>
-              ))}
-            </select>
-            {selectedMsg.sfxStinger && selectedMsg.sfxStinger !== 'none' && (
-              <button
-                type="button"
-                onClick={() =>
-                  previewSfx(
-                    selectedMsg.sfxStinger!,
-                    project.audio.sfxVolume,
-                    project.audio.sfxPack ?? 'auto',
-                    project.theme,
-                  )
-                }
-                aria-label="Preview message sound effect"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-accent-border)]"
-              >
-                <Play className="h-3 w-3 fill-current text-[var(--kc-accent-text)]" />
-                Test
-              </button>
-            )}
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-3">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => photoInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
-              >
-                <ImagePlus className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
-                {selectedMsg.imageUrl ? 'Replace' : 'Photo'}
-              </button>
-              {selectedMsg.imageUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateMessage(selectedMsg.id, { imageUrl: undefined, imageLabel: undefined })
-                  }
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--kc-err-text)]"
-                >
-                  <X className="h-3 w-3" />
-                  Clear
-                </button>
-              )}
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAttachPhoto}
-                className="hidden"
-              />
-            </div>
-
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
-              <span>Pause</span>
-              <input
-                type="number"
-                min={0}
-                max={8}
-                step={0.2}
-                value={selectedMsg.delaySec ?? 0}
-                onChange={(e) =>
-                  updateMessage(selectedMsg.id, {
-                    delaySec: Math.max(0, parseFloat(e.target.value) || 0) || undefined,
-                  })
-                }
-                className="font-mono-tech w-12 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-1.5 py-0.5 text-center text-xs font-semibold text-[var(--kc-ink)] tabular-nums"
-              />
-              <span>s</span>
-            </label>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--kc-border)] pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                const id = insertMessageAt(
-                  selectedIndex,
-                  selectedMsg.role === 'sender' ? 'receiver' : 'sender',
-                  '',
-                );
-                setSelectedMsgId(id);
-                setTimeout(() => selectedInputRef.current?.focus(), 20);
-              }}
-              className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
-            >
-              Insert above
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const id = insertMessageAt(
-                  selectedIndex + 1,
-                  selectedMsg.role === 'sender' ? 'receiver' : 'sender',
-                  '',
-                );
-                setSelectedMsgId(id);
-                setTimeout(() => selectedInputRef.current?.focus(), 20);
-              }}
-              className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
-            >
-              Insert below
-            </button>
-            <button
-              type="button"
-              disabled={selectedIndex <= 0}
-              onClick={() => moveMessage(selectedMsg.id, 'up')}
-              aria-label="Move message up"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
-            >
-              <ArrowUp className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={selectedIndex >= activeThread.messages.length - 1}
-              onClick={() => moveMessage(selectedMsg.id, 'down')}
-              aria-label="Move message down"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
-            >
-              <ArrowDown className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const nextCandidate =
-                  activeThread.messages[selectedIndex + 1]?.id ??
-                  activeThread.messages[selectedIndex - 1]?.id ??
-                  null;
-                deleteMessage(selectedMsg.id);
-                setSelectedMsgId(nextCandidate);
-              }}
-              className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-err-text)] transition-opacity hover:opacity-85 sm:min-h-0"
-            >
-              <Trash2 className="h-3 w-3" />
-              Delete
-            </button>
-          </div>
-        </div>
+      {!selectedMsg && activeThread.messages.length > 0 && (
+        <p className="mt-2.5 text-center text-xs text-[var(--kc-muted)]">
+          Click any bubble above to edit text, voice tone, typing dots, or SFX.
+        </p>
       )}
     </div>
   );

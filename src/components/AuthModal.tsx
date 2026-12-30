@@ -1,5 +1,5 @@
 import { Lock, Mail, Sparkles, X } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import type { AppView } from './Navbar';
 
@@ -28,6 +28,15 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeAuthModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authModalOpen, closeAuthModal]);
 
   if (!authModalOpen) return null;
 
@@ -74,6 +83,9 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeAuthModal();
+      }}
       className="kc-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div className="kc-modal-panel pb-safe relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)] sm:rounded-2xl sm:p-6">
@@ -82,7 +94,7 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
           type="button"
           onClick={closeAuthModal}
           aria-label="Close sign in dialog"
-          className="absolute top-5 right-5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+          className="absolute top-5 right-5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
         >
           <X className="h-4 w-4" />
         </button>

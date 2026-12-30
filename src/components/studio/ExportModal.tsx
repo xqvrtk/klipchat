@@ -90,6 +90,15 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
     };
   }, [downloadUrl]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !exporting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, exporting, onClose]);
+
   if (!open) return null;
 
   const startExport = async () => {
@@ -166,6 +175,9 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !exporting) onClose();
+      }}
       className="kc-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <div className="kc-modal-panel pb-safe max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)] sm:rounded-2xl sm:p-6">

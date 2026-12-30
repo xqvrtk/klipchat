@@ -88,7 +88,7 @@ export const VOICE_MODELS: Array<{
 export const KLIPCHAT_AI_SCRIPT_PROMPT = `Write a viral 45–60 second vertical texting-story script formatted strictly for KlipChat.
 
 FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions):
-- Start each chat thread with: [CHAT: Contact Name] or [CHAT: Contact Name | TIME SKIP BANNER]
+- Start each chat thread with: [CHAT: Contact Name]
 - Prefix every message from the main person (right side / blue) with: A:
 - Prefix every reply from the contact (left side / gray) with: B:
 - Keep lines short and punchy (3–12 words each) for fast Shorts retention.
@@ -102,7 +102,7 @@ FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions)
 
 STORY RULES:
 - First line (0:00) MUST be an instant absurd/high-stakes hook.
-- Build tension fast, add a second chat cut ([CHAT: ... | THE NEXT DAY]) around the midpoint, and end on a sharp cliffhanger twist.
+- Build tension fast, add a second chat cut ([CHAT: Contact Name]) around the midpoint if the story switches chats, and end on a sharp cliffhanger twist.
 - Output ONLY the raw script inside a plain text block so I can paste it straight into KlipChat.
 
 TOPIC: [replace this with your story idea]`;
@@ -246,7 +246,7 @@ B: It's not like I left him there for an hour 🤷🏽‍♀️
 A: Please go IMMEDIATELY and get him out of the car
 B: Okay
 
-[CHAT: Julie ❤️ | THE NEXT DAY]
+[CHAT: Julie ❤️]
 A: Sorry I yelled yesterday, but what you did was dangerous...
 B: No you are just exaggerating
 A: Wait... I just got home
@@ -266,7 +266,7 @@ A: Stop messing with me, I literally see your red hoodie
 B: Lock the back door right now.
 B: DO NOT look at the window again.
 
-[CHAT: 911 Dispatch | 4 MINUTES LATER]
+[CHAT: 911 Dispatch]
 A: Someone is tapping on my bedroom glass from outside
 B: Stay quiet. Officers are 90 seconds from your address.`,
   },
@@ -332,7 +332,6 @@ export function createDefaultProject(): StudioProject {
         avatarInitial: 'J',
         avatarColor: '#7A7A80',
         subtitle: 'iMessage',
-        transitionLabel: 'THE NEXT DAY',
         messages: [
           { id: 'm11', role: 'sender', text: 'Wait... I just got home' },
           { id: 'm12', role: 'receiver', text: 'Ok and?' },

@@ -55,7 +55,7 @@ interface StudioContextValue {
   updateAudio: (patch: Partial<AudioConfig>) => void;
   updateBackground: (patch: Partial<BackgroundConfig>) => void;
   // Thread mutations
-  addThread: (name?: string, transitionLabel?: string) => void;
+  addThread: (name?: string) => void;
   updateThread: (threadId: string, patch: Partial<ChatThread>) => void;
   deleteThread: (threadId: string) => void;
   replaceAllThreads: (threads: ChatThread[]) => void;
@@ -88,6 +88,12 @@ function loadInitialProject(): StudioProject {
     if (!parsed || !Array.isArray(parsed.threads) || parsed.threads.length === 0) {
       return createDeviceTunedProject();
     }
+    // Strip legacy scene-cut banner labels (e.g. "THE NEXT DAY") from saved projects
+    parsed.threads = parsed.threads.map((t) => {
+      const copy = { ...t } as ChatThread & { transitionLabel?: string };
+      delete copy.transitionLabel;
+      return copy;
+    });
     // Strip stale blob URLs and migrate old removed Spiral 3 clips to the new parkour library
     if (parsed.background) {
       const legacyClips = new Set([
@@ -357,7 +363,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const addThread = useCallback((name?: string, transitionLabel?: string) => {
+  const addThread = useCallback((name?: string) => {
     const palette = ['#2563EB', '#7C3AED', '#059669', '#D97706', '#E11D48', '#7A7A80'];
     const id = `thread-${Math.random().toString(36).slice(2, 8)}`;
     setProject((prev) => {
@@ -368,7 +374,6 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         contactName,
         avatarInitial: (contactName.replace(/[^\p{L}\p{N}]/gu, '')[0] || 'C').toUpperCase(),
         avatarColor: palette[idx % palette.length],
-        transitionLabel: transitionLabel ?? (idx > 0 ? 'MEANWHILE...' : undefined),
         messages: [
           {
             id: `msg-${Math.random().toString(36).slice(2, 8)}`,

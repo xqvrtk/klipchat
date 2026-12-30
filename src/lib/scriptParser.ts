@@ -104,7 +104,7 @@ export interface ParsedScriptResult {
 /**
  * Forgiving Smart Script Paste parser designed to handle raw ChatGPT, Claude, and Gemini output cleanly.
  * Supports:
- *   [CHAT: Mom] or [CHAT: Julie ❤️ | THE NEXT DAY] or ### Chat 2: Mom (THE NEXT DAY)
+ *   [CHAT: Mom] or ### Chat 2: Mom
  *   A: / Me: / You: / Blue: / Sender:  -> sender (right)
  *   B: / Them: / Gray: / Receiver:     -> receiver (left)
  *   Markdown bold (**A:**), bullets (- Me:), numbered lines (1. B:), and surrounding quotes ("...")
@@ -125,13 +125,12 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
   let pendingSfx: MessageSfxId | undefined;
   let pendingTone: VoiceToneOverride | undefined;
 
-  const ensureThread = (name = 'Alex', transitionLabel?: string, auto = false): ChatThread => {
+  const ensureThread = (name = 'Alex', auto = false): ChatThread => {
     const t: ChatThread = {
       id: uid('thread'),
       contactName: name,
       avatarInitial: initialFromName(name),
       avatarColor: AVATAR_PALETTE[threads.length % AVATAR_PALETTE.length],
-      transitionLabel,
       messages: [],
     };
     threads.push(t);
@@ -148,13 +147,12 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
     const line = stripMarkdownNoise(rawLine);
     if (!line) continue;
 
-    // [CHAT: Name] or [CHAT: Name | Transition Banner]
+    // [CHAT: Name] (gracefully ignores any legacy "| Banner" suffix)
     const chatMatch = line.match(/^\[(?:CHAT|THREAD|CONTACT)\s*:\s*([^\]]+)\]$/i);
     if (chatMatch) {
       const parts = chatMatch[1].split('|').map((s) => s.trim());
       const name = parts[0] || 'Contact';
-      const transition = parts[1] || undefined;
-      ensureThread(name, transition, false);
+      ensureThread(name, false);
       pendingDelay = undefined;
       pendingTyping = false;
       pendingImage = undefined;
@@ -163,13 +161,13 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       continue;
     }
 
-    // Markdown heading chat switches: "### Chat 2: Mom | THE NEXT DAY" or "--- CHAT: Mom ---"
+    // Markdown heading chat switches: "### Chat 2: Mom" or "--- CHAT: Mom ---"
     const mdChatMatch = line.match(/^(?:#{1,4}|---+)\s*(?:CHAT\s*\d*\s*[:\-]\s*)?(.+?)(?:\s*---+)?$/i);
     if (mdChatMatch && !/^(A|B|Me|You|Them|Sender|Receiver)\s*:/i.test(line)) {
       const inner = mdChatMatch[1].replace(/\*\*/g, '').trim();
       if (inner && inner.length <= 50 && !/[?!.]{1}$/.test(inner)) {
         const parts = inner.split(/\s*[|—–]\s*/).map((s) => s.trim());
-        ensureThread(parts[0] || 'Contact', parts[1] || undefined, false);
+        ensureThread(parts[0] || 'Contact', false);
         pendingDelay = undefined;
         pendingTyping = false;
         pendingImage = undefined;
@@ -228,7 +226,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       if (/^([^:]{1,28}):\s*(.+)$/.test(nextLine)) {
         pendingImage = { url, label };
       } else {
-        if (!currentThread) ensureThread('Alex', undefined, true);
+        if (!currentThread) ensureThread('Alex', true);
         const lastRole: SenderRole =
           currentThread!.messages.length > 0
             ? currentThread!.messages[currentThread!.messages.length - 1].role
@@ -270,7 +268,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
           firstCustomSpeakerLower = speakerLower;
           role = 'receiver';
           if (!existing) {
-            ensureThread(rawSpeaker, undefined, false);
+            ensureThread(rawSpeaker, false);
           } else if (threadAutoNamed) {
             existing.contactName = rawSpeaker;
             existing.avatarInitial = initialFromName(rawSpeaker);
@@ -281,7 +279,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
         } else {
           role = 'receiver';
           if (!existing) {
-            ensureThread(rawSpeaker, undefined, false);
+            ensureThread(rawSpeaker, false);
           } else if (threadAutoNamed) {
             existing.contactName = rawSpeaker;
             existing.avatarInitial = initialFromName(rawSpeaker);
@@ -293,7 +291,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       warnings.push(`Line ${i + 1}: no "A:" or "B:" prefix found — added as Sender.`);
     }
 
-    if (!currentThread) ensureThread('Alex', undefined, true);
+    if (!currentThread) ensureThread('Alex', true);
 
     const msg: ChatMessage = {
       id: uid('msg'),
@@ -328,9 +326,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
 export function serializeThreadsToScript(threads: ChatThread[]): string {
   return threads
     .map((thread) => {
-      const header = thread.transitionLabel
-        ? `[CHAT: ${thread.contactName} | ${thread.transitionLabel}]`
-        : `[CHAT: ${thread.contactName}]`;
+      const header = `[CHAT: ${thread.contactName}]`;
       const lines = [header];
       for (const m of thread.messages) {
         if (m.delaySec !== undefined && m.delaySec > 0) {

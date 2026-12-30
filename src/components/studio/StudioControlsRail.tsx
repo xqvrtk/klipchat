@@ -366,7 +366,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     }`}
                   >
                     <span className="font-mono-tech text-[11px] opacity-80">{idx + 1}</span>
-                    <span className="max-w-[82px] truncate">{t.contactName}</span>
+                    <span className="max-w-[120px] truncate">{t.contactName}</span>
                   </button>
                 );
               })}
@@ -382,22 +382,6 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 value={activeThread.contactName}
                 onChange={(e) => updateThread(activeThread.id, { contactName: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)] focus:border-[var(--kc-accent-border)] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="rail-scene-cut" className="block text-[11px] font-medium text-[var(--kc-body)]">
-                Scene cut banner (optional)
-              </label>
-              <input
-                id="rail-scene-cut"
-                type="text"
-                value={activeThread.transitionLabel ?? ''}
-                onChange={(e) =>
-                  updateThread(activeThread.id, { transitionLabel: e.target.value || undefined })
-                }
-                placeholder="e.g. THE NEXT DAY"
-                className="mt-1 w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
               />
             </div>
 
@@ -452,7 +436,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               <button
                 type="button"
                 disabled={project.threads.length >= 4}
-                onClick={() => addThread(`Friend ${project.threads.length + 1}`, 'LATER THAT DAY')}
+                onClick={() => addThread(`Friend ${project.threads.length + 1}`)}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-45"
               >
                 <Plus className="h-3.5 w-3.5" />

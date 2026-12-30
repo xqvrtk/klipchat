@@ -48,15 +48,10 @@ export function computeTimeline(
     if (thread.messages.length === 0) return;
 
     const threadStartSec = cursorSec;
-    let transitionBannerEndSec = threadStartSec;
 
     if (threadIndex > 0) {
-      const pause = Math.max(0.25, timing.chatSwitchPauseSec * paceMult);
-      transitionBannerEndSec = thread.transitionLabel ? cursorSec + pause : cursorSec + pause * 0.4;
-      cursorSec = transitionBannerEndSec;
-    } else if (thread.transitionLabel) {
-      transitionBannerEndSec = cursorSec + 0.9 * paceMult;
-      cursorSec = transitionBannerEndSec;
+      const pause = Math.max(0.2, Math.min(0.55, timing.chatSwitchPauseSec * 0.35 * paceMult));
+      cursorSec += pause;
     }
 
     let pageIndex = 0;
@@ -136,7 +131,6 @@ export function computeTimeline(
       threadId: thread.id,
       startSec: threadStartSec,
       endSec: cursorSec,
-      transitionBannerEndSec,
     });
   });
 
