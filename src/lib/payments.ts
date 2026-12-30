@@ -1,7 +1,7 @@
 import type { CreditPack } from '../types/klipchat';
 import { getStoredReferralCode } from './supabase';
 
-export type PaymentProvider = 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack' | 'demo';
+export type PaymentProvider = 'creem' | 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack' | 'demo';
 
 export const CREDIT_PACKS: CreditPack[] = [
   {
@@ -33,7 +33,9 @@ export const CREDIT_PACKS: CreditPack[] = [
 
 export function getActivePaymentProvider(): PaymentProvider {
   const raw = (import.meta.env.VITE_PAYMENT_PROVIDER as string | undefined)?.toLowerCase();
-  if (raw === 'polar' || raw === 'stripe' || raw === 'lemonsqueezy' || raw === 'paystack') return raw;
+  if (raw === 'creem' || raw === 'polar' || raw === 'stripe' || raw === 'lemonsqueezy' || raw === 'paystack') {
+    return raw;
+  }
   return 'demo';
 }
 
@@ -100,7 +102,11 @@ export async function launchPackCheckout(params: {
   const staticUrl = getPackCheckoutBaseUrl(pack.id);
   if (staticUrl) {
     const url = new URL(staticUrl);
-    if (provider === 'polar') {
+    if (provider === 'creem') {
+      url.searchParams.set('metadata[user_id]', userId);
+      url.searchParams.set('metadata[pack_id]', pack.id);
+      if (userEmail) url.searchParams.set('email', userEmail);
+    } else if (provider === 'polar') {
       if (userEmail) url.searchParams.set('customer_email', userEmail);
       url.searchParams.set('customer_external_id', userId);
     } else if (provider === 'stripe') {

@@ -1,6 +1,7 @@
 /**
  * KlipChat Modular Payment Webhook — Supabase Edge Function (Deno)
- * Supports: Polar.sh (`order.paid`, Standard Webhooks),
+ * Supports: Creem.io (`checkout.completed`, `creem-signature`),
+ *           Polar.sh (`order.paid`, Standard Webhooks),
  *           Stripe (`checkout.session.completed`),
  *           LemonSqueezy (`order_created`),
  *           Paystack (`charge.success`).
@@ -8,13 +9,13 @@
  * Deploy:
  *   npx supabase functions deploy payment-webhook --no-verify-jwt
  * Secrets:
- *   POLAR_WEBHOOK_SECRET | STRIPE_WEBHOOK_SECRET | LEMONSQUEEZY_WEBHOOK_SECRET | PAYSTACK_SECRET_KEY
+ *   CREEM_WEBHOOK_SECRET | POLAR_WEBHOOK_SECRET | STRIPE_WEBHOOK_SECRET | LEMONSQUEEZY_WEBHOOK_SECRET | PAYSTACK_SECRET_KEY
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 
 interface NormalizedOrder {
-  provider: 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack';
+  provider: 'creem' | 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack';
   orderId: string;
   userId: string;
   customerEmail?: string;
@@ -111,7 +112,49 @@ async function verifyPolarSignature(
 }
 
 async function verifyAndParse(req: Request, rawBody: string): Promise<NormalizedOrder | null> {
-  // 0. Polar.sh (Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature)
+  // 0a. Creem.io (`creem-signature`: HMAC-SHA256 hex of rawBody)
+  const creemSig = req.headers.get('creem-signature');
+  if (creemSig) {
+    const secret = (Deno.env.get('CREEM_WEBHOOK_SECRET') ?? '').trim();
+    const expected = await hmacHex(secret, rawBody, 'SHA-256');
+    if (!secret || !timingSafeEqual(expected, creemSig.trim().toLowerCase())) {
+      throw new Error('Invalid Creem signature');
+    }
+    const evt = JSON.parse(rawBody);
+    if (evt.eventType !== 'checkout.completed') return null;
+    const obj = evt.object ?? {};
+    const order = obj.order ?? {};
+    const product = obj.product ?? {};
+    const price = obj.price ?? {};
+    if (obj.status && obj.status !== 'completed') return null;
+    if (order.status && order.status !== 'paid') return null;
+    // Use verified subtotal / product price in cents (never trust URL-supplied credit counts)
+    const verifiedCents = Number(
+      order.sub_total ??
+        order.amount ??
+        product.price ??
+        price.amount ??
+        obj.amount ??
+        obj.total_amount ??
+        0,
+    );
+    if (verifiedCents < 100) return null;
+    const packId = inferPackIdFromAmount(verifiedCents);
+    const meta = obj.metadata ?? order.metadata ?? {};
+    const customer = obj.customer ?? {};
+    return {
+      provider: 'creem',
+      orderId: String(order.id ?? obj.order_id ?? obj.id ?? evt.id ?? ''),
+      userId: String(meta.user_id ?? meta.userId ?? '').trim(),
+      customerEmail: typeof customer.email === 'string' ? customer.email.trim().toLowerCase() : undefined,
+      credits: PACK_CREDITS[packId] ?? 5,
+      amountCents: verifiedCents,
+      currency: String(order.currency ?? obj.currency ?? price.currency ?? 'USD').toUpperCase(),
+      packId,
+    };
+  }
+
+  // 0b. Polar.sh (Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature)
   const polarSig = req.headers.get('webhook-signature');
   const polarId = req.headers.get('webhook-id');
   const polarTs = req.headers.get('webhook-timestamp');

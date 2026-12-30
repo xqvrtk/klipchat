@@ -32,7 +32,7 @@ create table if not exists public.credit_transactions (
   reason text not null check (
     reason in ('signup_bonus', 'poll_reward', 'pack_purchase', 'video_export', 'admin_adjustment')
   ),
-  provider text check (provider in ('polar', 'stripe', 'lemonsqueezy', 'paystack', 'internal')),
+  provider text check (provider in ('creem', 'polar', 'stripe', 'lemonsqueezy', 'paystack', 'internal')),
   external_order_id text,
   amount_cents integer default 0 check (amount_cents >= 0),
   currency text default 'USD',
