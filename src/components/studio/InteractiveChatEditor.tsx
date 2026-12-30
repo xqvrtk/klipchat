@@ -202,12 +202,11 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   if (mode === 'script') {
     return (
       <div className="flex w-full max-w-[496px] flex-col">
-        {/* 1-Click Quick Actions: Paste Clipboard + Copy ChatGPT/Claude Prompt */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
             onClick={handlePasteClipboard}
-            className="inline-flex items-center justify-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
           >
             <ClipboardPaste className="h-4 w-4" />
             Paste from Clipboard
@@ -215,51 +214,59 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <button
             type="button"
             onClick={handleCopyAiPrompt}
-            className="inline-flex items-center justify-center gap-2 rounded-md border-2 border-[#111214] bg-[#F4F2EC] px-4 py-2.5 text-xs font-bold text-[#111214] transition-colors hover:bg-white"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-2)]"
           >
-            {copiedAiPrompt ? <Check className="h-4 w-4 text-[#0060CC]" /> : <Copy className="h-4 w-4 text-[#0060CC]" />}
+            {copiedAiPrompt ? (
+              <Check className="h-4 w-4 text-[var(--kc-ok-text)]" />
+            ) : (
+              <Copy className="h-4 w-4 text-[var(--kc-accent-text)]" />
+            )}
             {copiedAiPrompt ? 'AI Prompt Copied!' : 'Copy ChatGPT / Claude Prompt'}
           </button>
         </div>
 
         {pasteFeedback && (
-          <p className="mt-2.5 rounded border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-3 py-2 text-xs font-semibold text-[var(--kc-ok-text)]">
+          <p className="mt-2.5 rounded-xl border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-3.5 py-2 text-xs font-medium text-[var(--kc-ok-text)]">
             {pasteFeedback}
           </p>
         )}
 
-        {/* Collapsible Prompt Helper for ChatGPT, Claude & Gemini */}
-        <div className="mt-2.5 overflow-hidden rounded-md border-2 border-[#111214] bg-[#F4F2EC]">
+        <div className="mt-2.5 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)]">
           <button
             type="button"
             aria-expanded={showAiPrompt}
             onClick={() => setShowAiPrompt((v) => !v)}
-            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-bold text-[#111214] hover:bg-[#ECE9E0]"
+            className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-2)]"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-[#0060CC]" />
+              <Sparkles className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
               What to tell ChatGPT, Claude or Gemini
             </span>
-            <ChevronDown className={`h-4 w-4 text-[#484A52] transition-transform ${showAiPrompt ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${showAiPrompt ? 'rotate-180' : ''}`}
+            />
           </button>
           {showAiPrompt && (
-            <div className="border-t border-[#111214]/20 bg-[#ECE9E0] p-3">
-              <p className="text-[11px] leading-relaxed text-[#484A52]">
-                Copy this prompt into ChatGPT, Claude, or Gemini and replace <strong className="text-[#111214]">TOPIC</strong> at the
-                bottom. Markdown bold (<code className="font-mono-tech">**A:**</code>), bullets, and code fences are cleaned automatically on paste.
+            <div className="border-t border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-3.5">
+              <p className="text-[11px] leading-relaxed text-[var(--kc-body)]">
+                Copy this prompt into ChatGPT, Claude, or Gemini and replace{' '}
+                <strong className="text-[var(--kc-ink)]">TOPIC</strong> at the bottom. Markdown bold (
+                <code className="font-mono-tech">**A:**</code>), bullets, and code fences are cleaned automatically on
+                paste.
               </p>
-              <pre className="font-mono-tech mt-2 max-h-44 overflow-auto rounded border border-[#111214]/30 bg-white p-2.5 text-[11px] leading-relaxed whitespace-pre-wrap text-[#111214]">
+              <pre className="font-mono-tech mt-2.5 max-h-44 overflow-auto rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--kc-ink)]">
                 {KLIPCHAT_AI_SCRIPT_PROMPT}
               </pre>
             </div>
           )}
         </div>
 
-        <p className="mt-3 text-xs font-medium text-[#484A52]">
-          Format: <code className="font-mono-tech text-[#111214]">A:</code> right,{' '}
-          <code className="font-mono-tech text-[#111214]">B:</code> left,{' '}
-          <code className="font-mono-tech text-[#111214]">[CHAT: Name | Banner]</code>,{' '}
-          <code className="font-mono-tech text-[#111214]">[IMG: photo.jpg]</code> — Markdown & speaker names auto-detected.
+        <p className="mt-3 text-xs text-[var(--kc-body)]">
+          Format: <code className="font-mono-tech text-[var(--kc-ink)]">A:</code> right,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">B:</code> left,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name | Banner]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[TONE: shout]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[SFX: boom]</code>.
         </p>
 
         <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -271,7 +278,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setRawScript(s.script);
                 setPasteFeedback(null);
               }}
-              className="rounded border border-[#111214]/40 bg-[#F4F2EC] px-2.5 py-1 text-[11px] font-bold text-[#111214] hover:border-[#0060CC] hover:bg-white"
+              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-2)]"
             >
               {s.name}
             </button>
@@ -284,11 +291,11 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           rows={15}
           aria-label="Paste raw script"
           placeholder="Paste your ChatGPT / Claude script here (Ctrl+V) or click Paste from Clipboard above..."
-          className="font-mono-tech mt-2.5 min-h-[360px] w-full resize-y rounded-md border-2 border-[#111214] bg-white p-3.5 text-xs leading-relaxed text-[#111214]"
+          className="font-mono-tech mt-2.5 min-h-[360px] w-full resize-y rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)] p-3.5 text-xs leading-relaxed text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
         />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono-tech text-xs font-semibold text-[#484A52] tabular-nums">
+          <span className="font-mono-tech text-xs text-[var(--kc-muted)] tabular-nums">
             {parsedScript.threads.length} {parsedScript.threads.length === 1 ? 'chat' : 'chats'} ·{' '}
             {parsedScript.messageCount} messages
           </span>
@@ -297,7 +304,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             type="button"
             disabled={parsedScript.messageCount === 0}
             onClick={handleApplyScript}
-            className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#004BA3] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
             Apply script to chat
@@ -309,9 +316,9 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
 
   return (
     <div className="flex w-full max-w-[384px] flex-col">
-      {/* Tall Vertical Interactive Messenger Card matching the 9:16 Preview beside it (NO status bar/bezel!) */}
+      {/* Tall Vertical Interactive Messenger Card (NO phone status bar/bezel!) */}
       <div
-        className={`kc-chat-preserve flex h-[600px] w-full flex-col overflow-hidden rounded-[20px] border-2 border-[#111214] shadow-[0_22px_50px_rgba(17,18,20,0.18)] ${chatSurfaceClass}`}
+        className={`flex h-[600px] w-full flex-col overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] shadow-[0_24px_56px_rgba(0,0,0,0.45)] ${chatSurfaceClass}`}
         style={theme === 'custom' ? { backgroundColor: custom.cardBg, color: custom.recvText } : undefined}
       >
         {/* Messenger Contact Header */}
@@ -377,7 +384,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           )}
         </div>
 
-        {/* Tall Scrollable Clickable Messages Stream */}
+        {/* Scrollable Clickable Messages Stream */}
         <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
           {activeThread.messages.length === 0 && (
             <p className="py-10 text-center text-xs opacity-60">
@@ -406,7 +413,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   type="button"
                   onClick={() => handleBubbleClick(msg.id)}
                   className={`block w-full rounded-lg px-2 py-1.5 text-left transition-all ${
-                    isSelected ? 'bg-[#0060CC]/15 ring-2 ring-[#0060CC]' : 'hover:bg-white/[0.06]'
+                    isSelected ? 'bg-[#C4B5FD]/15 ring-2 ring-[#C4B5FD]' : 'hover:bg-white/[0.06]'
                   }`}
                 >
                   <span className="block text-[11px] font-bold uppercase" style={{ color: barColor }}>
@@ -457,7 +464,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                     msg.role,
                   )} ${
                     isSelected
-                      ? 'ring-2 ring-[#0060CC] ring-offset-2 ring-offset-black/70'
+                      ? 'ring-2 ring-[#C4B5FD] ring-offset-2 ring-offset-black/75'
                       : 'hover:brightness-110'
                   }`}
                 >
@@ -502,18 +509,18 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           })}
         </div>
 
-        {/* Built-in Quick Add Composer docked inside the foot of the tall chat card */}
+        {/* Quick Add Composer Bar */}
         <form
           onSubmit={handleComposerSubmit}
-          className="kc-composer-bar flex shrink-0 items-center gap-1.5 border-t-2 border-[#111214] bg-[#F4F2EC] p-2 text-[#111214]"
+          className="flex shrink-0 items-center gap-1.5 border-t border-[var(--kc-border)] bg-[var(--kc-surface)] p-2.5 text-[var(--kc-ink)]"
         >
           <button
             type="button"
             onClick={() => setComposerRole((r) => (r === 'sender' ? 'receiver' : 'sender'))}
-            className={`shrink-0 rounded border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               composerRole === 'sender'
-                ? 'border-[#111214] bg-[#0060CC] text-white'
-                : 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
+                ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                : 'border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)]'
             }`}
             title="Click to switch who sends the next line"
           >
@@ -525,29 +532,29 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             onChange={(e) => setComposerText(e.target.value)}
             placeholder="Add line and press Enter…"
             aria-label="New message text"
-            className="min-w-0 flex-1 rounded border border-[#111214]/35 bg-white px-2.5 py-1.5 text-xs text-[#111214] placeholder-[#5A5C64]"
+            className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
           />
           <button
             type="submit"
             aria-label="Add message"
-            className="inline-flex shrink-0 items-center gap-1 rounded border border-[#111214] bg-[#111214] px-2.5 py-1.5 text-xs font-bold text-[#F4F2EC] hover:border-[#0060CC] hover:bg-[#0060CC]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--kc-accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
           >
-            <Send className="h-3 w-3" />
+            <Send className="h-3.5 w-3.5" />
           </button>
         </form>
       </div>
 
-      {/* Inline Selected Message Inspector right beneath the tall chat pillar */}
+      {/* Inline Selected Message Inspector */}
       {selectedMsg && (
-        <div className="mt-3 w-full rounded-md border-2 border-[#111214] bg-[#F4F2EC] p-3.5 shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
+        <div className="mt-3.5 w-full rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-4 shadow-[var(--kc-shadow-card)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono-tech text-[11px] font-bold text-[#111214] uppercase tabular-nums">
+            <span className="font-mono-tech text-[11px] font-semibold text-[var(--kc-muted)] tabular-nums">
               Message {selectedIndex + 1} of {activeThread.messages.length}
             </span>
             <button
               type="button"
               onClick={() => setSelectedMsgId(null)}
-              className="inline-flex items-center gap-1 rounded border border-[#111214]/35 bg-[#ECE9E0] px-2 py-0.5 text-[11px] font-bold text-[#111214] hover:border-[#111214]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
             >
               <Check className="h-3 w-3" />
               Done
@@ -561,20 +568,20 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             onChange={(e) => updateMessage(selectedMsg.id, { text: e.target.value })}
             placeholder="Type message text..."
             aria-label="Selected message text"
-            className="mt-2 w-full rounded border-2 border-[#0060CC] bg-white px-3 py-2 text-sm font-medium text-[#111214] placeholder-[#5A5C64]"
+            className="mt-2.5 w-full rounded-xl border border-[var(--kc-accent-border)] bg-[var(--kc-input)] px-3 py-2 text-sm font-medium text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:outline-none"
           />
 
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
             <div>
-              <span className="mb-1 block text-[11px] font-semibold text-[#484A52]">Sender</span>
-              <div className="grid grid-cols-2 gap-1">
+              <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Sender</span>
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                 <button
                   type="button"
                   onClick={() => updateMessage(selectedMsg.id, { role: 'receiver' })}
-                  className={`truncate rounded border px-1.5 py-1 text-[11px] font-bold transition-colors ${
+                  className={`truncate rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
                     selectedMsg.role === 'receiver'
-                      ? 'border-[#111214] bg-[#0060CC] text-white'
-                      : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214]'
+                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                      : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                   }`}
                 >
                   {activeThread.contactName}
@@ -582,10 +589,10 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 <button
                   type="button"
                   onClick={() => updateMessage(selectedMsg.id, { role: 'sender' })}
-                  className={`rounded border px-1.5 py-1 text-[11px] font-bold transition-colors ${
+                  className={`rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors ${
                     selectedMsg.role === 'sender'
-                      ? 'border-[#111214] bg-[#0060CC] text-white'
-                      : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214]'
+                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                      : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                   }`}
                 >
                   Me
@@ -594,8 +601,8 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             </div>
 
             <div>
-              <span className="mb-1 block text-[11px] font-semibold text-[#484A52]">Typing dots</span>
-              <div className="grid grid-cols-3 gap-1">
+              <span className="mb-1 block text-[11px] font-medium text-[var(--kc-muted)]">Typing dots</span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                 {(
                   [
                     { label: 'Auto', val: undefined },
@@ -609,10 +616,10 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                       key={opt.label}
                       type="button"
                       onClick={() => updateMessage(selectedMsg.id, { showTyping: opt.val })}
-                      className={`rounded border py-1 text-[11px] font-bold transition-colors ${
+                      className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
                         active
-                          ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                          : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214]'
+                          ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                          : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                       }`}
                     >
                       {opt.label}
@@ -623,28 +630,28 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             </div>
           </div>
 
-          <div className="mt-2.5 border-t border-[#111214]/15 pt-2.5">
+          <div className="mt-3 border-t border-[var(--kc-border)] pt-3">
             {(() => {
               const autoPreview = analyzeVoiceLine(selectedMsg.text, 'auto');
               const activeOverride: VoiceToneOverride = selectedMsg.voiceTone ?? 'auto';
               const autoHint =
                 autoPreview.tone === 'shout'
-                  ? 'Auto detected: Shout'
+                  ? 'Auto: Shout'
                   : autoPreview.hasEmphaticCaps
-                    ? 'Auto detected: Capped word emphasis'
-                    : 'Auto detects ALL-CAPS shouting';
+                    ? 'Auto: Capped emphasis'
+                    : 'Auto detects ALL-CAPS';
               return (
                 <>
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#484A52]">
-                      <Megaphone className="h-3.5 w-3.5 text-[#0060CC]" />
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
+                      <Megaphone className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                       Voice tone
                     </span>
-                    <span className="font-mono-tech text-[11px] font-semibold text-[#484A52]">
+                    <span className="font-mono-tech text-[11px] text-[var(--kc-muted)]">
                       {activeOverride === 'auto' ? autoHint : `Forced: ${activeOverride}`}
                     </span>
                   </div>
-                  <div className="grid grid-cols-4 gap-1">
+                  <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                     {(
                       [
                         { id: 'auto', label: 'Auto' },
@@ -663,10 +670,10 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                               voiceTone: opt.id === 'auto' ? undefined : opt.id,
                             })
                           }
-                          className={`rounded border py-1 text-[11px] font-bold transition-colors ${
+                          className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
                             active
-                              ? 'border-[#111214] bg-[#0060CC] text-white'
-                              : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                              ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                              : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                           }`}
                         >
                           {opt.label}
@@ -679,12 +686,12 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             })()}
           </div>
 
-          <div className="mt-2.5 flex items-center gap-2 border-t border-[#111214]/15 pt-2.5">
+          <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
             <label
               htmlFor="msg-stinger-select"
-              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#484A52]"
+              className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]"
             >
-              <Bell className="h-3.5 w-3.5 text-[#0060CC]" />
+              <Bell className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
               SFX
             </label>
             <select
@@ -697,7 +704,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   previewSfx(next, project.audio.sfxVolume, project.audio.sfxPack ?? 'auto', project.theme);
                 }
               }}
-              className="min-w-0 flex-1 rounded border border-[#111214]/40 bg-white px-2 py-1 text-xs font-semibold text-[#111214]"
+              className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
             >
               {VIRAL_SFX_STINGERS.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -717,22 +724,22 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   )
                 }
                 aria-label="Preview message sound effect"
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-[#111214]/40 bg-[#ECE9E0] px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#0060CC]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-accent-border)]"
               >
-                <Play className="h-3 w-3 fill-current text-[#0060CC]" />
+                <Play className="h-3 w-3 fill-current text-[var(--kc-accent-text)]" />
                 Test
               </button>
             )}
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#111214]/15 pt-2.5">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => photoInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded border border-[#111214]/40 bg-white px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#0060CC]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
               >
-                <ImagePlus className="h-3.5 w-3.5 text-[#0060CC]" />
+                <ImagePlus className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                 {selectedMsg.imageUrl ? 'Replace' : 'Photo'}
               </button>
               {selectedMsg.imageUrl && (
@@ -741,7 +748,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   onClick={() =>
                     updateMessage(selectedMsg.id, { imageUrl: undefined, imageLabel: undefined })
                   }
-                  className="inline-flex items-center gap-0.5 rounded border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2 py-1 text-[11px] font-bold text-[var(--kc-err-text)]"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--kc-err-text)]"
                 >
                   <X className="h-3 w-3" />
                   Clear
@@ -756,7 +763,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               />
             </div>
 
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#484A52]">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]">
               <span>Pause</span>
               <input
                 type="number"
@@ -769,13 +776,13 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                     delaySec: Math.max(0, parseFloat(e.target.value) || 0) || undefined,
                   })
                 }
-                className="font-mono-tech w-12 rounded border border-[#111214]/40 bg-white px-1 py-0.5 text-center text-xs font-bold text-[#111214] tabular-nums"
+                className="font-mono-tech w-12 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-1.5 py-0.5 text-center text-xs font-semibold text-[var(--kc-ink)] tabular-nums"
               />
               <span>s</span>
             </label>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[#111214]/15 pt-2.5">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--kc-border)] pt-3">
             <button
               type="button"
               onClick={() => {
@@ -787,7 +794,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setSelectedMsgId(id);
                 setTimeout(() => selectedInputRef.current?.focus(), 20);
               }}
-              className="rounded border border-[#111214]/40 bg-[#ECE9E0] px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#111214] hover:bg-white"
+              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
             >
               Insert above
             </button>
@@ -802,7 +809,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setSelectedMsgId(id);
                 setTimeout(() => selectedInputRef.current?.focus(), 20);
               }}
-              className="rounded border border-[#111214]/40 bg-[#ECE9E0] px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#111214] hover:bg-white"
+              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
             >
               Insert below
             </button>
@@ -811,7 +818,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               disabled={selectedIndex <= 0}
               onClick={() => moveMessage(selectedMsg.id, 'up')}
               aria-label="Move message up"
-              className="inline-flex items-center rounded border border-[#111214]/40 bg-[#ECE9E0] p-1 text-[#111214] hover:border-[#111214] hover:bg-white disabled:opacity-40"
+              className="inline-flex items-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -820,7 +827,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               disabled={selectedIndex >= activeThread.messages.length - 1}
               onClick={() => moveMessage(selectedMsg.id, 'down')}
               aria-label="Move message down"
-              className="inline-flex items-center rounded border border-[#111214]/40 bg-[#ECE9E0] p-1 text-[#111214] hover:border-[#111214] hover:bg-white disabled:opacity-40"
+              className="inline-flex items-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -834,7 +841,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 deleteMessage(selectedMsg.id);
                 setSelectedMsgId(nextCandidate);
               }}
-              className="ml-auto inline-flex items-center gap-1 rounded border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2 py-1 text-[11px] font-bold text-[var(--kc-err-text)] transition-opacity hover:opacity-85"
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-err-text)] transition-opacity hover:opacity-85"
             >
               <Trash2 className="h-3 w-3" />
               Delete

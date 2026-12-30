@@ -61,7 +61,7 @@ const VOICE_STYLE_OPTIONS: Array<{ id: VoiceStylePreset; label: string; note: st
 ];
 
 const THEMES: ChatTheme[] = ['imessage', 'whatsapp', 'instagram', 'snapchat', 'custom'];
-const AVATAR_COLORS = ['#7A7A80', '#0060CC', '#6B4EFF', '#059669', '#D97706', '#E11D48'];
+const AVATAR_COLORS = ['#7A7A80', '#0A84FF', '#8B5CF6', '#10B981', '#F59E0B', '#F43F5E'];
 
 const PACE_OPTIONS: Array<{ id: PacePreset; label: string; note: string }> = [
   {
@@ -77,7 +77,7 @@ const PACE_OPTIONS: Array<{ id: PacePreset; label: string; note: string }> = [
   {
     id: 'very-fast',
     label: 'Very fast',
-    note: 'Every wait is 2 times shorter, for Shorts that move quickly. Voices still play to the end.',
+    note: 'Every wait is 2× shorter for Shorts that move quickly. Voices still play to the end.',
   },
 ];
 
@@ -263,8 +263,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     }
     setTestingRole(role);
     setPreviewError(null);
-    const voiceId =
-      role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
+    const voiceId = role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
     const sample =
       role === 'sender'
         ? "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
@@ -328,30 +327,30 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
   const activeContactVoice = activeThread.voiceId || audio.receiverVoice;
 
+  const sectionHeaderClass =
+    'flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--kc-surface-2)]/70';
+
   return (
-    <aside className="divide-y-2 divide-[#111214] bg-[#F4F2EC] text-[#111214]">
+    <aside className="divide-y divide-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]">
       {/* 1. CHARACTERS */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('characters')}
           aria-expanded={openSections.characters}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Characters
-            </span>
-            <span className="block text-[11px] text-[#5A5C64]">Names, photos & up to 4 people</span>
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Characters</span>
+            <span className="block text-[11px] text-[var(--kc-muted)]">Names, photos & up to 4 people</span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.characters ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.characters ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.characters && (
-          <div className="space-y-3 border-t border-[#111214]/15 px-4 py-3.5">
-            {/* Active contact selector chips */}
+          <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {project.threads.map((t, idx) => {
                 const active = t.id === activeThread.id;
@@ -360,13 +359,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveThreadId(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-bold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       active
-                        ? 'border-[#111214] bg-[#0060CC] text-white'
-                        : 'border-[#111214]/35 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                        ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                        : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                     }`}
                   >
-                    <span className="font-mono-tech text-[11px] opacity-85">{idx + 1}</span>
+                    <span className="font-mono-tech text-[11px] opacity-80">{idx + 1}</span>
                     <span className="max-w-[82px] truncate">{t.contactName}</span>
                   </button>
                 );
@@ -374,7 +373,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             </div>
 
             <div>
-              <label htmlFor="rail-contact-name" className="block text-[11px] font-semibold text-[#484A52]">
+              <label htmlFor="rail-contact-name" className="block text-[11px] font-medium text-[var(--kc-body)]">
                 Contact name (Left side, in header)
               </label>
               <input
@@ -382,12 +381,12 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 type="text"
                 value={activeThread.contactName}
                 onChange={(e) => updateThread(activeThread.id, { contactName: e.target.value })}
-                className="mt-1 w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
+                className="mt-1 w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)] focus:border-[var(--kc-accent-border)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="rail-scene-cut" className="block text-[11px] font-semibold text-[#484A52]">
+              <label htmlFor="rail-scene-cut" className="block text-[11px] font-medium text-[var(--kc-body)]">
                 Scene cut banner (optional)
               </label>
               <input
@@ -398,7 +397,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   updateThread(activeThread.id, { transitionLabel: e.target.value || undefined })
                 }
                 placeholder="e.g. THE NEXT DAY"
-                className="mt-1 w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs text-[#111214] placeholder-[#5A5C64]"
+                className="mt-1 w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
               />
             </div>
 
@@ -412,8 +411,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     onClick={() => updateThread(activeThread.id, { avatarColor: c, avatarUrl: undefined })}
                     className={`h-5 w-5 rounded-full border-2 transition-transform ${
                       activeThread.avatarColor === c && !activeThread.avatarUrl
-                        ? 'scale-110 border-[#111214]'
-                        : 'border-black/20'
+                        ? 'scale-110 border-[var(--kc-ink)]'
+                        : 'border-transparent'
                     }`}
                     style={{ backgroundColor: c }}
                   />
@@ -424,10 +423,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 <button
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded border border-[#111214]/40 bg-[#ECE9E0] px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#111214] hover:bg-white"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
                 >
                   <Upload className="h-3 w-3" />
-                  Upload photo
+                  Photo
                 </button>
                 <input
                   ref={avatarInputRef}
@@ -441,7 +440,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     type="button"
                     onClick={() => deleteThread(activeThread.id)}
                     aria-label="Remove current person chat"
-                    className="rounded border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] p-1 text-[var(--kc-err-text)] transition-opacity hover:opacity-85"
+                    className="rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] p-1 text-[var(--kc-err-text)] transition-opacity hover:opacity-85"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -449,48 +448,46 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </div>
             </div>
 
-            {/* Add a person (up to 4 besides you) */}
-            <div className="border-t border-[#111214]/15 pt-2.5">
+            <div className="border-t border-[var(--kc-border)] pt-2.5">
               <button
                 type="button"
                 disabled={project.threads.length >= 4}
                 onClick={() => addThread(`Friend ${project.threads.length + 1}`, 'LATER THAT DAY')}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-1.5 text-xs font-bold text-[#111214] transition-colors hover:bg-white disabled:opacity-45"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-45"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add a person ({project.threads.length}/4)
               </button>
-              <p className="mt-1 text-[11px] text-[#5A5C64]">
+              <p className="mt-1 text-[11px] text-[var(--kc-muted)]">
                 Up to 4 people besides you, one per chat.
               </p>
             </div>
 
-            {/* You (right side): Me */}
-            <div className="rounded border border-[#111214]/25 bg-[#ECE9E0] p-2.5">
+            <div className="rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   {project.selfAvatarUrl ? (
                     <img
                       src={project.selfAvatarUrl}
                       alt="Me"
-                      className="h-7 w-7 rounded-full border border-[#111214]/30 object-cover"
+                      className="h-7 w-7 rounded-full border border-[var(--kc-border)] object-cover"
                     />
                   ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111214] text-xs font-bold text-[#F4F2EC]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--kc-accent)] text-xs font-bold text-[var(--kc-accent-fg)]">
                       M
                     </span>
                   )}
                   <div>
-                    <span className="block text-[11px] font-semibold text-[#5A5C64]">You (right side)</span>
-                    <span className="block text-xs font-bold text-[#111214]">Me</span>
+                    <span className="block text-[11px] text-[var(--kc-muted)]">You (right side)</span>
+                    <span className="block text-xs font-semibold text-[var(--kc-ink)]">Me</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => selfAvatarInputRef.current?.click()}
-                  className="rounded border border-[#111214]/40 bg-[#F4F2EC] px-2 py-1 text-[11px] font-bold text-[#111214] hover:border-[#111214] hover:bg-white"
+                  className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
                 >
-                  Upload photo
+                  Photo
                 </button>
                 <input
                   ref={selfAvatarInputRef}
@@ -500,7 +497,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   className="hidden"
                 />
               </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-[#5A5C64]">
+              <p className="mt-1.5 text-[11px] leading-snug text-[var(--kc-muted)]">
                 In every messenger you are simply Me. Your photo appears in the editor only.
               </p>
             </div>
@@ -508,29 +505,27 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         )}
       </section>
 
-      {/* 2. MESSENGER (iMessage, WhatsApp, Instagram, Snapchat, Custom) */}
+      {/* 2. MESSENGER */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('messenger')}
           aria-expanded={openSections.messenger}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Messenger
-            </span>
-            <span className="block text-[11px] text-[#5A5C64]">
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Messenger</span>
+            <span className="block text-[11px] text-[var(--kc-muted)]">
               {THEME_META[project.theme].name} · {project.appearance === 'dark' ? 'Dark' : 'Light'}
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.messenger ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.messenger ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.messenger && (
-          <div className="space-y-3 border-t border-[#111214]/15 px-4 py-3.5">
+          <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div className="grid grid-cols-2 gap-1.5">
               {THEMES.map((t) => {
                 const active = project.theme === t;
@@ -539,12 +534,12 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     key={t}
                     type="button"
                     onClick={() => setTheme(t)}
-                    className={`flex items-center justify-between rounded border-2 px-2.5 py-2 text-xs font-bold transition-colors ${
+                    className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors ${
                       t === 'custom' ? 'col-span-2' : ''
                     } ${
                       active
-                        ? 'border-[#111214] bg-[#0060CC] text-white'
-                        : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214] hover:bg-white'
+                        ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                        : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                     }`}
                   >
                     <span>{THEME_META[t].shortName}</span>
@@ -559,10 +554,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               })}
             </div>
 
-            {/* Inline Custom Theme Color Controls when Custom is active */}
             {project.theme === 'custom' && (
-              <div className="space-y-2.5 rounded border border-[#111214]/35 bg-[#ECE9E0] p-2.5">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2.5 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
                       { key: 'sentBg', label: 'Sent bubble' },
@@ -575,7 +569,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   ).map((item) => (
                     <label
                       key={item.key}
-                      className="flex items-center justify-between rounded border border-[#111214]/25 bg-white px-2 py-1 text-[11px] font-semibold text-[#111214]"
+                      className="flex items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2 py-1 text-[11px] font-medium text-[var(--kc-ink)]"
                     >
                       <span>{item.label}</span>
                       <input
@@ -590,8 +584,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
                 <div>
                   <div className="mb-1 flex justify-between text-[11px]">
-                    <span className="font-semibold text-[#484A52]">Bubble radius</span>
-                    <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                    <span className="text-[var(--kc-body)]">Bubble radius</span>
+                    <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                       {customColors.bubbleRadius}px
                     </span>
                   </div>
@@ -608,14 +602,14 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
               <button
                 type="button"
                 onClick={() => setAppearance('dark')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded border py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                   project.appearance === 'dark'
-                    ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" />
@@ -624,10 +618,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               <button
                 type="button"
                 onClick={() => setAppearance('light')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded border py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                   project.appearance === 'light'
-                    ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
@@ -635,14 +629,14 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
               <button
                 type="button"
                 onClick={() => setOverlayLayout('floating')}
-                className={`rounded border py-1.5 text-xs font-bold transition-colors ${
+                className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
                   project.overlayLayout === 'floating'
-                    ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                 }`}
               >
                 Viral Card
@@ -650,10 +644,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               <button
                 type="button"
                 onClick={() => setOverlayLayout('fullscreen')}
-                className={`inline-flex items-center justify-center gap-1 rounded border py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-semibold transition-colors ${
                   project.overlayLayout === 'fullscreen'
-                    ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'bg-[var(--kc-surface-3)] text-[var(--kc-ink)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                 }`}
               >
                 <Smartphone className="h-3 w-3" />
@@ -664,33 +658,30 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         )}
       </section>
 
-      {/* 3. TIMING (Pace: Normal / Fast / Very fast + Base/Char + Typing) */}
+      {/* 3. TIMING */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('timing')}
           aria-expanded={openSections.timing}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Timing
-            </span>
-            <span className="font-mono-tech block text-[11px] text-[#5A5C64] tabular-nums">
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Timing</span>
+            <span className="font-mono-tech block text-[11px] text-[var(--kc-muted)] tabular-nums">
               {activePaceMeta.label} · {timeline.totalDurationSec.toFixed(1)}s
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.timing ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.timing ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.timing && (
-          <div className="space-y-3 border-t border-[#111214]/15 px-4 py-3.5">
-            {/* Pace 3-button toggle */}
+          <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div>
-              <span className="mb-1.5 block text-[11px] font-semibold text-[#484A52]">Pace</span>
-              <div className="grid grid-cols-3 gap-1">
+              <span className="mb-1.5 block text-[11px] font-medium text-[var(--kc-body)]">Pace</span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                 {PACE_OPTIONS.map((p) => {
                   const active = (timing.pace ?? 'normal') === p.id;
                   return (
@@ -698,10 +689,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       key={p.id}
                       type="button"
                       onClick={() => updateTiming({ pace: p.id })}
-                      className={`rounded border py-1.5 text-[11px] font-bold transition-colors ${
+                      className={`rounded-md py-1.5 text-[11px] font-semibold transition-colors ${
                         active
-                          ? 'border-[#111214] bg-[#0060CC] text-white'
-                          : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                          ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                          : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                       }`}
                     >
                       {p.label}
@@ -709,13 +700,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-[#5A5C64]">{activePaceMeta.note}</p>
+              <p className="mt-1.5 text-[11px] leading-snug text-[var(--kc-muted)]">{activePaceMeta.note}</p>
             </div>
 
             <div>
               <div className="mb-1 flex justify-between text-[11px]">
-                <span className="font-semibold text-[#484A52]">Base time per message</span>
-                <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                <span className="text-[var(--kc-body)]">Base time per message</span>
+                <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                   {Math.round(timing.baseDelaySec * 1000)} ms
                 </span>
               </div>
@@ -732,8 +723,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
             <div>
               <div className="mb-1 flex justify-between text-[11px]">
-                <span className="font-semibold text-[#484A52]">Extra time per character</span>
-                <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                <span className="text-[var(--kc-body)]">Extra time per character</span>
+                <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                   {Math.round(timing.secPerChar * 1000)} ms
                 </span>
               </div>
@@ -749,81 +740,74 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             </div>
 
             <div>
-              <span className="mb-1.5 block text-[11px] font-semibold text-[#484A52]">Typing indicator</span>
-              <div className="grid grid-cols-3 gap-1">
+              <span className="mb-1.5 block text-[11px] font-medium text-[var(--kc-body)]">Typing indicator</span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                 {(
                   [
                     { id: 'off', label: 'Off' },
                     { id: 'receiver', label: 'Received' },
-                    { id: 'both', label: 'Both sides' },
+                    { id: 'both', label: 'Both' },
                   ] as Array<{ id: TypingMode; label: string }>
                 ).map((m) => (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => updateTiming({ typingMode: m.id })}
-                    className={`rounded border py-1 text-[11px] font-bold transition-colors ${
+                    className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
                       timing.typingMode === m.id
-                        ? 'border-[#111214] bg-[#0060CC] text-white'
-                        : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                        ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                        : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                     }`}
                   >
                     {m.label}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-[#5A5C64]">
-                Any message can override this from its menu.
-              </p>
+              <p className="mt-1 text-[11px] text-[var(--kc-muted)]">Any message can override this from its menu.</p>
             </div>
 
-            <p className="border-t border-[#111214]/15 pt-2 font-mono-tech text-[11px] font-semibold text-[#484A52] tabular-nums">
+            <p className="border-t border-[var(--kc-border)] pt-2 font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
               {totalMessages} messages, {timeline.totalDurationSec.toFixed(1)}s
             </p>
           </div>
         )}
       </section>
 
-      {/* 4. BACKGROUND VIDEO (Custom 9:16 Gameplay / Parkour Only — No Looping Presets) */}
+      {/* 4. BACKGROUND VIDEO */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('background')}
           aria-expanded={openSections.background}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Background
-            </span>
-            <span className="block text-[11px] text-[#5A5C64]">
-              {background.customVideoUrl
-                ? background.customVideoName || 'Custom video loaded'
-                : 'No background clip yet'}
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Background</span>
+            <span className="block text-[11px] text-[var(--kc-muted)]">
+              {background.customVideoUrl ? background.customVideoName || 'Custom video loaded' : 'No background clip'}
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.background ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.background ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.background && (
-          <div className="space-y-3 border-t border-[#111214]/15 px-4 py-3.5">
+          <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             {!background.customVideoUrl && (
-              <div className="flex items-start gap-2 rounded border-2 border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] p-2.5 text-[11px] leading-snug text-[var(--kc-warn-text)]">
+              <div className="flex items-start gap-2 rounded-xl border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] p-2.5 text-[11px] leading-snug text-[var(--kc-warn-text)]">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <div>
-                  <span className="block font-bold">No background video selected</span>
+                  <span className="block font-semibold">No background video selected</span>
                   <span className="mt-0.5 block opacity-90">
-                    Pick one of your real Minecraft Spiral 3 clips below or upload any 9:16 gameplay MP4.
+                    Pick one of the 60fps Minecraft clips below or upload any 9:16 gameplay MP4.
                   </span>
                 </div>
               </div>
             )}
 
-            {/* Real Sliced Minecraft Spiral 3 Parkour Clips */}
             <div>
-              <span className="mb-1.5 block text-[11px] font-semibold text-[#484A52]">
+              <span className="mb-1.5 block text-[11px] font-medium text-[var(--kc-body)]">
                 Real Minecraft Parkour (60fps)
               </span>
               <div className="grid grid-cols-2 gap-1.5">
@@ -841,13 +825,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           videoStartOffsetSec: 0,
                         })
                       }
-                      className={`group overflow-hidden rounded border-2 text-left transition-colors ${
+                      className={`group overflow-hidden rounded-xl border text-left transition-colors ${
                         active
-                          ? 'border-[#0060CC] bg-[#ECE9E0]'
-                          : 'border-[#111214]/35 bg-white hover:border-[#111214]'
+                          ? 'border-[var(--kc-accent)] bg-[var(--kc-accent-soft)]'
+                          : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] hover:border-[var(--kc-border-strong)]'
                       }`}
                     >
-                      <div className="relative h-14 w-full overflow-hidden bg-[#111214]">
+                      <div className="relative h-14 w-full overflow-hidden bg-black">
                         <img
                           src={clip.posterUrl}
                           alt={clip.name}
@@ -855,12 +839,12 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                         />
                         {active && (
-                          <span className="absolute top-1 right-1 rounded bg-[#0060CC] px-1.5 py-0.5 font-mono-tech text-[11px] font-bold text-white">
+                          <span className="absolute top-1 right-1 rounded-md bg-[var(--kc-accent)] px-1.5 py-0.5 font-mono-tech text-[11px] font-bold text-[var(--kc-accent-fg)]">
                             ON
                           </span>
                         )}
                       </div>
-                      <span className="block truncate px-2 py-1 text-[11px] font-bold text-[#111214]">
+                      <span className="block truncate px-2 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)]">
                         {clip.name}
                       </span>
                     </button>
@@ -869,11 +853,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </div>
             </div>
 
-            <div className="rounded border border-[#111214]/35 bg-[#ECE9E0] p-2.5">
+            <div className="rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#111214]">
-                  <Film className="h-3.5 w-3.5 text-[#0060CC]" />
-                  Custom Gameplay / 1h Parkour
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--kc-ink)]">
+                  <Film className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                  Custom Gameplay / 1h Clip
                 </span>
                 {background.customVideoUrl && (
                   <button
@@ -886,7 +870,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                         videoStartOffsetSec: 0,
                       })
                     }
-                    className="text-[11px] font-bold text-[var(--kc-err-text)] hover:underline"
+                    className="text-[11px] font-semibold text-[var(--kc-err-text)] hover:underline"
                   >
                     Clear
                   </button>
@@ -896,9 +880,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               <button
                 type="button"
                 onClick={() => videoInputRef.current?.click()}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded border border-dashed border-[#111214]/50 bg-white px-2.5 py-2 text-[11px] font-bold text-[#111214] hover:border-[#0060CC]"
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--kc-border-strong)] bg-[var(--kc-input)] px-2.5 py-2 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-accent-border)]"
               >
-                <Upload className="h-3.5 w-3.5 text-[#0060CC]" />
+                <Upload className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                 <span className="truncate">
                   {background.customVideoName ? background.customVideoName : 'Upload .mp4 / .webm clip'}
                 </span>
@@ -912,15 +896,15 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               />
 
               {background.preset === 'custom' && videoDurationSec > 2 && (
-                <div className="mt-2.5 space-y-1.5 border-t border-[#111214]/15 pt-2.5">
+                <div className="mt-2.5 space-y-1.5 border-t border-[var(--kc-border)] pt-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[11px] font-bold text-[#484A52] tabular-nums">
-                      START {formatClock(background.videoStartOffsetSec ?? 0)} / {formatClock(videoDurationSec)}
+                    <span className="font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
+                      Start {formatClock(background.videoStartOffsetSec ?? 0)} / {formatClock(videoDurationSec)}
                     </span>
                     <button
                       type="button"
                       onClick={randomizeStart}
-                      className="inline-flex items-center gap-1 rounded border border-[#111214] bg-[#0060CC] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#004BA3]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--kc-accent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
                     >
                       <Shuffle className="h-3 w-3" />
                       Randomize
@@ -943,8 +927,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="mb-1 flex justify-between text-[11px]">
-                  <span className="font-semibold text-[#484A52]">Dim</span>
-                  <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                  <span className="text-[var(--kc-body)]">Dim</span>
+                  <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                     {Math.round(background.dimOpacity * 100)}%
                   </span>
                 </div>
@@ -960,8 +944,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </div>
               <div>
                 <div className="mb-1 flex justify-between text-[11px]">
-                  <span className="font-semibold text-[#484A52]">Blur</span>
-                  <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                  <span className="text-[var(--kc-body)]">Blur</span>
+                  <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                     {background.blurPx}px
                   </span>
                 </div>
@@ -980,19 +964,17 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         )}
       </section>
 
-      {/* 5. EXPORT (4K 60fps | 1080p 60fps toggle right in the rail!) */}
+      {/* 5. EXPORT */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('export')}
           aria-expanded={openSections.export}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Export
-            </span>
-            <span className="font-mono-tech block text-[11px] text-[#5A5C64] uppercase">
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Export</span>
+            <span className="font-mono-tech block text-[11px] text-[var(--kc-muted)]">
               {exportRes === '4k'
                 ? '4K · 60 fps'
                 : exportRes === '720p'
@@ -1001,12 +983,12 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.export ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.export ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.export && (
-          <div className="space-y-2.5 border-t border-[#111214]/15 px-4 py-3.5">
+          <div className="space-y-2.5 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
@@ -1014,10 +996,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   setExportResolution('720p');
                   setExportFps(30);
                 }}
-                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                className={`font-mono-tech rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   exportRes === '720p'
-                    ? 'border-[#111214] bg-[#0060CC] text-white'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                 }`}
               >
                 720p · 30 (Fast)
@@ -1028,10 +1010,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   setExportResolution('1080p');
                   setExportFps(30);
                 }}
-                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                className={`font-mono-tech rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   exportRes === '1080p' && exportFps === 30
-                    ? 'border-[#111214] bg-[#0060CC] text-white'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                 }`}
               >
                 1080p · 30
@@ -1042,10 +1024,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   setExportResolution('1080p');
                   setExportFps(60);
                 }}
-                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                className={`font-mono-tech rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   exportRes === '1080p' && exportFps === 60
-                    ? 'border-[#111214] bg-[#0060CC] text-white'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                 }`}
               >
                 1080p · 60
@@ -1056,30 +1038,30 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   setExportResolution('4k');
                   setExportFps(60);
                 }}
-                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                className={`font-mono-tech rounded-lg border py-2 text-[11px] font-semibold transition-colors ${
                   exportRes === '4k'
-                    ? 'border-[#111214] bg-[#0060CC] text-white'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                    : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                 }`}
               >
                 4K · 60
               </button>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-[#5A5C64]">
+            <p className="text-[11px] leading-relaxed text-[var(--kc-muted)]">
               {exportRes === '4k'
                 ? 'Vertical 2160 × 3840 at 60 fps. Auto-caps to 1080p on low-RAM laptops so tabs never crash.'
                 : exportRes === '720p'
                   ? 'Vertical 720 × 1280 at 30 fps — 4× lighter RAM & fastest render for 4 GB laptops and mobile.'
                   : exportFps === 30
                     ? 'Vertical 1080 × 1920 at 30 fps — 2× faster export with crisp HD quality and zero watermark.'
-                    : 'Vertical 1080 × 1920 at 60 fps — buttery smooth offline rendering straight in your browser. Zero watermark.'}
+                    : 'Vertical 1080 × 1920 at 60 fps — smooth offline rendering straight in your browser. Zero watermark.'}
             </p>
 
             <button
               type="button"
               onClick={onOpenExport}
-              className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
             >
               <Download className="h-3.5 w-3.5" />
               Export {exportRes.toUpperCase()} · {exportFps}fps
@@ -1088,33 +1070,30 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         )}
       </section>
 
-      {/* 6. VOICE (BYOK ElevenLabs API Key), MODEL, GENERATE LINES, SFX & MUSIC */}
+      {/* 6. VOICE & AUDIO */}
       <section>
         <button
           type="button"
           onClick={() => toggleSection('audio')}
           aria-expanded={openSections.audio}
-          className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[#ECE9E0]"
+          className={sectionHeaderClass}
         >
           <div>
-            <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
-              Voice & Audio
-            </span>
-            <span className="block text-[11px] text-[#5A5C64]">
+            <span className="block text-xs font-semibold text-[var(--kc-ink)]">Voice & Audio</span>
+            <span className="block text-[11px] text-[var(--kc-muted)]">
               {hasApiKey ? 'ElevenLabs API key connected' : 'Add your ElevenLabs API key for voices'}
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.audio ? 'rotate-180' : ''}`}
+            className={`h-4 w-4 text-[var(--kc-muted)] transition-transform ${openSections.audio ? 'rotate-180' : ''}`}
           />
         </button>
 
         {openSections.audio && (
-          <div className="space-y-3 border-t border-[#111214]/15 px-4 py-3.5">
-            {/* Read messages aloud toggle */}
+          <div className="space-y-3 border-t border-[var(--kc-border)] px-4 py-3.5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111214]">
-                <Mic className="h-3.5 w-3.5 text-[#0060CC]" />
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kc-ink)]">
+                <Mic className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                 Read messages aloud
               </span>
               <button
@@ -1122,13 +1101,17 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 role="switch"
                 aria-checked={audio.voicesEnabled}
                 onClick={() => updateAudio({ voicesEnabled: !audio.voicesEnabled })}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full border border-[#111214] transition-colors ${
-                  audio.voicesEnabled ? 'bg-[#0060CC]' : 'bg-[#ECE9E0]'
+                className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${
+                  audio.voicesEnabled
+                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)]'
+                    : 'border-[var(--kc-border-strong)] bg-[var(--kc-input)]'
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                    audio.voicesEnabled ? 'translate-x-4' : 'translate-x-0.5'
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                    audio.voicesEnabled
+                      ? 'translate-x-4 bg-[var(--kc-accent-fg)]'
+                      : 'translate-x-0.5 bg-[var(--kc-muted)]'
                   }`}
                 />
               </button>
@@ -1136,21 +1119,20 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
             {audio.voicesEnabled && (
               <div className="space-y-2.5">
-                {/* ElevenLabs API Key input + Load voices button (matches reference editor!) */}
-                <div className="space-y-1.5 rounded border border-[#111214]/30 bg-[#ECE9E0] p-2.5">
+                <div className="space-y-2 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="rail-elevenlabs-key"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214]"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-ink)]"
                     >
-                      <KeyRound className="h-3 w-3 text-[#0060CC]" />
+                      <KeyRound className="h-3 w-3 text-[var(--kc-accent-text)]" />
                       ElevenLabs API key
                     </label>
                     <a
                       href="https://elevenlabs.io/app/settings/api-keys"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0060CC] hover:underline"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline"
                     >
                       Get key
                       <ExternalLink className="h-2.5 w-2.5" />
@@ -1167,13 +1149,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                         placeholder="sk_..."
                         autoComplete="off"
                         spellCheck={false}
-                        className="font-mono-tech w-full rounded border border-[#111214]/40 bg-white py-1.5 pr-7 pl-2 text-xs text-[#111214] placeholder-[#5A5C64]"
+                        className="font-mono-tech w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] py-1.5 pr-7 pl-2 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowApiKey((v) => !v)}
                         aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
-                        className="absolute top-1/2 right-1.5 -translate-y-1/2 p-0.5 text-[#5A5C64] hover:text-[#111214]"
+                        className="absolute top-1/2 right-1.5 -translate-y-1/2 p-0.5 text-[var(--kc-muted)] hover:text-[var(--kc-ink)]"
                       >
                         {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </button>
@@ -1182,62 +1164,58 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       type="button"
                       disabled={loadingVoices || !hasApiKey}
                       onClick={handleLoadVoices}
-                      className="inline-flex shrink-0 items-center gap-1 rounded border-2 border-[#111214] bg-[#F4F2EC] px-2 py-1.5 text-[11px] font-bold text-[#111214] transition-colors hover:bg-white disabled:opacity-45"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-45"
                     >
                       {loadingVoices ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Load voices'}
                     </button>
                   </div>
 
-                  <p className="text-[11px] leading-snug text-[#5A5C64]">
+                  <p className="text-[11px] leading-snug text-[var(--kc-muted)]">
                     Kept in this browser only and sent straight to ElevenLabs.
                   </p>
 
                   {voiceKeyNote && (
-                    <p className="rounded border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--kc-ok-text)]">
+                    <p className="rounded-lg border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2 py-1 text-[11px] font-medium text-[var(--kc-ok-text)]">
                       {voiceKeyNote}
                     </p>
                   )}
                 </div>
 
                 {!hasApiKey && (
-                  <p className="flex items-start gap-1.5 rounded border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-warn-text)]">
+                  <p className="flex items-start gap-1.5 rounded-xl border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-2 text-[11px] font-medium text-[var(--kc-warn-text)]">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>API key required to generate AI voices (SFX and music still work without one).</span>
+                    <span>API key required for AI voices (SFX and music still work without one).</span>
                   </p>
                 )}
 
-                {/* Quick Reset to Adam + Jessica */}
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#484A52]">
-                    <span
-                      className={`h-2 w-2 rounded-full ${hasApiKey ? 'bg-emerald-500' : 'bg-amber-500'}`}
-                    />
+                  <span className="inline-flex items-center gap-1.5 text-[var(--kc-body)]">
+                    <span className={`h-2 w-2 rounded-full ${hasApiKey ? 'bg-emerald-400' : 'bg-amber-400'}`} />
                     {hasApiKey
                       ? userVoices.length > 0
-                        ? `${userVoices.length} account voices ready`
+                        ? `${userVoices.length} account voices`
                         : 'Key saved · Premade ready'
                       : 'No API key yet'}
                   </span>
                   <button
                     type="button"
                     onClick={applyViralVoicePreset}
-                    className="font-bold text-[#0060CC] hover:underline"
+                    className="font-semibold text-[var(--kc-accent-text)] hover:underline"
                     title="Reset voices to Eleven v3 Expressive Shouting (Adam + Jessica)"
                   >
                     Use video voices
                   </button>
                 </div>
 
-                {/* ElevenLabs Model selector */}
                 <div>
-                  <label htmlFor="rail-voice-model" className="mb-1 block text-[11px] font-semibold text-[#484A52]">
+                  <label htmlFor="rail-voice-model" className="mb-1 block text-[11px] font-medium text-[var(--kc-body)]">
                     Model
                   </label>
                   <select
                     id="rail-voice-model"
                     value={audio.voiceModel || 'eleven_v3'}
                     onChange={(e) => updateAudio({ voiceModel: e.target.value as ElevenLabsModelId })}
-                    className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
+                    className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
                   >
                     {VOICE_MODELS.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1245,17 +1223,16 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-[11px] leading-snug text-[#5A5C64]">
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--kc-muted)]">
                     {(audio.voiceModel || 'eleven_v3') === 'eleven_v3'
                       ? 'ALL-CAPS lines & capped words auto-shout with Eleven v3. Click any bubble to force Shout or Whisper.'
                       : 'Switch to Eleven v3 above for true vocal shouting and whispering on ALL-CAPS words.'}
                   </p>
                 </div>
 
-                {/* Expressive Delivery Style */}
                 <div>
-                  <span className="mb-1 block text-[11px] font-semibold text-[#484A52]">Delivery style</span>
-                  <div className="grid grid-cols-3 gap-1">
+                  <span className="mb-1 block text-[11px] font-medium text-[var(--kc-body)]">Delivery style</span>
+                  <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                     {VOICE_STYLE_OPTIONS.map((st) => {
                       const active = (audio.voiceStyle ?? 'dramatic') === st.id;
                       return (
@@ -1263,10 +1240,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           key={st.id}
                           type="button"
                           onClick={() => updateAudio({ voiceStyle: st.id })}
-                          className={`rounded border py-1 text-[11px] font-bold transition-colors ${
+                          className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
                             active
-                              ? 'border-[#111214] bg-[#0060CC] text-white'
-                              : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                              ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                              : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
                           }`}
                         >
                           {st.label}
@@ -1274,20 +1251,22 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       );
                     })}
                   </div>
-                  <p className="mt-1 text-[11px] leading-snug text-[#5A5C64]">{activeStyleMeta.note}</p>
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--kc-muted)]">{activeStyleMeta.note}</p>
                 </div>
 
-                {/* Per-character contact voice dropdown */}
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="rail-receiver-voice" className="max-w-[160px] truncate text-[11px] font-semibold text-[#484A52]">
+                    <label
+                      htmlFor="rail-receiver-voice"
+                      className="max-w-[160px] truncate text-[11px] font-medium text-[var(--kc-body)]"
+                    >
                       {activeThread.contactName} (Left)
                     </label>
                     <button
                       type="button"
                       disabled={testingRole !== null}
                       onClick={() => handlePreviewVoice('receiver')}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0060CC] hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
                     >
                       {testingRole === 'receiver' ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -1304,7 +1283,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       updateThread(activeThread.id, { voiceId: e.target.value });
                       updateAudio({ receiverVoice: e.target.value });
                     }}
-                    className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
+                    className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
                   >
                     {userVoices.length > 0 && (
                       <optgroup label="Your ElevenLabs Voices">
@@ -1325,17 +1304,16 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </select>
                 </div>
 
-                {/* Me (Sender) voice dropdown */}
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="rail-sender-voice" className="text-[11px] font-semibold text-[#484A52]">
+                    <label htmlFor="rail-sender-voice" className="text-[11px] font-medium text-[var(--kc-body)]">
                       Me (Right)
                     </label>
                     <button
                       type="button"
                       disabled={testingRole !== null}
                       onClick={() => handlePreviewVoice('sender')}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0060CC] hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
                     >
                       {testingRole === 'sender' ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -1349,7 +1327,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     id="rail-sender-voice"
                     value={audio.senderVoice}
                     onChange={(e) => updateAudio({ senderVoice: e.target.value })}
-                    className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
+                    className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
                   >
                     {userVoices.length > 0 && (
                       <optgroup label="Your ElevenLabs Voices">
@@ -1370,12 +1348,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </select>
                 </div>
 
-                {/* Generate N lines pre-cache button (exact Image 1 workflow!) */}
                 <button
                   type="button"
                   disabled={generatingLines || totalVoiceLines === 0 || !hasApiKey}
                   onClick={handleGenerateAllLines}
-                  className="flex w-full items-center justify-center gap-1.5 rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-2 text-xs font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC] disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
                 >
                   {generatingLines ? (
                     <>
@@ -1384,29 +1361,28 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     </>
                   ) : (
                     <>
-                      <Sparkles className="h-3.5 w-3.5 text-[#0060CC]" />
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                       Generate {totalVoiceLines} {totalVoiceLines === 1 ? 'line' : 'lines'}
                     </>
                   )}
                 </button>
 
                 {genStatusNote && (
-                  <p className="inline-flex items-center gap-1 rounded border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2.5 py-1 text-[11px] font-bold text-[var(--kc-ok-text)]">
+                  <p className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ok-text)]">
                     <Check className="h-3.5 w-3.5 shrink-0" />
                     <span>{genStatusNote}</span>
                   </p>
                 )}
 
-                <p className="text-[11px] leading-snug text-[#5A5C64]">
-                  Clips are cached per line, so editing one message only regenerates that line. Messages hold on screen
-                  until their clip finishes.
+                <p className="text-[11px] leading-snug text-[var(--kc-muted)]">
+                  Clips are cached per line, so editing one message only regenerates that line.
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#484A52]">Speed</span>
-                      <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                      <span className="text-[var(--kc-body)]">Speed</span>
+                      <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                         {(audio.voiceModel || 'eleven_v3') === 'eleven_v3'
                           ? 'Auto (v3)'
                           : `${audio.voiceRate.toFixed(2)}x`}
@@ -1430,8 +1406,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#484A52]">Volume</span>
-                      <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                      <span className="text-[var(--kc-body)]">Volume</span>
+                      <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                         {Math.round(audio.voiceVolume * 100)}%
                       </span>
                     </div>
@@ -1448,26 +1424,26 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 </div>
 
                 {previewError && (
-                  <p className="rounded border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-err-text)]">
+                  <p className="rounded-xl border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2.5 py-2 text-[11px] font-medium text-[var(--kc-err-text)]">
                     {previewError}
                   </p>
                 )}
               </div>
             )}
 
-            {/* Message Sound Effects + Viral Stingers Soundboard */}
-            <div className="space-y-2.5 border-t border-[#111214]/15 pt-2.5">
+            {/* Sound Effects */}
+            <div className="space-y-2.5 border-t border-[var(--kc-border)] pt-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111214]">
-                  <Bell className="h-3.5 w-3.5 text-[#0060CC]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kc-ink)]">
+                  <Bell className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                   Sound Effects (SFX)
                 </span>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#484A52]">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--kc-body)]">
                   <input
                     type="checkbox"
                     checked={audio.sfxEnabled}
                     onChange={(e) => updateAudio({ sfxEnabled: e.target.checked })}
-                    className="h-3.5 w-3.5 accent-[#0060CC]"
+                    className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
                   />
                   On
                 </label>
@@ -1477,7 +1453,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 <div className="space-y-2.5">
                   <div>
                     <div className="mb-1 flex items-center justify-between">
-                      <label htmlFor="rail-sfx-pack" className="text-[11px] font-semibold text-[#484A52]">
+                      <label htmlFor="rail-sfx-pack" className="text-[11px] font-medium text-[var(--kc-body)]">
                         Messenger sound pack
                       </label>
                       <div className="flex items-center gap-2">
@@ -1486,7 +1462,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           onClick={() =>
                             previewSfx('send', audio.sfxVolume, audio.sfxPack ?? 'auto', project.theme)
                           }
-                          className="text-[11px] font-bold text-[#0060CC] hover:underline"
+                          className="text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline"
                         >
                           Send
                         </button>
@@ -1495,7 +1471,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           onClick={() =>
                             previewSfx('receive', audio.sfxVolume, audio.sfxPack ?? 'auto', project.theme)
                           }
-                          className="text-[11px] font-bold text-[#0060CC] hover:underline"
+                          className="text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline"
                         >
                           Recv
                         </button>
@@ -1505,7 +1481,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       id="rail-sfx-pack"
                       value={audio.sfxPack ?? 'auto'}
                       onChange={(e) => updateAudio({ sfxPack: e.target.value as SfxPackId })}
-                      className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
+                      className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
                     >
                       {SFX_PACKS.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -1517,8 +1493,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#484A52]">SFX Volume</span>
-                      <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                      <span className="text-[var(--kc-body)]">SFX Volume</span>
+                      <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                         {Math.round(audio.sfxVolume * 100)}%
                       </span>
                     </div>
@@ -1533,18 +1509,18 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     />
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded border border-[#111214]/25 bg-[#ECE9E0] px-2.5 py-1.5 text-[11px] font-semibold text-[#111214]">
+                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
                     <span>Whoosh on chat switches</span>
                     <input
                       type="checkbox"
                       checked={audio.sceneCutSfx ?? true}
                       onChange={(e) => updateAudio({ sceneCutSfx: e.target.checked })}
-                      className="h-3.5 w-3.5 accent-[#0060CC]"
+                      className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
                     />
                   </label>
 
                   <div>
-                    <span className="mb-1 block text-[11px] font-semibold text-[#484A52]">
+                    <span className="mb-1 block text-[11px] font-medium text-[var(--kc-body)]">
                       Audition viral stingers (attach per bubble)
                     </span>
                     <div className="grid grid-cols-3 gap-1">
@@ -1553,10 +1529,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                           key={st.id}
                           type="button"
                           onClick={() => previewSfx(st.id, audio.sfxVolume, audio.sfxPack ?? 'auto', project.theme)}
-                          className="inline-flex items-center justify-center gap-1 rounded border border-[#111214]/35 bg-[#ECE9E0] px-1.5 py-1 text-[11px] font-bold text-[#111214] transition-colors hover:border-[#0060CC] hover:bg-white"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-1.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-3)]"
                           title={`Preview ${st.label}`}
                         >
-                          <Play className="h-2.5 w-2.5 fill-current text-[#0060CC]" />
+                          <Play className="h-2.5 w-2.5 fill-current text-[var(--kc-accent-text)]" />
                           <span>{st.shortLabel}</span>
                         </button>
                       ))}
@@ -1567,16 +1543,16 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             </div>
 
             {/* Background Music */}
-            <div className="space-y-2 border-t border-[#111214]/15 pt-2.5">
+            <div className="space-y-2 border-t border-[var(--kc-border)] pt-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#111214]">
-                  <Music className="h-3.5 w-3.5 text-[#0060CC]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kc-ink)]">
+                  <Music className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                   Background Music
                 </span>
                 <button
                   type="button"
                   onClick={() => musicInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded border border-[#111214]/35 bg-[#ECE9E0] px-2 py-0.5 text-[11px] font-bold text-[#111214] hover:border-[#111214]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
                 >
                   <Upload className="h-3 w-3" />
                   MP3
@@ -1596,10 +1572,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     key={t.id}
                     type="button"
                     onClick={() => updateAudio({ musicTrack: t.id })}
-                    className={`rounded border px-2 py-1.5 text-left text-[11px] font-bold transition-colors ${
+                    className={`rounded-lg border px-2 py-1.5 text-left text-[11px] font-semibold transition-colors ${
                       audio.musicTrack === t.id
-                        ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                        : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                        ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                        : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                     }`}
                   >
                     <span className="block truncate">{t.name}</span>
@@ -1611,10 +1587,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 <button
                   type="button"
                   onClick={() => updateAudio({ musicTrack: 'custom' })}
-                  className={`flex w-full items-center justify-between rounded border px-2.5 py-1.5 text-[11px] font-bold ${
+                  className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold ${
                     audio.musicTrack === 'custom'
-                      ? 'border-[#111214] bg-[#111214] text-[#F4F2EC]'
-                      : 'border-[#111214]/30 bg-white text-[#111214]'
+                      ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                      : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)]'
                   }`}
                 >
                   <span className="truncate">Custom: {audio.customMusicName}</span>
@@ -1626,8 +1602,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#484A52]">Music Vol</span>
-                      <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                      <span className="text-[var(--kc-body)]">Music Vol</span>
+                      <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                         {Math.round(audio.musicVolume * 100)}%
                       </span>
                     </div>
@@ -1643,8 +1619,8 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-[11px]">
-                      <span className="font-semibold text-[#484A52]">Ducking</span>
-                      <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
+                      <span className="text-[var(--kc-body)]">Ducking</span>
+                      <span className="font-mono-tech font-semibold text-[var(--kc-ink)] tabular-nums">
                         {Math.round((1 - audio.musicDuckRatio) * 100)}%
                       </span>
                     </div>

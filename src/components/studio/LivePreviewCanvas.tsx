@@ -449,7 +449,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
   return (
     <div className="flex w-full max-w-[360px] flex-col items-center">
       {/* Tall 9:16 Live Preview: Hardware-accelerated <video> behind crisp 720x1280 transparent chat <canvas> */}
-      <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[20px] border-2 border-[#111214] bg-[#08090D] shadow-[0_22px_50px_rgba(17,18,20,0.22)]">
+      <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] bg-[#08080B] shadow-[0_24px_56px_rgba(0,0,0,0.52)]">
         {hasNativeVideoBg && (
           <video
             ref={previewVideoRef}
@@ -484,8 +484,8 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         />
 
         {warmingVoices && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex items-center justify-center gap-2 rounded-md border border-white/15 bg-[#111214]/95 px-3 py-2 text-xs font-semibold text-white">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0A84FF]" />
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#131317]/95 px-3 py-2 text-xs font-medium text-white">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C4B5FD]" />
             Loading AI voices…
           </div>
         )}
@@ -497,7 +497,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
             aria-label="Play preview"
             className="group absolute inset-0 z-20 flex items-center justify-center bg-black/10 transition-colors hover:bg-black/20"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/35 bg-[#111214]/85 text-white shadow-lg transition-transform group-hover:scale-105">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-[#131317]/88 text-white shadow-lg transition-transform group-hover:scale-105">
               <Play className="ml-0.5 h-6 w-6 fill-current" />
             </span>
           </button>
@@ -505,7 +505,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
       </div>
 
       {/* Minimal transport strip directly below 9:16 preview */}
-      <div className="mt-3 w-full space-y-2">
+      <div className="mt-3.5 w-full space-y-2.5">
         <div className="relative">
           <input
             ref={scrubberRef}
@@ -525,7 +525,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               <span
                 key={r.threadId}
                 style={{ left: `${pct}%` }}
-                className="pointer-events-none absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-[#0060CC]"
+                className="pointer-events-none absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--kc-accent)]"
                 title="Chat switch"
               />
             );
@@ -538,7 +538,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-              className="flex h-8 w-8 items-center justify-center rounded border-2 border-[#111214] bg-[#111214] text-[#F4F2EC] transition-colors hover:border-[#0060CC] hover:bg-[#0060CC]"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
             </button>
@@ -546,7 +546,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={restart}
               aria-label="Restart preview"
-              className="flex h-8 w-8 items-center justify-center rounded border border-[#111214]/35 bg-[#F4F2EC] text-[#111214] transition-colors hover:border-[#111214] hover:bg-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -554,19 +554,19 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="flex h-8 w-8 items-center justify-center rounded border border-[#111214]/35 bg-[#F4F2EC] text-[#111214] transition-colors hover:border-[#111214] hover:bg-white"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
             >
-              {muted ? <VolumeX className="h-3.5 w-3.5 text-red-700" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {muted ? <VolumeX className="h-3.5 w-3.5 text-[var(--kc-err-text)]" /> : <Volume2 className="h-3.5 w-3.5" />}
             </button>
           </div>
 
-          <span ref={timeTextRef} className="font-mono-tech text-xs font-semibold text-[#484A52] tabular-nums">
+          <span ref={timeTextRef} className="font-mono-tech text-xs font-medium text-[var(--kc-body)] tabular-nums">
             {formatTime(currentTimeSec)} / {formatTime(timeline.totalDurationSec)}
           </span>
         </div>
 
         {!project.background.customVideoUrl && (
-          <div className="flex items-center gap-2 rounded border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-warn-text)]">
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-3 py-2 text-[11px] font-medium text-[var(--kc-warn-text)]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>No background clip yet — pick a parkour clip or upload yours in Background.</span>
           </div>

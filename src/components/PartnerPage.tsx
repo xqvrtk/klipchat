@@ -31,172 +31,164 @@ export function PartnerPage({ onNavigate }: PartnerPageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 pb-12 sm:px-6">
-      <main className="kc-sheet overflow-hidden border-x-2 border-b-2 border-[#111214] bg-[#F4F2EC] text-[#111214] shadow-[-1px_0_0_rgba(255,255,255,0.22),1px_0_0_rgba(255,255,255,0.22),0_1px_0_rgba(255,255,255,0.26),0_28px_80px_rgba(0,0,0,0.65)]">
-        {/* Header block */}
-        <section className="border-b-2 border-[#111214] p-6 sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h1 className="font-display text-3xl leading-[0.96] tracking-[-0.03em] text-[#111214] uppercase sm:text-5xl">
-                20% Partner Desk
-              </h1>
-              <p className="mt-3 text-base leading-relaxed text-[#484A52]">
-                Drop your personal <code className="font-mono-tech text-xs text-[#111214]">?ref=CODE</code> link in your
-                Shorts bio, pinned comment, or early in-chat plug. Every pack bought through your link pays{' '}
-                <strong className="text-[#111214]">20% commission</strong>, tracked automatically in Supabase.
-              </p>
-            </div>
-            <span className="rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-1.5 text-xs font-bold text-[#111214] uppercase">
-              Commission: <span className="font-mono-tech">20%</span> flat
-            </span>
-          </div>
-
-          {/* Referral Link Bar */}
-          <div className="mt-7 rounded-md border-2 border-[#111214] bg-[#ECE9E0] p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#111214] uppercase">
-              <Link2 className="h-4 w-4 text-[#0060CC]" />
-              <span>Your Personal Referral Link</span>
-            </div>
-
-            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-              <input
-                type="text"
-                readOnly
-                value={profile ? refLink : 'Sign in to generate your personal ?ref=CODE link'}
-                aria-label="Your affiliate referral URL"
-                className="flex-1 rounded border-2 border-[#111214]/30 bg-white px-4 py-2.5 font-mono-tech text-xs font-medium text-[#111214]"
-              />
-              <button
-                type="button"
-                onClick={copyLink}
-                className="inline-flex items-center justify-center gap-2 rounded border-2 border-[#111214] bg-[#0060CC] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#004BA3]"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {!profile ? 'Get My Link' : copied ? 'Copied' : 'Copy Link'}
-              </button>
-            </div>
-
-            {profile && (
-              <p className="mt-2.5 text-xs text-[#484A52]">
-                Active code:{' '}
-                <strong className="font-mono-tech text-[#111214]">{profile.referralCode}</strong>
-              </p>
-            )}
-          </div>
-        </section>
-
-        {/* Live 3-Column Ledger Strip */}
-        <section className="grid grid-cols-1 divide-y-2 divide-[#111214] border-b-2 border-[#111214] sm:grid-cols-3 sm:divide-x-2 sm:divide-y-0">
-          <div className="p-6 sm:p-8">
-            <div className="flex items-center justify-between text-xs font-bold text-[#5A5C64] uppercase">
-              <span>Referred Signups</span>
-              <Users className="h-4 w-4 text-[#0060CC]" />
-            </div>
-            <p className="mt-3 font-display text-4xl text-[#111214] tabular-nums">
-              {referralStats?.signupsCount ?? 0}
+    <div className="mx-auto max-w-[1220px] space-y-6 px-4 pt-6 pb-16 sm:space-y-8 sm:px-6 sm:pt-9">
+      {/* Header & Referral Link Card */}
+      <section className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 shadow-[var(--kc-shadow-card)] sm:p-9">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-3xl tracking-[-0.03em] text-[var(--kc-ink)] sm:text-4xl">
+              20% Partner Program
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--kc-body)] sm:text-base">
+              Drop your personal <code className="font-mono-tech text-xs text-[var(--kc-ink)]">?ref=CODE</code> link in
+              your Shorts bio or pinned comment. Every pack purchased through your link pays{' '}
+              <strong className="text-[var(--kc-ink)]">20% commission</strong>, tracked automatically in Supabase.
             </p>
           </div>
+          <span className="rounded-full border border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] px-3.5 py-1.5 font-mono-tech text-xs font-semibold text-[var(--kc-accent-text)]">
+            20% flat commission
+          </span>
+        </div>
 
-          <div className="p-6 sm:p-8">
-            <div className="flex items-center justify-between text-xs font-bold text-[#5A5C64] uppercase">
-              <span>Paid Conversions</span>
-              <Check className="h-4 w-4 text-[#0060CC]" />
-            </div>
-            <p className="mt-3 font-display text-4xl text-[#111214] tabular-nums">
-              {referralStats?.conversionsCount ?? 0}
-            </p>
+        <div className="mt-7 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-4 sm:p-5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--kc-ink)]">
+            <Link2 className="h-4 w-4 text-[var(--kc-accent-text)]" />
+            <span>Your Personal Referral Link</span>
           </div>
 
-          <div className="p-6 sm:p-8">
-            <div className="flex items-center justify-between text-xs font-bold text-[#5A5C64] uppercase">
-              <span>Total Earned</span>
-              <DollarSign className="h-4 w-4 text-[#0060CC]" />
-            </div>
-            <p className="mt-3 font-display text-4xl text-[#0060CC] tabular-nums">
-              ${((referralStats?.totalEarnedCents ?? 0) / 100).toFixed(2)}
-            </p>
-          </div>
-        </section>
-
-        {/* Interactive 20% Payout Calculator */}
-        <section className="border-b-2 border-[#111214] bg-[#ECE9E0] p-6 sm:p-9">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl tracking-[-0.02em] text-[#111214] uppercase">
-                20% Payout Calculator
-              </h2>
-              <p className="mt-1 text-sm text-[#484A52]">
-                Based on the $9.99 Creator Slip average order ($2.00 commission per buyer).
-              </p>
-            </div>
-            <div className="text-right tabular-nums">
-              <span className="block font-display text-4xl text-[#0060CC]">
-                ${estMonthlyCommission.toFixed(0)}/mo
-              </span>
-              <span className="text-xs font-medium text-[#484A52]">
-                {monthlyBuyers} referred pack purchases
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-5">
+          <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
             <input
-              type="range"
-              min={10}
-              max={1000}
-              step={10}
-              value={monthlyBuyers}
-              onChange={(e) => setMonthlyBuyers(Number(e.target.value))}
-              aria-label="Estimated monthly referred purchases"
-              className="w-full"
+              type="text"
+              readOnly
+              value={profile ? refLink : 'Sign in to generate your personal ?ref=CODE link'}
+              aria-label="Your affiliate referral URL"
+              className="flex-1 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)] px-4 py-2.5 font-mono-tech text-xs text-[var(--kc-ink)]"
             />
-            <div className="mt-2 flex justify-between font-mono-tech text-[11px] text-[#484A52] tabular-nums">
-              <span>10 sales ($20)</span>
-              <span>250 sales ($500)</span>
-              <span>500 sales ($1,000)</span>
-              <span>1,000 sales ($2,000)</span>
-            </div>
+            <button
+              type="button"
+              onClick={copyLink}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {!profile ? 'Get My Link' : copied ? 'Copied' : 'Copy Link'}
+            </button>
           </div>
-        </section>
 
-        {/* Recent Referrals Ledger */}
-        <section className="p-6 sm:p-9">
-          <h2 className="font-display text-xl text-[#111214] uppercase">Referral Ledger</h2>
-          {!referralStats || referralStats.recentReferrals.length === 0 ? (
-            <p className="mt-3 text-sm text-[#484A52]">
-              No referrals recorded yet. Share your link in your texting stories to start tracking signups and 20%
-              commissions here.
+          {profile && (
+            <p className="mt-2.5 text-xs text-[var(--kc-muted)]">
+              Active code: <strong className="font-mono-tech text-[var(--kc-ink)]">{profile.referralCode}</strong>
             </p>
-          ) : (
-            <div className="mt-4 overflow-x-auto border-2 border-[#111214]">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b-2 border-[#111214] bg-[#ECE9E0] uppercase text-[#484A52]">
-                  <tr>
-                    <th className="px-4 py-2.5 font-bold">Date</th>
-                    <th className="px-4 py-2.5 font-bold">Status</th>
-                    <th className="px-4 py-2.5 text-right font-bold">Commission</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#111214]/15 bg-white font-mono-tech text-[#111214] tabular-nums">
-                  {referralStats.recentReferrals.map((r) => (
-                    <tr key={r.id}>
-                      <td className="px-4 py-3 text-[#484A52]">
-                        {new Date(r.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 font-sans uppercase">{r.status.replace('_', ' ')}</td>
-                      <td className="px-4 py-3 text-right font-bold text-[#0060CC]">
-                        ${(r.commissionCents / 100).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
-        </section>
+        </div>
+      </section>
 
-        <SiteFooter onNavigate={onNavigate} />
-      </main>
+      {/* Connected 3-Column Metrics Strip */}
+      <section className="grid grid-cols-1 divide-y divide-[var(--kc-border)] overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="p-6 sm:p-7">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--kc-muted)]">
+            <span>Referred Signups</span>
+            <Users className="h-4 w-4 text-[var(--kc-accent-text)]" />
+          </div>
+          <p className="mt-3 font-display text-4xl text-[var(--kc-ink)] tabular-nums">
+            {referralStats?.signupsCount ?? 0}
+          </p>
+        </div>
+
+        <div className="p-6 sm:p-7">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--kc-muted)]">
+            <span>Paid Conversions</span>
+            <Check className="h-4 w-4 text-[var(--kc-ok-text)]" />
+          </div>
+          <p className="mt-3 font-display text-4xl text-[var(--kc-ink)] tabular-nums">
+            {referralStats?.conversionsCount ?? 0}
+          </p>
+        </div>
+
+        <div className="p-6 sm:p-7">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--kc-muted)]">
+            <span>Total Earned</span>
+            <DollarSign className="h-4 w-4 text-[var(--kc-accent-text)]" />
+          </div>
+          <p className="mt-3 font-display text-4xl text-[var(--kc-accent-text)] tabular-nums">
+            ${((referralStats?.totalEarnedCents ?? 0) / 100).toFixed(2)}
+          </p>
+        </div>
+      </section>
+
+      {/* Payout Calculator */}
+      <section className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold text-[var(--kc-ink)]">20% Payout Calculator</h2>
+            <p className="mt-1 text-sm text-[var(--kc-body)]">
+              Based on the $9.99 Creator Pack average order ($2.00 commission per buyer).
+            </p>
+          </div>
+          <div className="text-right tabular-nums">
+            <span className="block font-display text-4xl text-[var(--kc-accent-text)]">
+              ${estMonthlyCommission.toFixed(0)}/mo
+            </span>
+            <span className="text-xs text-[var(--kc-muted)]">{monthlyBuyers} referred pack purchases</span>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <input
+            type="range"
+            min={10}
+            max={1000}
+            step={10}
+            value={monthlyBuyers}
+            onChange={(e) => setMonthlyBuyers(Number(e.target.value))}
+            aria-label="Estimated monthly referred purchases"
+            className="w-full"
+          />
+          <div className="mt-2 flex justify-between font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
+            <span>10 sales ($20)</span>
+            <span>250 sales ($500)</span>
+            <span>500 sales ($1,000)</span>
+            <span>1,000 sales ($2,000)</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Referral Ledger */}
+      <section className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9">
+        <h2 className="text-lg font-semibold text-[var(--kc-ink)]">Referral Ledger</h2>
+        {!referralStats || referralStats.recentReferrals.length === 0 ? (
+          <p className="mt-3 text-sm text-[var(--kc-body)]">
+            No referrals recorded yet. Share your link in your texting stories to start tracking signups and 20%
+            commissions here.
+          </p>
+        ) : (
+          <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--kc-border)]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-muted)]">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Date</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Commission</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--kc-border)] bg-[var(--kc-input)] font-mono-tech text-[var(--kc-ink)] tabular-nums">
+                {referralStats.recentReferrals.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-3 text-[var(--kc-body)]">
+                      {new Date(r.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 font-sans capitalize">{r.status.replace('_', ' ')}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-[var(--kc-accent-text)]">
+                      ${(r.commissionCents / 100).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <SiteFooter onNavigate={onNavigate} />
     </div>
   );
 }

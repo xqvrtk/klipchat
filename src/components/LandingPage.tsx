@@ -15,23 +15,23 @@ interface LandingPageProps {
 const FAQS = [
   {
     q: 'How do ElevenLabs AI voices work?',
-    a: 'Paste your own ElevenLabs API key inside Studio → Voice & Audio and click Load voices. Your key stays strictly in your browser and is sent straight to ElevenLabs with zero markup — cached per line in IndexedDB so edits never waste credits.',
+    a: 'Paste your own ElevenLabs API key inside Studio → Voice & Audio and click Load voices. Your key stays strictly in your browser and goes straight to ElevenLabs with zero markup — cached per line in IndexedDB, with Eleven v3 automatically shouting ALL-CAPS lines.',
   },
   {
     q: 'Do I need to pay a monthly subscription?',
-    a: 'Never. Credit slips are one-time purchases that never expire, and a credit is only used once a 60fps render finishes cleanly.',
+    a: 'Never. Credit packs are one-time purchases that never expire, and a credit is only deducted after a finished video file is created.',
   },
   {
     q: 'How do I use a 1-hour Minecraft parkour clip without repeating the same jump?',
-    a: 'Upload your clip in Studio → Background and use the Start Timestamp Scrubber or 1-click Randomize Start button to jump straight to a fresh biome for every Short, or slice it into 65s segments locally.',
+    a: 'Pick from the built-in 60fps parkour clips or upload your own long video in Studio → Background, then click Randomize Start to jump straight to a fresh biome for every Short.',
   },
   {
-    q: 'Does exporting work on macOS, Windows, Linux, and mobile?',
-    a: 'Yes. Exports run locally inside your browser with zero uploads: offline 60fps WebCodecs H.264 MP4 on Chrome, Edge, and macOS Safari, offline 60fps WebCodecs WebM on Linux/Windows/macOS Firefox & Zen, and a smooth MediaRecorder fallback on older browsers.',
+    q: 'Does exporting work on macOS, Windows, Linux, and low-RAM laptops?',
+    a: 'Yes. Exports run locally inside your browser with zero uploads: choose 720p · 30fps for ultra-fast low-RAM rendering, 1080p · 30/60fps for crisp HD, or 4K · 60fps on desktop and Apple Silicon.',
   },
   {
     q: 'How does the 20% partner referral link work?',
-    a: 'Every account gets a personal ?ref=CODE link on the Partners page. Referred signups and credit purchases automatically credit 20% commission to your ledger in Supabase.',
+    a: 'Every account gets a personal ?ref=CODE link on the Partners page. Referred signups and pack purchases automatically record 20% commission to your ledger in Supabase.',
   },
 ];
 
@@ -54,56 +54,54 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 pb-10 sm:px-6 sm:pb-14">
-      <main className="kc-sheet overflow-hidden border-x-2 border-b-2 border-[#111214] bg-[#F4F2EC] text-[#111214] shadow-[-1px_0_0_rgba(255,255,255,0.22),1px_0_0_rgba(255,255,255,0.22),0_1px_0_rgba(255,255,255,0.26),0_28px_80px_rgba(0,0,0,0.65)]">
-        {/* 4-COLUMN PRODUCTION SPEC STRIP */}
-        <div className="grid grid-cols-2 border-b-2 border-[#111214] bg-[#F4F2EC] font-mono-tech text-[11px] uppercase lg:grid-cols-4">
-          <div className="flex flex-col gap-0.5 border-r border-b border-[#111214] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5 lg:border-b-0">
-            <span className="text-[#5A5C64]">FORMAT</span>
-            <span className="font-bold text-[#111214]">9:16 VERTICAL SHORTS</span>
-          </div>
-          <div className="flex flex-col gap-0.5 border-b border-[#111214] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5 lg:border-r lg:border-b-0">
-            <span className="text-[#5A5C64]">EXPORT</span>
-            <span className="font-bold text-[#111214] tabular-nums">1080P / 4K · 60FPS</span>
-          </div>
-          <div className="flex flex-col gap-0.5 border-r border-[#111214] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5">
-            <span className="text-[#5A5C64]">VOICES</span>
-            <span className="font-bold text-[#111214]">ELEVENLABS · BYOK</span>
-          </div>
-          <div className="flex flex-col gap-0.5 px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5">
-            <span className="text-[#5A5C64]">EXPORTS</span>
-            <span className="font-bold text-[#0060CC]">CLEAN · NO WATERMARK</span>
-          </div>
+    <div className="mx-auto max-w-[1220px] space-y-8 px-4 pt-6 pb-16 sm:space-y-10 sm:px-6 sm:pt-9">
+      {/* Subtle Verified Spec Ribbon */}
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)] font-mono-tech text-[11px] lg:grid-cols-4">
+        <div className="flex items-center justify-between gap-2 border-r border-b border-[var(--kc-border)] px-4 py-2.5 lg:border-b-0">
+          <span className="text-[var(--kc-muted)]">FORMAT</span>
+          <span className="font-semibold text-[var(--kc-ink)]">9:16 Vertical</span>
         </div>
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2.5 lg:border-r lg:border-b-0">
+          <span className="text-[var(--kc-muted)]">EXPORT</span>
+          <span className="font-semibold text-[var(--kc-ink)] tabular-nums">720p · 1080p · 4K</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-r border-[var(--kc-border)] px-4 py-2.5">
+          <span className="text-[var(--kc-muted)]">VOICES</span>
+          <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · BYOK</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+          <span className="text-[var(--kc-muted)]">WATERMARK</span>
+          <span className="font-semibold text-[var(--kc-ok-text)]">None · Clean</span>
+        </div>
+      </div>
 
-        {/* FIRST VIEWPORT: PRODUCTION CALL SHEET + RECESSED 9:16 MONITOR */}
-        <section className="grid grid-cols-1 border-b-2 border-[#111214] lg:grid-cols-[1.24fr_0.76fr]">
-          {/* Left Call Sheet */}
-          <div className="flex flex-col justify-between border-b-2 border-[#111214] p-5 sm:p-10 lg:border-r-2 lg:border-b-0">
+      {/* HERO WORKSPACE CARD + RECESSED 9:16 MONITOR */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.22fr_0.78fr]">
+          {/* Left Content */}
+          <div className="flex flex-col justify-between border-b border-[var(--kc-border)] p-6 sm:p-10 lg:border-r lg:border-b-0">
             <div>
-              <h1 className="font-display text-[36px] leading-[0.94] tracking-[-0.035em] text-[#111214] uppercase sm:text-6xl xl:text-[72px]">
+              <h1 className="font-display text-4xl leading-[1.04] tracking-[-0.035em] text-[var(--kc-ink)] sm:text-5xl xl:text-[58px]">
                 Texting Shorts,
                 <br />
-                cut in 60s.
+                rendered in 60 seconds.
               </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed font-medium text-[#3C3E45] sm:mt-5 sm:text-lg">
-                Paste a raw script, switch between iMessage, WhatsApp, Instagram, and Snapchat, pair with your own
-                ElevenLabs voices, viral SFX, and parkour clips — render 60fps MP4 locally in your browser.
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--kc-body)] sm:mt-5 sm:text-base">
+                Paste a raw dialogue script, switch between iMessage, WhatsApp, Instagram, and Snapchat, pair with
+                Eleven v3 shouting voices, viral SFX, and real 60fps parkour clips — export locally right in your
+                browser.
               </p>
 
-              {/* Interactive Live Cue Sheet (click any line to jump the real 9:16 video) */}
-              <div className="mt-5 overflow-hidden rounded border-2 border-[#111214] bg-[#ECE9E0] sm:mt-7">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111214] bg-[#E3DFD3] px-3.5 py-2 text-xs font-bold text-[#111214] sm:px-4">
-                  <span>
-                    <span className="font-mono-tech mr-2 text-[11px] uppercase">TAKE 01</span>
-                    Click any line to jump video
-                  </span>
-                  <span className="hidden font-mono-tech text-[11px] font-semibold text-[#484A52] uppercase tabular-nums sm:inline">
-                    01:00 · VOICED SAMPLE
+              {/* Interactive Live Cue Panel */}
+              <div className="mt-6 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2.5 text-xs">
+                  <span className="font-semibold text-[var(--kc-ink)]">Click any line to jump the preview</span>
+                  <span className="font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
+                    01:00 sample
                   </span>
                 </div>
-                <div className="divide-y divide-[#111214]/15">
+                <div className="divide-y divide-[var(--kc-border)]">
                   {HERO_DEMO_CUES.map((row) => {
                     const active = activeCueMsgId === row.id;
                     return (
@@ -114,19 +112,23 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                           setActiveCueMsgId(row.id);
                           setSeekSignal({ timeSec: row.appearSec, nonce: Date.now() });
                         }}
-                        className={`grid w-full grid-cols-[78px_1fr_56px] items-center gap-2 px-3.5 py-2 text-left transition-colors sm:grid-cols-[86px_1fr_64px] sm:gap-3 sm:px-4 sm:py-2.5 ${
-                          active ? 'bg-white' : 'hover:bg-white/60'
+                        className={`grid w-full grid-cols-[82px_1fr_56px] items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                          active
+                            ? 'bg-[var(--kc-accent-soft)]'
+                            : 'hover:bg-[var(--kc-surface-3)]/70'
                         }`}
                       >
                         <span
-                          className={`font-mono-tech text-[11px] font-bold ${
-                            row.role === 'sender' ? 'text-[#0060CC]' : 'text-[#484A52]'
+                          className={`font-mono-tech text-[11px] font-semibold ${
+                            row.role === 'sender' ? 'text-[var(--kc-accent-text)]' : 'text-[var(--kc-muted)]'
                           }`}
                         >
                           {row.speakerTag}
                         </span>
-                        <span className="truncate text-xs font-medium text-[#111214] sm:text-sm">{row.text}</span>
-                        <span className="text-right font-mono-tech text-[11px] text-[#5A5C64] tabular-nums">
+                        <span className="truncate text-xs font-medium text-[var(--kc-ink)] sm:text-sm">
+                          {row.text}
+                        </span>
+                        <span className="text-right font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
                           {row.timeLabel}
                         </span>
                       </button>
@@ -136,275 +138,243 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="mt-5 sm:mt-8">
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="mt-7">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   id="primary-cta"
                   type="button"
                   onClick={() => onNavigate('studio')}
-                  className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_22px_rgba(0,96,204,0.28)] transition-colors hover:bg-[#004BA3] sm:px-6 sm:py-3.5"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  Open the Studio — Free
+                  Open Studio — Free
                 </button>
                 <a
                   href="#poll"
-                  className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-transparent px-4 py-3 text-sm font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC] sm:px-5 sm:py-3.5"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                 >
                   Vote for +1 Free Credit
                   <ArrowRight className="h-4 w-4" />
                 </a>
               </div>
 
-              <p className="mt-3 text-xs font-medium text-[#484A52] sm:mt-4">
-                1 free export on signup · credits deduct only after render completes · no subscription
+              <p className="mt-3.5 text-xs text-[var(--kc-muted)]">
+                1 free export on signup · credits deduct only after render finishes · no monthly subscription
               </p>
             </div>
           </div>
 
           {/* Right Recessed Calibrated Dark Monitor Bay */}
-          <aside className="flex flex-col items-center justify-center bg-[#14161B] px-6 py-9 sm:px-8">
-            <HeroCanvasPreview
-              seekSignal={seekSignal}
-              onActiveCueId={setActiveCueMsgId}
-            />
+          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-6 py-9 sm:px-8">
+            <HeroCanvasPreview seekSignal={seekSignal} onActiveCueId={setActiveCueMsgId} />
           </aside>
-        </section>
+        </div>
+      </section>
 
-        {/* CONNECTED 3-STAGE PIPELINE TABLE */}
-        <section className="grid grid-cols-1 divide-y-2 divide-[#111214] border-b-2 border-[#111214] md:grid-cols-3 md:divide-x-2 md:divide-y-0">
-          <div className="flex flex-col justify-between p-6 sm:p-8">
-            <div>
-              <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase">
-                01. Script & Multi-Chat Cuts
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#484A52]">
-                Paste ChatGPT or Claude scripts with{' '}
-                <code className="font-mono-tech text-xs text-[#111214]">[CHAT: Mom]</code> switches and{' '}
-                <code className="font-mono-tech text-xs text-[#111214]">[IMG: photo.jpg]</code> drops, or reorder
-                bubbles line by line.
-              </p>
-            </div>
-            <p className="mt-5 border-t border-[#111214]/15 pt-3 font-mono-tech text-[11px] font-semibold text-[#5A5C64]">
-              A:/B: · [CHAT:] · [IMG:]
+      {/* CONNECTED 3-STAGE WORKFLOW STRIP */}
+      <section className="grid grid-cols-1 divide-y divide-[var(--kc-border)] overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="flex flex-col justify-between p-6 sm:p-7">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--kc-ink)]">01. Script & multi-chat cuts</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+              Paste raw ChatGPT or Claude scripts with{' '}
+              <code className="font-mono-tech text-xs text-[var(--kc-ink)]">[CHAT: Mom]</code> cuts and{' '}
+              <code className="font-mono-tech text-xs text-[var(--kc-ink)]">[IMG: photo.jpg]</code> drops, or click
+              bubbles directly to edit.
             </p>
           </div>
+          <p className="mt-5 border-t border-[var(--kc-border)] pt-3 font-mono-tech text-[11px] text-[var(--kc-muted)]">
+            A:/B: · [CHAT:] · [TONE: shout] · [SFX:]
+          </p>
+        </div>
 
-          <div className="flex flex-col justify-between p-6 sm:p-8">
-            <div>
-              <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase">
-                02. ElevenLabs Voices, SFX & Parkour
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#484A52]">
-                Plug in your own ElevenLabs API key to load your full voice library (Eleven v3 shouting &amp;
-                Multilingual v2), layer messenger pops, Vine Booms, and ducked music, and pick a real 60fps Minecraft
-                parkour clip.
-              </p>
-            </div>
-            <p className="mt-5 border-t border-[#111214]/15 pt-3 font-mono-tech text-[11px] font-semibold text-[#5A5C64]">
-              BYOK ElevenLabs · SFX · IndexedDB
+        <div className="flex flex-col justify-between p-6 sm:p-7">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--kc-ink)]">02. Eleven v3 voices, SFX & parkour</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+              Connect your own ElevenLabs API key directly in your browser for expressive ALL-CAPS shouting, layer
+              messenger pops and Vine Booms, and pick a real 60fps parkour clip.
             </p>
           </div>
+          <p className="mt-5 border-t border-[var(--kc-border)] pt-3 font-mono-tech text-[11px] text-[var(--kc-muted)]">
+            BYOK ElevenLabs · IndexedDB cache
+          </p>
+        </div>
 
-          <div className="flex flex-col justify-between p-6 sm:p-8">
-            <div>
-              <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase">
-                03. 60fps Local MP4 Export
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#484A52]">
-                Deterministic frame-by-frame WebCodecs rendering with{' '}
-                <code className="font-mono-tech text-xs text-[#111214]">OfflineAudioContext</code> mixing produces
-                stutter-free 1080p or 4K MP4s straight on your device.
-              </p>
-            </div>
-            <p className="mt-5 border-t border-[#111214]/15 pt-3 font-mono-tech text-[11px] font-semibold text-[#5A5C64]">
-              1080p/4K · 60fps · WebCodecs
+        <div className="flex flex-col justify-between p-6 sm:p-7">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--kc-ink)]">03. Fast local browser export</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+              Hardware-friendly WebCodecs rendering with{' '}
+              <code className="font-mono-tech text-xs text-[var(--kc-ink)]">OfflineAudioContext</code> mixing outputs
+              crisp 720p, 1080p, or 4K videos straight on your device.
             </p>
           </div>
-        </section>
+          <p className="mt-5 border-t border-[var(--kc-border)] pt-3 font-mono-tech text-[11px] text-[var(--kc-muted)]">
+            macOS · Windows · Linux · No uploads
+          </p>
+        </div>
+      </section>
 
-        {/* UPGRADED PRODUCTION BALLOT (FEATURE POLL FOR +1 FREE CREDIT) */}
-        <FeaturePollSection />
+      {/* ROADMAP BALLOT (+1 FREE CREDIT) */}
+      <FeaturePollSection />
 
-        {/* PERFORATED PRODUCTION CREDIT SLIPS (#pricing) */}
-        <section id="pricing" className="border-b-2 border-[#111214] bg-[#F4F2EC]">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#111214] px-6 py-7 sm:px-9">
-            <div>
-              <h2 className="font-display text-3xl tracking-[-0.03em] text-[#111214] uppercase sm:text-4xl">
-                One-time credit slips. No subscriptions.
-              </h2>
-              <p className="mt-2 max-w-xl text-sm text-[#484A52]">
-                Start with 1 free export on signup plus 1 bonus credit from the ballot above. Credits never expire and
-                exports are currently clean with no watermark.
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-[#484A52]">
-              Checkout:{' '}
-              <span className="font-mono-tech text-[11px] font-bold text-[#111214] uppercase">
-                {provider === 'demo' ? 'ONE-TIME PACKS' : provider}
-              </span>
-            </span>
+      {/* ONE-TIME CREDIT PACKS (#pricing) */}
+      <section
+        id="pricing"
+        className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 shadow-[var(--kc-shadow-card)] sm:p-9"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl tracking-[-0.025em] text-[var(--kc-ink)] sm:text-3xl">
+              One-time credit packs. No subscriptions.
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-[var(--kc-body)]">
+              Start with 1 free export on signup plus 1 bonus credit from the poll above. Credits never expire and
+              exports ship clean with no watermark.
+            </p>
           </div>
+          <span className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1.5 font-mono-tech text-[11px] font-medium text-[var(--kc-body)]">
+            {provider === 'demo' ? 'One-time USD packs' : `Secured by ${provider}`}
+          </span>
+        </div>
 
-          {checkoutToast && (
-            <div className="border-b-2 border-[#111214] bg-[#0060CC]/10 px-6 py-3 text-xs font-bold text-[#0060CC] sm:px-9">
-              {checkoutToast}
-            </div>
-          )}
+        {checkoutToast && (
+          <div className="mt-5 rounded-xl border border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] px-4 py-3 text-xs font-semibold text-[var(--kc-accent-text)]">
+            {checkoutToast}
+          </div>
+        )}
 
-          <div className="grid grid-cols-1 divide-y-2 divide-[#111214] md:grid-cols-3 md:divide-x-2 md:divide-y-0">
-            {CREDIT_PACKS.map((pack) => {
-              const featured = Boolean(pack.badge);
-              return (
-                <div
-                  key={pack.id}
-                  className={`flex flex-col justify-between p-6 sm:p-8 ${
-                    featured
-                      ? 'bg-[#111214] text-[#F4F2EC] ring-1 ring-inset ring-[#0060CC]/50'
-                      : 'bg-[#F4F2EC] text-[#111214]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xl uppercase">{pack.name}</h3>
-                      {pack.badge ? (
-                        <span className="rounded bg-[#0060CC] px-2 py-0.5 text-[11px] font-bold text-white uppercase">
-                          {pack.badge}
-                        </span>
-                      ) : (
-                        <span className="text-xs font-semibold text-[#5A5C64] uppercase">One-time</span>
-                      )}
-                    </div>
-
-                    <div className="mt-5 flex items-baseline gap-2.5 tabular-nums">
-                      <span className="font-display text-5xl tracking-[-0.03em]">
-                        ${pack.priceUsd.toFixed(2)}
+        <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {CREDIT_PACKS.map((pack) => {
+            const featured = Boolean(pack.badge);
+            return (
+              <div
+                key={pack.id}
+                className={`flex flex-col justify-between rounded-2xl border p-6 transition-colors ${
+                  featured
+                    ? 'border-[var(--kc-accent-border)] bg-[var(--kc-surface-2)]'
+                    : 'border-[var(--kc-border)] bg-[var(--kc-bg-elevated)]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-[var(--kc-ink)]">{pack.name}</h3>
+                    {pack.badge ? (
+                      <span className="rounded-full bg-[var(--kc-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)]">
+                        {pack.badge}
                       </span>
-                      <span
-                        className={`font-mono-tech text-xs ${
-                          featured ? 'text-[#A3AAB6]' : 'text-[#484A52]'
-                        }`}
-                      >
-                        {pack.perExportLabel}
-                      </span>
-                    </div>
-
-                    <p
-                      className={`mt-3 text-sm leading-relaxed ${
-                        featured ? 'text-[#D1D5DB]' : 'text-[#484A52]'
-                      }`}
-                    >
-                      {pack.description}
-                    </p>
-
-                    {/* Perforated ticket divider */}
-                    <div
-                      className={`my-6 border-t-2 border-dashed ${
-                        featured ? 'border-white/20' : 'border-[#111214]/25'
-                      }`}
-                    />
-
-                    <ul className="space-y-2.5 text-xs font-medium">
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className={`h-4 w-4 shrink-0 ${featured ? 'text-[#0A84FF]' : 'text-[#0060CC]'}`}
-                        />
-                        <span className="tabular-nums">
-                          <strong>{pack.credits} export credits</strong> — never expire
-                        </span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className={`h-4 w-4 shrink-0 ${featured ? 'text-[#0A84FF]' : 'text-[#0060CC]'}`}
-                        />
-                        1080p & 4K @ 60fps offline export
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check
-                          className={`h-4 w-4 shrink-0 ${featured ? 'text-[#0A84FF]' : 'text-[#0060CC]'}`}
-                        />
-                        All 5 messenger styles + BYOK ElevenLabs & SFX
-                      </li>
-                    </ul>
+                    ) : (
+                      <span className="text-xs text-[var(--kc-muted)]">One-time</span>
+                    )}
                   </div>
 
+                  <div className="mt-4 flex items-baseline gap-2.5 tabular-nums">
+                    <span className="font-display text-4xl tracking-[-0.03em] text-[var(--kc-ink)]">
+                      ${pack.priceUsd.toFixed(2)}
+                    </span>
+                    <span className="font-mono-tech text-xs text-[var(--kc-muted)]">{pack.perExportLabel}</span>
+                  </div>
+
+                  <p className="mt-2.5 text-sm leading-relaxed text-[var(--kc-body)]">{pack.description}</p>
+
+                  <div className="my-5 border-t border-[var(--kc-border)]" />
+
+                  <ul className="space-y-2.5 text-xs text-[var(--kc-body)]">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 shrink-0 text-[var(--kc-accent-text)]" />
+                      <span className="tabular-nums">
+                        <strong className="text-[var(--kc-ink)]">{pack.credits} export credits</strong> — never expire
+                      </span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 shrink-0 text-[var(--kc-accent-text)]" />
+                      720p, 1080p & 4K local browser export
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 shrink-0 text-[var(--kc-accent-text)]" />
+                      All 5 messenger themes + Eleven v3 & SFX
+                    </li>
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={buyingPackId === pack.id}
+                  onClick={() => handleBuy(pack)}
+                  className={`mt-7 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                    featured
+                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]'
+                      : 'border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]'
+                  }`}
+                >
+                  {buyingPackId === pack.id ? 'Opening checkout…' : `Get ${pack.credits} credits`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Partner callout bar */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-5 py-4">
+          <p className="text-sm text-[var(--kc-body)]">
+            Post Shorts daily? Share your{' '}
+            <code className="font-mono-tech text-xs font-semibold text-[var(--kc-accent-text)]">?ref=CODE</code> link
+            and earn <strong className="text-[var(--kc-ink)]">20% commission</strong> on every pack sold.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('partner')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+          >
+            Partner Portal
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section
+        id="faq"
+        className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9"
+      >
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.62fr_1.38fr]">
+          <div>
+            <h2 className="font-display text-2xl tracking-[-0.025em] text-[var(--kc-ink)] sm:text-3xl">
+              Questions & specs
+            </h2>
+            <p className="mt-2 text-sm text-[var(--kc-body)]">
+              Straight answers on local browser rendering, ElevenLabs BYOK voices, parkour clips, and credit billing.
+            </p>
+          </div>
+
+          <div className="divide-y divide-[var(--kc-border)] border-y border-[var(--kc-border)]">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q}>
                   <button
                     type="button"
-                    disabled={buyingPackId === pack.id}
-                    onClick={() => handleBuy(pack)}
-                    className={`mt-8 w-full rounded-md border-2 px-4 py-3 text-sm font-bold transition-colors disabled:opacity-50 ${
-                      featured
-                        ? 'border-[#0060CC] bg-[#0060CC] text-white hover:border-[#004BA3] hover:bg-[#004BA3]'
-                        : 'border-[#111214] bg-transparent text-[#111214] hover:bg-[#111214] hover:text-[#F4F2EC]'
-                    }`}
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-[var(--kc-ink)] sm:text-base"
                   >
-                    {buyingPackId === pack.id ? 'Opening checkout…' : `Get ${pack.credits} credits`}
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[var(--kc-muted)] transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
+                  {isOpen && <p className="pb-4 text-sm leading-relaxed text-[var(--kc-body)]">{item.a}</p>}
                 </div>
               );
             })}
           </div>
+        </div>
+      </section>
 
-          {/* Partner strip ruled into pricing footer */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-[#111214] bg-[#ECE9E0] px-6 py-4 sm:px-9">
-            <p className="text-sm font-semibold text-[#111214]">
-              Post Shorts daily? Share your personal{' '}
-              <code className="font-mono-tech text-xs font-bold text-[#0060CC]">?ref=CODE</code> link and earn{' '}
-              <strong>20% commission</strong> on every pack sold.
-            </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('partner')}
-              className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#F4F2EC] px-4 py-2 text-xs font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC]"
-            >
-              Partner Portal
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </section>
-
-        {/* EDITORIAL FAQ */}
-        <section id="faq" className="border-b-2 border-[#111214] bg-[#F4F2EC] px-6 py-10 sm:px-9">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.65fr_1.35fr]">
-            <div>
-              <h2 className="font-display text-3xl tracking-[-0.03em] text-[#111214] uppercase">
-                Questions & specs
-              </h2>
-              <p className="mt-2 text-sm text-[#484A52]">
-                Straight answers on local rendering, neural voices, parkour clips, and credit billing.
-              </p>
-            </div>
-
-            <div className="divide-y-2 divide-[#111214]/15 border-y-2 border-[#111214]">
-              {FAQS.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={item.q}>
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-bold text-[#111214] sm:text-base"
-                    >
-                      <span>{item.q}</span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[#484A52] transition-transform ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <p className="pb-4 text-sm leading-relaxed text-[#484A52]">{item.a}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <SiteFooter onNavigate={onNavigate} />
-      </main>
+      <SiteFooter onNavigate={onNavigate} />
     </div>
   );
 }

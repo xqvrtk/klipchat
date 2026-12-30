@@ -1,4 +1,3 @@
-import { CheckCircle2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -7,60 +6,70 @@ import { LandingPage } from './components/LandingPage';
 import { LegalPage } from './components/LegalPage';
 import { Navbar, type AppView } from './components/Navbar';
 import { PartnerPage } from './components/PartnerPage';
+import { ThankYouPage } from './components/ThankYouPage';
 import { StudioPage } from './components/studio/StudioPage';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { SiteThemeProvider } from './context/SiteThemeContext';
 import { StudioProvider } from './context/StudioContext';
 
-function resolveViewFromLocation(): AppView {
+function resolveViewFromLocation(): { view: AppView; packId: string | null } {
+  const params = new URLSearchParams(window.location.search);
+  const pack = params.get('pack');
   const path = window.location.pathname.toLowerCase();
-  if (path.startsWith('/studio')) return 'studio';
-  if (path.startsWith('/how-it-works')) return 'how-it-works';
-  if (path.startsWith('/partner')) return 'partner';
-  if (path.startsWith('/terms')) return 'terms';
-  if (path.startsWith('/privacy')) return 'privacy';
-  if (path.startsWith('/refunds')) return 'refunds';
-  return 'landing';
+
+  if (params.get('checkout') === 'success' || path.startsWith('/thank-you')) {
+    return { view: 'thank-you', packId: pack };
+  }
+  if (path.startsWith('/studio')) return { view: 'studio', packId: null };
+  if (path.startsWith('/how-it-works')) return { view: 'how-it-works', packId: null };
+  if (path.startsWith('/partner')) return { view: 'partner', packId: null };
+  if (path.startsWith('/terms')) return { view: 'terms', packId: null };
+  if (path.startsWith('/privacy')) return { view: 'privacy', packId: null };
+  if (path.startsWith('/refunds')) return { view: 'refunds', packId: null };
+  return { view: 'landing', packId: null };
 }
 
 const VIEW_TITLES: Record<AppView, string> = {
-  landing: 'KlipChat — Texting-Story Video Generator for Shorts, TikTok & Reels',
+  landing: 'KlipChat — Texting-Story Video Studio for Shorts, TikTok & Reels',
   studio: 'Studio — KlipChat',
   'how-it-works': 'How It Works — KlipChat',
   partner: '20% Partner Program — KlipChat',
+  'thank-you': 'Thank You for Your Purchase — KlipChat',
   terms: 'Terms of Service — KlipChat',
   privacy: 'Privacy Policy — KlipChat',
   refunds: 'Refund & Credit Policy — KlipChat',
 };
 
 function AppShell() {
-  const { refreshProfile } = useAuth();
-  const [view, setView] = useState<AppView>(resolveViewFromLocation);
-  const [checkoutBanner, setCheckoutBanner] = useState<string | null>(null);
+  const initial = resolveViewFromLocation();
+  const [view, setView] = useState<AppView>(initial.view);
+  const [purchasedPackId, setPurchasedPackId] = useState<string | null>(initial.packId);
 
   useEffect(() => {
     document.title = VIEW_TITLES[view];
   }, [view]);
 
   useEffect(() => {
-    const onPop = () => setView(resolveViewFromLocation());
+    const onPop = () => {
+      const next = resolveViewFromLocation();
+      setView(next.view);
+      if (next.packId) setPurchasedPackId(next.packId);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  // Handle return from Stripe / LemonSqueezy / Paystack checkout (?checkout=success)
+  // Normalize /?checkout=success&pack=... into clean /thank-you URL while keeping pack info
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('checkout') === 'success') {
-      setCheckoutBanner('Payment received — refreshing your export credit balance now!');
-      void refreshProfile();
-      params.delete('checkout');
-      params.delete('pack');
-      const cleanQuery = params.toString();
-      const nextUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+      const pack = params.get('pack');
+      if (pack) setPurchasedPackId(pack);
+      setView('thank-you');
+      const nextUrl = pack ? `/thank-you?pack=${encodeURIComponent(pack)}` : '/thank-you';
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [refreshProfile]);
+  }, []);
 
   const navigate = useCallback((nextView: AppView, hash?: string) => {
     setView(nextView);
@@ -69,6 +78,7 @@ function AppShell() {
       studio: '/studio',
       'how-it-works': '/how-it-works',
       partner: '/partner',
+      'thank-you': '/thank-you',
       terms: '/terms',
       privacy: '/privacy',
       refunds: '/refunds',
@@ -88,32 +98,14 @@ function AppShell() {
   }, []);
 
   return (
-    <div className="table-surface min-h-screen text-white">
+    <div className="studio-ground min-h-screen text-[var(--kc-ink)]">
       <Navbar view={view} onNavigate={navigate} />
-
-      {checkoutBanner && (
-        <div className="mx-auto max-w-[1380px] px-3 sm:px-6">
-          <div className="flex items-center justify-between gap-3 border-x-2 border-b-2 border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-5 py-3 text-xs font-bold text-[var(--kc-ok-text)]">
-            <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              {checkoutBanner}
-            </span>
-            <button
-              type="button"
-              onClick={() => setCheckoutBanner(null)}
-              aria-label="Dismiss payment confirmation"
-              className="rounded p-1 hover:opacity-75"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
 
       {view === 'landing' && <LandingPage onNavigate={navigate} />}
       {view === 'how-it-works' && <HowItWorksPage onNavigate={navigate} />}
       {view === 'studio' && <StudioPage onGoToPricing={() => navigate('landing', '#pricing')} />}
       {view === 'partner' && <PartnerPage onNavigate={navigate} />}
+      {view === 'thank-you' && <ThankYouPage packId={purchasedPackId} onNavigate={navigate} />}
       {(view === 'terms' || view === 'privacy' || view === 'refunds') && (
         <LegalPage doc={view} onNavigate={navigate} />
       )}

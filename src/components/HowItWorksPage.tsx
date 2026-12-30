@@ -137,69 +137,67 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 pb-10 sm:px-6 sm:pb-14">
-      <main className="kc-sheet overflow-hidden border-x-2 border-b-2 border-[#111214] bg-[#F4F2EC] text-[#111214] shadow-[-1px_0_0_rgba(255,255,255,0.22),1px_0_0_rgba(255,255,255,0.22),0_1px_0_rgba(255,255,255,0.26),0_28px_80px_rgba(0,0,0,0.65)]">
-        {/* Header Band */}
-        <section className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#111214] px-5 py-7 sm:px-10 sm:py-9">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-4xl leading-[0.95] tracking-[-0.035em] text-[#111214] uppercase sm:text-6xl">
-              How it works
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed font-medium text-[#484A52] sm:text-base">
-              Test the workflow right here for free. Paste a script from ChatGPT or Claude, switch messenger styles,
-              and jump straight into Studio to add your gameplay video and voices.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleOpenInStudio}
-            className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#004BA3]"
-          >
-            Open this in Studio
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </section>
+    <div className="mx-auto max-w-[1220px] space-y-8 px-4 pt-6 pb-16 sm:space-y-10 sm:px-6 sm:pt-9">
+      {/* Header Band */}
+      <section className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-3xl tracking-[-0.03em] text-[var(--kc-ink)] sm:text-5xl">
+            How it works
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--kc-body)] sm:text-base">
+            Test the workflow right here for free. Paste a script from ChatGPT or Claude, switch messenger styles, and
+            jump straight into Studio to add gameplay footage and voices.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleOpenInStudio}
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+        >
+          Open this in Studio
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </section>
 
-        {/* Interactive 3-Step Playground + Recessed Live 9:16 Monitor */}
-        <section className="grid grid-cols-1 border-b-2 border-[#111214] lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="divide-y-2 divide-[#111214] border-b-2 border-[#111214] lg:border-r-2 lg:border-b-0">
+      {/* Interactive 3-Step Playground + Live 9:16 Monitor */}
+      <section className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.16fr_0.84fr]">
+          <div className="divide-y divide-[var(--kc-border)] border-b border-[var(--kc-border)] lg:border-r lg:border-b-0">
             {/* Step 01 */}
-            <div className="p-5 sm:p-8">
+            <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase sm:text-2xl">
-                  01. Write or paste the script
-                </h2>
+                <h2 className="text-lg font-semibold text-[var(--kc-ink)]">01. Write or paste the script</h2>
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-1 text-xs font-bold text-[#111214] transition-colors hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
                   Paste clipboard
                 </button>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-[#484A52]">
-                One message per line as <code className="font-mono-tech text-xs text-[#111214]">A: message</code> or{' '}
-                <code className="font-mono-tech text-xs text-[#111214]">Name: message</code>. Markdown bold, bullets,
-                and quotes from ChatGPT or Claude are cleaned automatically.
+              <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+                One message per line as <code className="font-mono-tech text-xs text-[var(--kc-ink)]">A: message</code>{' '}
+                or <code className="font-mono-tech text-xs text-[var(--kc-ink)]">Name: message</code>. Markdown bold,
+                bullets, and quotes from ChatGPT or Claude are cleaned automatically.
               </p>
 
-              <div className="mt-4 overflow-hidden rounded-md border-2 border-[#111214] bg-white">
+              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)]">
                 <textarea
                   value={script}
                   onChange={(e) => setScript(e.target.value)}
                   rows={5}
                   aria-label="Try typing a texting story script"
-                  className="font-mono-tech block w-full resize-none bg-white px-4 py-3 text-xs leading-relaxed text-[#111214] focus:outline-none sm:text-sm"
+                  className="font-mono-tech block w-full resize-none bg-transparent px-4 py-3 text-xs leading-relaxed text-[var(--kc-ink)] focus:outline-none sm:text-sm"
                 />
-                <div className="flex items-center justify-between border-t-2 border-[#111214] bg-[#ECE9E0] px-4 py-2">
-                  <span className="font-mono-tech text-xs font-semibold text-[#484A52] tabular-nums">
+                <div className="flex items-center justify-between border-t border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-4 py-2">
+                  <span className="font-mono-tech text-xs text-[var(--kc-muted)] tabular-nums">
                     {parsed.messageCount} {parsed.messageCount === 1 ? 'message' : 'messages'}
                   </span>
                   <button
                     type="button"
                     onClick={handleAddSampleLine}
-                    className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#F4F2EC] px-3 py-1 text-xs font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3 py-1 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add a line
@@ -209,23 +207,21 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
             </div>
 
             {/* Step 02 */}
-            <div className="p-5 sm:p-8">
+            <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase sm:text-2xl">
-                  02. Pick the look
-                </h2>
+                <h2 className="text-lg font-semibold text-[var(--kc-ink)]">02. Pick the messenger theme</h2>
                 <button
                   type="button"
                   onClick={() => setAppearance((a) => (a === 'dark' ? 'light' : 'dark'))}
-                  className="inline-flex items-center gap-1.5 rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-1 text-xs font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                 >
                   {appearance === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                   {appearance === 'dark' ? 'Dark bubbles' : 'Light bubbles'}
                 </button>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-[#484A52]">
-                Switch between iMessage, WhatsApp, Instagram DM, Snapchat, or Custom colors, then upload your own 9:16
-                gameplay clip in Studio.
+              <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+                Switch between iMessage, WhatsApp, Instagram DM, Snapchat, or Custom colors, then pick a real parkour
+                clip or upload your own 9:16 video in Studio.
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -236,10 +232,10 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                       key={t}
                       type="button"
                       onClick={() => setTheme(t)}
-                      className={`rounded-md border-2 px-3 py-2.5 text-center text-xs font-bold transition-colors ${
+                      className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-[#111214] bg-[#0060CC] text-white'
-                          : 'border-[#111214] bg-[#ECE9E0] text-[#111214] hover:bg-white'
+                          ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                          : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
                       }`}
                     >
                       {THEME_META[t].shortName}
@@ -250,39 +246,34 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
             </div>
 
             {/* Step 03 */}
-            <div className="p-5 sm:p-8">
-              <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase sm:text-2xl">
-                03. Upload background & export 60fps MP4
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#484A52]">
-                Drop your real Minecraft parkour or gameplay{' '}
-                <code className="font-mono-tech text-xs text-[#111214]">.mp4</code> in Studio (randomize the start
-                timestamp for long 1-hour clips), generate ElevenLabs voices, and render{' '}
-                <span className="font-mono-tech text-xs font-bold text-[#111214]">1080p</span> or{' '}
-                <span className="font-mono-tech text-xs font-bold text-[#111214]">4K @ 60fps</span> locally with zero
-                watermark.
+            <div className="p-6 sm:p-8">
+              <h2 className="text-lg font-semibold text-[var(--kc-ink)]">03. Add parkour, voices & export</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
+                Use the built-in 60fps parkour clips or drop your own{' '}
+                <code className="font-mono-tech text-xs text-[var(--kc-ink)]">.mp4</code> in Studio, connect your
+                ElevenLabs key for Eleven v3 shouting voices, and render{' '}
+                <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">720p / 1080p / 4K</span>{' '}
+                locally with zero watermark.
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleOpenInStudio}
-                  className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#004BA3]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
                 >
                   Open this script in Studio
                   <ArrowRight className="h-4 w-4" />
                 </button>
-                <span className="font-mono-tech text-xs font-semibold text-[#5A5C64]">
-                  1080p/4K · 60fps · Zero watermark
-                </span>
+                <span className="font-mono-tech text-xs text-[var(--kc-muted)]">Zero uploads · Zero watermark</span>
               </div>
             </div>
           </div>
 
           {/* Right Recessed Live Preview */}
-          <aside className="flex flex-col items-center justify-center bg-[#14161B] px-6 py-9 sm:px-8">
-            <div className="w-full max-w-[306px]">
-              <div className="overflow-hidden rounded-[22px] border-2 border-white/[0.16] bg-black shadow-[0_24px_56px_rgba(0,0,0,0.65)]">
+          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-6 py-9 sm:px-8">
+            <div className="w-full max-w-[300px]">
+              <div className="overflow-hidden rounded-[22px] border border-white/[0.12] bg-black shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
                 <canvas
                   ref={canvasRef}
                   width={540}
@@ -292,13 +283,13 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 />
               </div>
               <div className="mt-3.5 flex items-center justify-between gap-2">
-                <span className="font-mono-tech text-[11px] font-semibold text-[#A3AAB6] tabular-nums">
-                  TC {timeText} · LIVE PREVIEW
+                <span className="font-mono-tech text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+                  {timeText} · Live canvas
                 </span>
                 <button
                   type="button"
                   onClick={() => setRestartNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded border border-white/[0.18] px-2.5 py-1 text-xs font-semibold text-[#D1D5DB] transition-colors hover:border-white/40 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-white/25 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Replay
@@ -306,37 +297,37 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
               </div>
             </div>
           </aside>
-        </section>
+        </div>
+      </section>
 
-        {/* AI Script Prompt Template (ChatGPT / Claude / Gemini) */}
-        <section className="border-b-2 border-[#111214] px-5 py-8 sm:px-10 sm:py-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-2xl tracking-[-0.03em] text-[#111214] uppercase sm:text-3xl">
-                Prompt for ChatGPT, Claude & Gemini
-              </h2>
-              <p className="mt-2 text-sm text-[#484A52]">
-                Paste this prompt into any AI to get ready-to-import scripts with instant hooks, multi-chat cuts, typing
-                dots, and cliffhangers — then paste straight into KlipChat.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyPrompt}
-              className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
-            >
-              {copiedPrompt ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copiedPrompt ? 'Copied AI Prompt' : 'Copy AI Prompt'}
-            </button>
+      {/* AI Script Prompt Template */}
+      <section className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-2xl tracking-[-0.025em] text-[var(--kc-ink)]">
+              Prompt for ChatGPT, Claude & Gemini
+            </h2>
+            <p className="mt-2 text-sm text-[var(--kc-body)]">
+              Paste this prompt into any AI to generate ready-to-import scripts with instant hooks, multi-chat cuts,
+              ALL-CAPS shouted moments, and viral stingers.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={handleCopyPrompt}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+          >
+            {copiedPrompt ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copiedPrompt ? 'Copied AI Prompt' : 'Copy AI Prompt'}
+          </button>
+        </div>
 
-          <pre className="font-mono-tech mt-4 overflow-x-auto rounded-md border-2 border-[#111214] bg-white p-4 text-xs leading-relaxed whitespace-pre-wrap text-[#111214]">
-            {KLIPCHAT_AI_SCRIPT_PROMPT}
-          </pre>
-        </section>
+        <pre className="font-mono-tech mt-4 overflow-x-auto rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)] p-4 text-xs leading-relaxed whitespace-pre-wrap text-[var(--kc-ink)]">
+          {KLIPCHAT_AI_SCRIPT_PROMPT}
+        </pre>
+      </section>
 
-        <SiteFooter onNavigate={onNavigate} />
-      </main>
+      <SiteFooter onNavigate={onNavigate} />
     </div>
   );
 }

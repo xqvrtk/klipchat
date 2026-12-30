@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 
 export type SiteTheme = 'light' | 'dark';
 
-const SITE_THEME_KEY = 'klipchat_site_theme_v1';
+const SITE_THEME_KEY = 'klipchat_site_theme_v2';
 
 interface SiteThemeContextValue {
   siteTheme: SiteTheme;
@@ -13,7 +13,7 @@ interface SiteThemeContextValue {
 const SiteThemeContext = createContext<SiteThemeContextValue | null>(null);
 
 function loadInitialSiteTheme(): SiteTheme {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   try {
     const param = new URLSearchParams(window.location.search).get('theme');
     if (param === 'dark' || param === 'light') return param;
@@ -22,7 +22,7 @@ function loadInitialSiteTheme(): SiteTheme {
   } catch {
     // ignore storage errors
   }
-  return 'light';
+  return 'dark';
 }
 
 export function SiteThemeProvider({ children }: { children: React.ReactNode }) {

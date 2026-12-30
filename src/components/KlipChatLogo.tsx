@@ -81,8 +81,8 @@ export function KlipChatLogo({
 
       {showWordmark && (
         <span
-          className={`font-display text-[19px] tracking-[-0.03em] ${
-            isPaper ? 'text-[#111214]' : 'text-white'
+          className={`font-display text-[17px] font-bold tracking-[-0.025em] ${
+            isPaper ? 'text-[#111116]' : 'text-[#F4F4F6]'
           }`}
         >
           KlipChat

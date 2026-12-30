@@ -69,15 +69,12 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
   const [currentSec, setCurrentSec] = useState(0);
   const [durationSec, setDurationSec] = useState(60.0);
 
-  // Seek immediately when a visitor clicks a cue row on the left call sheet
   useEffect(() => {
     if (!seekSignal || !videoRef.current) return;
     const vid = videoRef.current;
     vid.currentTime = seekSignal.timeSec;
     setCurrentSec(seekSignal.timeSec);
-    vid.play().catch(() => {
-      // autoplay/play fallback ignored if blocked
-    });
+    vid.play().catch(() => {});
   }, [seekSignal]);
 
   const syncCueFromTime = (t: number) => {
@@ -143,9 +140,8 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
   const progressPct = durationSec > 0 ? Math.min(100, (currentSec / durationSec) * 100) : 0;
 
   return (
-    <div className="flex w-full max-w-[306px] flex-col items-center">
-      {/* Calibrated 9:16 monitor housing displaying the real sample video */}
-      <div className="relative w-full overflow-hidden rounded-[22px] border-2 border-white/[0.16] bg-black shadow-[0_24px_56px_rgba(0,0,0,0.65)]">
+    <div className="flex w-full max-w-[300px] flex-col items-center">
+      <div className="relative w-full overflow-hidden rounded-[22px] border border-white/[0.12] bg-black shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         <video
           ref={videoRef}
           src="/media/hero-demo.mp4"
@@ -164,7 +160,6 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
           aria-label="KlipChat 9:16 texting-story sample video"
         />
 
-        {/* Thin calibrated progress bar along bottom edge of monitor */}
         <button
           type="button"
           aria-label="Seek sample video timeline"
@@ -173,19 +168,18 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
             const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
             jumpTo(ratio * durationSec);
           }}
-          className="absolute inset-x-0 bottom-0 h-2.5 cursor-pointer bg-black/45 p-0"
+          className="absolute inset-x-0 bottom-0 h-2.5 cursor-pointer bg-black/50 p-0"
         >
           <span
-            className="block h-full bg-[#0A84FF] transition-[width] duration-150"
+            className="block h-full bg-[#C4B5FD] transition-[width] duration-150"
             style={{ width: `${progressPct}%` }}
           />
         </button>
       </div>
 
-      {/* Calibrated monitor timecode readout + playback & voice audio controls */}
       <div className="mt-3.5 flex w-full items-center justify-between gap-2">
-        <span className="font-mono-tech text-[11px] font-semibold text-[#A3AAB6] tabular-nums">
-          TC {formatMonitorTimecode(currentSec)} / 01:00
+        <span className="font-mono-tech text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+          {formatMonitorTimecode(currentSec)} / 01:00
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -193,7 +187,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
             type="button"
             onClick={togglePlay}
             aria-label={isPlaying ? 'Pause sample video' : 'Play sample video'}
-            className="inline-flex items-center justify-center rounded border border-white/[0.16] p-1.5 text-[#D1D5DB] transition-colors hover:border-white/35 hover:text-white"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] text-[#E4E4E7] transition-colors hover:border-white/25 hover:bg-white/[0.09]"
           >
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
           </button>
@@ -202,10 +196,10 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute sample video audio' : 'Mute sample video audio'}
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
               isMuted
-                ? 'border-white/30 bg-white/[0.1] text-white hover:bg-[#F4F2EC] hover:text-[#111214]'
-                : 'border-[#0A84FF] bg-[#0A84FF]/20 text-white hover:bg-[#0A84FF]/30'
+                ? 'border-white/[0.14] bg-white/[0.06] text-white hover:bg-[#C4B5FD] hover:text-[#111116]'
+                : 'border-[#C4B5FD]/40 bg-[#C4B5FD]/15 text-[#C4B5FD] hover:bg-[#C4B5FD]/25'
             }`}
           >
             {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
