@@ -9,7 +9,7 @@ import {
 } from '../../lib/audioEngine';
 import { CanvasLayerCache, renderStudioFrame } from '../../lib/renderer';
 import { computeTimeline } from '../../lib/timeline';
-import { getVoiceAudioBuffer, prefetchProjectVoices } from '../../lib/ttsCache';
+import { getUserElevenLabsApiKey, getVoiceAudioBuffer, prefetchProjectVoices } from '../../lib/ttsCache';
 import type { ComputedTimeline } from '../../types/klipchat';
 
 interface LivePreviewCanvasProps {
@@ -183,8 +183,9 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         liveAudioCtxRef.current = audioCtx;
       }
 
-      // Pre-warm neural TTS audio buffers from IndexedDB/memory cache (or /api/tts)
-      if (!muted && currentProj.audio.voicesEnabled && audioCtx) {
+      // Pre-warm ElevenLabs audio buffers from IndexedDB/memory cache (when user has an API key set)
+      const hasUserKey = Boolean(getUserElevenLabsApiKey());
+      if (!muted && currentProj.audio.voicesEnabled && hasUserKey && audioCtx) {
         setWarmingVoices(true);
         try {
           const { buffers, durations } = await prefetchProjectVoices(currentProj, timeline, audioCtx);
@@ -194,7 +195,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
             playTimeline = computeTimeline(currentProj, durations);
           }
         } catch {
-          // Graceful fallback if offline
+          // Graceful skip if ElevenLabs fails
         } finally {
           if (!cancelled) setWarmingVoices(false);
         }
@@ -324,7 +325,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
                   g.connect(audioCtx.destination);
                   src.start();
                   activeVoiceSourceRef.current = src;
-                } else if (audioCtx && audioCtx.state !== 'closed') {
+                } else if (hasUserKey && audioCtx && audioCtx.state !== 'closed') {
                   // On-demand fetch fallback if cache missed
                   const threadVoice = currentProj.threads[ev.threadIndex]?.voiceId;
                   const voiceId =

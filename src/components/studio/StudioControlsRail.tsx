@@ -4,7 +4,11 @@ import {
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
   Film,
+  KeyRound,
   Loader2,
   Mic,
   Moon,
@@ -23,6 +27,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import {
   CURATED_VOICES,
+  type CuratedVoice,
   DEFAULT_CUSTOM_THEME,
   MUSIC_TRACKS,
   PARKOUR_CLIPS,
@@ -32,7 +37,14 @@ import {
   VOICE_MODELS,
 } from '../../data/presets';
 import { previewBuiltInVoice, previewSfx } from '../../lib/audioEngine';
-import { getActiveTtsProvider, prefetchProjectVoices } from '../../lib/ttsCache';
+import {
+  getLastTtsError,
+  getLoadedUserVoices,
+  getUserElevenLabsApiKey,
+  loadElevenLabsAccountVoices,
+  prefetchProjectVoices,
+  setUserElevenLabsApiKey,
+} from '../../lib/ttsCache';
 import type {
   ChatTheme,
   ElevenLabsModelId,
@@ -124,7 +136,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const musicInputRef = useRef<HTMLInputElement | null>(null);
 
   const [videoDurationSec, setVideoDurationSec] = useState(0);
-  const [ttsProvider, setTtsProvider] = useState<string>('checking');
+  const [apiKeyInput, setApiKeyInput] = useState<string>(() => getUserElevenLabsApiKey());
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [loadingVoices, setLoadingVoices] = useState(false);
+  const [userVoices, setUserVoices] = useState<CuratedVoice[]>(() => getLoadedUserVoices());
+  const [voiceKeyNote, setVoiceKeyNote] = useState<string | null>(null);
   const [testingRole, setTestingRole] = useState<'sender' | 'receiver' | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [generatingLines, setGeneratingLines] = useState(false);
@@ -139,16 +155,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const activePaceMeta = PACE_OPTIONS.find((p) => p.id === (timing.pace ?? 'normal')) ?? PACE_OPTIONS[0];
   const activeStyleMeta =
     VOICE_STYLE_OPTIONS.find((s) => s.id === (audio.voiceStyle ?? 'dramatic')) ?? VOICE_STYLE_OPTIONS[0];
-
-  useEffect(() => {
-    let active = true;
-    getActiveTtsProvider().then((p) => {
-      if (active) setTtsProvider(p);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const hasApiKey = apiKeyInput.trim().length > 0;
 
   useEffect(() => {
     const vid = videoElRef.current;
@@ -222,7 +229,36 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     updateBackground({ videoStartOffsetSec: Math.floor(Math.random() * maxStartOffset) });
   };
 
+  const handleApiKeyChange = (val: string) => {
+    setApiKeyInput(val);
+    setUserElevenLabsApiKey(val);
+    setPreviewError(null);
+    setVoiceKeyNote(null);
+  };
+
+  const handleLoadVoices = async () => {
+    if (loadingVoices) return;
+    setLoadingVoices(true);
+    setPreviewError(null);
+    setVoiceKeyNote(null);
+    try {
+      const res = await loadElevenLabsAccountVoices(apiKeyInput);
+      if (!res.ok) {
+        setPreviewError(res.error || 'Could not load voices from ElevenLabs.');
+      } else {
+        if (res.voices.length > 0) setUserVoices(res.voices);
+        setVoiceKeyNote(res.note);
+      }
+    } finally {
+      setLoadingVoices(false);
+    }
+  };
+
   const handlePreviewVoice = async (role: 'sender' | 'receiver') => {
+    if (!apiKeyInput.trim()) {
+      setPreviewError('Paste your ElevenLabs API key above to preview or generate AI voices.');
+      return;
+    }
     setTestingRole(role);
     setPreviewError(null);
     const voiceId =
@@ -241,7 +277,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         audio.voiceStyle || 'dramatic',
       );
       if (!ok) {
-        setPreviewError('Voice preview failed — check your /api/tts server or ElevenLabs quota.');
+        setPreviewError(getLastTtsError() || 'Voice preview failed — check your ElevenLabs API key or quota.');
       }
     } finally {
       setTestingRole(null);
@@ -263,6 +299,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
   const handleGenerateAllLines = async () => {
     if (generatingLines || totalVoiceLines === 0) return;
+    if (!apiKeyInput.trim()) {
+      setPreviewError('Paste your ElevenLabs API key above before generating lines.');
+      return;
+    }
     setGeneratingLines(true);
     setPreviewError(null);
     setGenStatusNote(null);
@@ -272,13 +312,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         setGenProgress({ done, total });
       });
       if (result.buffers.size === 0) {
-        setPreviewError('Could not generate lines — check your /api/tts server or ElevenLabs quota.');
+        setPreviewError(getLastTtsError() || 'Could not generate lines — check your ElevenLabs API key or quota.');
       } else {
         setMeasuredDurations(result.durations);
         setGenStatusNote(`Cached ${result.buffers.size} of ${totalVoiceLines} lines.`);
       }
     } catch {
-      setPreviewError('Voice generation failed — check your /api/tts server.');
+      setPreviewError('Voice generation failed — check your ElevenLabs API key.');
     } finally {
       setGeneratingLines(false);
     }
@@ -1004,7 +1044,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         )}
       </section>
 
-      {/* 6. VOICE, MODEL, GENERATE LINES, SFX & MUSIC (Zero User API Key Input) */}
+      {/* 6. VOICE (BYOK ElevenLabs API Key), MODEL, GENERATE LINES, SFX & MUSIC */}
       <section>
         <button
           type="button"
@@ -1016,7 +1056,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             <span className="font-display block text-xs tracking-[0.02em] text-[#111214] uppercase">
               Voice & Audio
             </span>
-            <span className="block text-[11px] text-[#5A5C64]">ElevenLabs voiceover per message</span>
+            <span className="block text-[11px] text-[#5A5C64]">
+              {hasApiKey ? 'ElevenLabs API key connected' : 'Add your ElevenLabs API key for voices'}
+            </span>
           </div>
           <ChevronDown
             className={`h-4 w-4 text-[#484A52] transition-transform ${openSections.audio ? 'rotate-180' : ''}`}
@@ -1050,19 +1092,87 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
             {audio.voicesEnabled && (
               <div className="space-y-2.5">
-                {/* Live Server Engine Status + 1-Click Viral Video Preset */}
-                <div className="flex items-center justify-between gap-2 rounded border border-[#111214]/25 bg-[#ECE9E0] px-2.5 py-1.5 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#111214]">
+                {/* ElevenLabs API Key input + Load voices button (matches reference editor!) */}
+                <div className="space-y-1.5 rounded border border-[#111214]/30 bg-[#ECE9E0] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="rail-elevenlabs-key"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#111214]"
+                    >
+                      <KeyRound className="h-3 w-3 text-[#0060CC]" />
+                      ElevenLabs API key
+                    </label>
+                    <a
+                      href="https://elevenlabs.io/app/settings/api-keys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0060CC] hover:underline"
+                    >
+                      Get key
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative min-w-0 flex-1">
+                      <input
+                        id="rail-elevenlabs-key"
+                        type={showApiKey ? 'text' : 'password'}
+                        value={apiKeyInput}
+                        onChange={(e) => handleApiKeyChange(e.target.value)}
+                        placeholder="sk_..."
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="font-mono-tech w-full rounded border border-[#111214]/40 bg-white py-1.5 pr-7 pl-2 text-xs text-[#111214] placeholder-[#5A5C64]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKey((v) => !v)}
+                        aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+                        className="absolute top-1/2 right-1.5 -translate-y-1/2 p-0.5 text-[#5A5C64] hover:text-[#111214]"
+                      >
+                        {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={loadingVoices || !hasApiKey}
+                      onClick={handleLoadVoices}
+                      className="inline-flex shrink-0 items-center gap-1 rounded border-2 border-[#111214] bg-[#F4F2EC] px-2 py-1.5 text-[11px] font-bold text-[#111214] transition-colors hover:bg-white disabled:opacity-45"
+                    >
+                      {loadingVoices ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Load voices'}
+                    </button>
+                  </div>
+
+                  <p className="text-[11px] leading-snug text-[#5A5C64]">
+                    Kept in this browser only and sent straight to ElevenLabs.
+                  </p>
+
+                  {voiceKeyNote && (
+                    <p className="rounded border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--kc-ok-text)]">
+                      {voiceKeyNote}
+                    </p>
+                  )}
+                </div>
+
+                {!hasApiKey && (
+                  <p className="flex items-start gap-1.5 rounded border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-warn-text)]">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>API key required to generate AI voices (SFX and music still work without one).</span>
+                  </p>
+                )}
+
+                {/* Quick Reset to Adam + Jessica */}
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#484A52]">
                     <span
-                      className={`h-2 w-2 rounded-full ${
-                        ttsProvider === 'elevenlabs' ? 'bg-emerald-500' : 'bg-amber-500'
-                      }`}
+                      className={`h-2 w-2 rounded-full ${hasApiKey ? 'bg-emerald-500' : 'bg-amber-500'}`}
                     />
-                    {ttsProvider === 'elevenlabs'
-                      ? 'ElevenLabs · Live'
-                      : ttsProvider === 'checking'
-                        ? 'Checking voice API…'
-                        : `Provider: ${ttsProvider}`}
+                    {hasApiKey
+                      ? userVoices.length > 0
+                        ? `${userVoices.length} account voices ready`
+                        : 'Key saved · Premade ready'
+                      : 'No API key yet'}
                   </span>
                   <button
                     type="button"
@@ -1147,11 +1257,22 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     }}
                     className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
                   >
-                    {CURATED_VOICES.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label} ({v.gender})
-                      </option>
-                    ))}
+                    {userVoices.length > 0 && (
+                      <optgroup label="Your ElevenLabs Voices">
+                        {userVoices.map((v) => (
+                          <option key={`u-r-${v.id}`} value={v.id}>
+                            {v.label} ({v.gender})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Built-in Presets">
+                      {CURATED_VOICES.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label} ({v.gender})
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
 
@@ -1181,18 +1302,29 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     onChange={(e) => updateAudio({ senderVoice: e.target.value })}
                     className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
                   >
-                    {CURATED_VOICES.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label} ({v.gender})
-                      </option>
-                    ))}
+                    {userVoices.length > 0 && (
+                      <optgroup label="Your ElevenLabs Voices">
+                        {userVoices.map((v) => (
+                          <option key={`u-s-${v.id}`} value={v.id}>
+                            {v.label} ({v.gender})
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Built-in Presets">
+                      {CURATED_VOICES.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label} ({v.gender})
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </div>
 
                 {/* Generate N lines pre-cache button (exact Image 1 workflow!) */}
                 <button
                   type="button"
-                  disabled={generatingLines || totalVoiceLines === 0}
+                  disabled={generatingLines || totalVoiceLines === 0 || !hasApiKey}
                   onClick={handleGenerateAllLines}
                   className="flex w-full items-center justify-center gap-1.5 rounded border-2 border-[#111214] bg-[#ECE9E0] px-3 py-2 text-xs font-bold text-[#111214] transition-colors hover:bg-[#111214] hover:text-[#F4F2EC] disabled:opacity-50"
                 >

@@ -14,8 +14,8 @@ interface LandingPageProps {
 
 const FAQS = [
   {
-    q: 'Do I need ElevenLabs or OpenAI API keys to get AI voices?',
-    a: 'No. KlipChat ships with 11 curated AI voices built in (including ElevenLabs Multilingual v2 Adam, Jessica, Eric & native Indian Amir) and caches every line in your browser with zero keys.',
+    q: 'How do ElevenLabs AI voices work?',
+    a: 'Paste your own ElevenLabs API key inside Studio → Voice & Audio and click Load voices. Your key stays strictly in your browser and is sent straight to ElevenLabs with zero markup — cached per line in IndexedDB so edits never waste credits.',
   },
   {
     q: 'Do I need to pay a monthly subscription?',
@@ -68,7 +68,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
           <div className="flex flex-col gap-0.5 border-r border-[#111214] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5">
             <span className="text-[#5A5C64]">VOICES</span>
-            <span className="font-bold text-[#111214]">11 AI VOICES · 0 KEYS</span>
+            <span className="font-bold text-[#111214]">ELEVENLABS · BYOK</span>
           </div>
           <div className="flex flex-col gap-0.5 px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-7 sm:py-2.5">
             <span className="text-[#5A5C64]">EXPORTS</span>
@@ -88,8 +88,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </h1>
 
               <p className="mt-4 max-w-xl text-sm leading-relaxed font-medium text-[#3C3E45] sm:mt-5 sm:text-lg">
-                Paste a raw script, switch between iMessage, WhatsApp, Instagram, and Snapchat, pair with built-in
-                neural voices and parkour clips — render 60fps MP4 locally in your browser.
+                Paste a raw script, switch between iMessage, WhatsApp, Instagram, and Snapchat, pair with your own
+                ElevenLabs voices, viral SFX, and parkour clips — render 60fps MP4 locally in your browser.
               </p>
 
               {/* Interactive Live Cue Sheet (click any line to jump the real 9:16 video) */}
@@ -193,15 +193,15 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           <div className="flex flex-col justify-between p-6 sm:p-8">
             <div>
               <h2 className="font-display text-xl tracking-[-0.02em] text-[#111214] uppercase">
-                02. Zero-Setup Voices & Parkour
+                02. ElevenLabs Voices, SFX & Parkour
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[#484A52]">
-                Assign built-in male and female neural voices with pop SFX and auto-ducked background music, then drop
-                in your 1-hour Minecraft parkour video and randomize the start timestamp.
+                Plug in your own ElevenLabs API key to load your full voice library (Multilingual v2), layer messenger
+                pops, Vine Booms, and ducked music, and pick a real 60fps Minecraft parkour clip.
               </p>
             </div>
             <p className="mt-5 border-t border-[#111214]/15 pt-3 font-mono-tech text-[11px] font-semibold text-[#5A5C64]">
-              11 voices · /api/tts · IndexedDB
+              BYOK ElevenLabs · SFX · IndexedDB
             </p>
           </div>
 
@@ -322,7 +322,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                         <Check
                           className={`h-4 w-4 shrink-0 ${featured ? 'text-[#0A84FF]' : 'text-[#0060CC]'}`}
                         />
-                        All 5 messenger styles + 11 built-in AI voices
+                        All 5 messenger styles + BYOK ElevenLabs & SFX
                       </li>
                     </ul>
                   </div>

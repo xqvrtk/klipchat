@@ -119,7 +119,7 @@ Don't:
 - Don't add purple/blue radial glows, gradient text, or generic 3-column icon-card grids on any surface.
 - Don't combine thick directional borders (`border-t-2` / `border-b-2`) with large rounded corners on outer cards.
 - Don't place eyebrows or kicker labels above headings, or hard offset shadows (`4px 4px 0`) on buttons.
-- Don't use `#0A84FF` for small text on bone/white paper or white-text buttons (use `#0060CC` for WCAG 2.1 AA compliance), and never add user-facing TTS API key inputs.
+- Don't use `#0A84FF` for small text on bone/white paper or white-text buttons (use `#0060CC` for WCAG 2.1 AA compliance).
 Do:
 - Do keep marketing and partner pages framed inside one continuous rim-lit `#F4F2EC` call sheet ruled by `2px solid #111214` dividers on the overhead-lit `#101114` editing table.
 - Do keep `/studio` strictly dark-mode (`#101114` ground, `#15171E` panels) so 9:16 video contrast stays accurate while editing.

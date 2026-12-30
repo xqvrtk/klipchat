@@ -8,6 +8,7 @@ import {
   type ExportProgress,
   type ExportResult,
 } from '../../lib/exporter';
+import { getUserElevenLabsApiKey } from '../../lib/ttsCache';
 import type { ExportResolution } from '../../types/klipchat';
 
 interface ExportModalProps {
@@ -154,6 +155,16 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
             </div>
           )}
 
+          {project.audio.voicesEnabled && !getUserElevenLabsApiKey() && (
+            <div className="mt-3 flex items-start gap-2 rounded border-2 border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] p-3 text-xs leading-snug text-[var(--kc-warn-text)]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                <strong>No ElevenLabs API key added:</strong> Voiceovers will be skipped on this export (SFX and music
+                will still mix). Paste your ElevenLabs key in <strong>Voice & Audio</strong> to include AI voices.
+              </span>
+            </div>
+          )}
+
           {/* Resolution Presets */}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button
@@ -234,9 +245,9 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
           </div>
 
           <p className="mt-2.5 text-xs leading-relaxed text-[#484A52]">
-            {project.audio.voicesEnabled
-              ? 'Built-in AI voiceovers, message pop SFX, and volume-ducked background music are mixed via OfflineAudioContext directly into your video.'
-              : 'Message pop SFX and background music are mixed directly into your exported video.'}
+            {project.audio.voicesEnabled && getUserElevenLabsApiKey()
+              ? 'Your ElevenLabs voiceovers, messenger SFX, viral stingers, and volume-ducked background music are mixed via OfflineAudioContext directly into your video.'
+              : 'Messenger pop SFX, viral stingers, and background music are mixed directly into your exported video.'}
           </p>
 
           {/* Active Progress */}

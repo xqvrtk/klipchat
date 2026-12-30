@@ -140,8 +140,12 @@ function loadInitialProject(): StudioProject {
       ]);
       const normalizeVoice = (v: unknown, fallback: string) => {
         if (typeof v !== 'string') return fallback;
-        const mapped = voiceMigration[v] ?? v;
-        return validVoiceIds.has(mapped) ? mapped : fallback;
+        const trimmed = v.trim();
+        const mapped = voiceMigration[trimmed] ?? trimmed;
+        if (validVoiceIds.has(mapped)) return mapped;
+        // Preserve custom ElevenLabs voice_ids imported via "Load voices"
+        if (/^[A-Za-z0-9]{15,32}$/.test(trimmed)) return trimmed;
+        return fallback;
       };
       const sender = normalizeVoice(rawAudio.senderVoice, 'adam');
       const receiver = normalizeVoice(rawAudio.receiverVoice, 'jessica');

@@ -204,23 +204,25 @@ export const MUSIC_TRACKS: Array<{
 
 export interface CuratedVoice {
   id: string;
+  elevenLabsId: string;
   label: string;
-  gender: 'Male' | 'Female';
+  gender: 'Male' | 'Female' | 'Neutral';
   style: string;
+  requiresPaidLibrary?: boolean;
 }
 
 export const CURATED_VOICES: CuratedVoice[] = [
-  { id: 'adam', label: 'Adam — Viral Narrator', gender: 'Male', style: 'Iconic deep Shorts male' },
-  { id: 'jessica', label: 'Jessica — Expressive Girl', gender: 'Female', style: 'Bright young viral female' },
-  { id: 'amir', label: 'Amir — Indian Delivery Guy', gender: 'Male', style: 'Authentic Indian English accent' },
-  { id: 'amir-hyped', label: 'Amir (Hyped) — Indian Guy', gender: 'Male', style: 'Faster higher-energy Indian accent' },
-  { id: 'eric', label: 'Eric — Smooth, Trustworthy', gender: 'Male', style: 'Natural young male' },
-  { id: 'chris', label: 'Chris — Charming, Casual', gender: 'Male', style: 'Down-to-earth guy' },
-  { id: 'sarah', label: 'Sarah — Soft & Calm', gender: 'Female', style: 'Warm conversational female' },
-  { id: 'brian', label: 'Brian — Deep Dramatic', gender: 'Male', style: 'Low suspense narrator' },
-  { id: 'laura', label: 'Laura — Upbeat Sassy', gender: 'Female', style: 'Energetic reactions' },
-  { id: 'liam', label: 'Liam — Energetic Guy', gender: 'Male', style: 'Fast storyteller' },
-  { id: 'matilda', label: 'Matilda — Warm Clear', gender: 'Female', style: 'Clean modern tone' },
+  { id: 'adam', elevenLabsId: 'pNInz6obpgDQGcFmaJgB', label: 'Adam — Viral Narrator', gender: 'Male', style: 'Iconic deep Shorts male' },
+  { id: 'jessica', elevenLabsId: 'cgSgspJ2msm6clMCkdW9', label: 'Jessica — Expressive Girl', gender: 'Female', style: 'Bright young viral female' },
+  { id: 'amir', elevenLabsId: 'CUvmi6RSy4BQr6vnMyEw', label: 'Amir — Indian Guy #1 (Starter+)', gender: 'Male', style: 'ElevenLabs Voice Library Amir', requiresPaidLibrary: true },
+  { id: 'amir-hyped', elevenLabsId: 'r1KmysJdVYZjJCm4mL3b', label: 'Amir — Indian Guy #2 (Starter+)', gender: 'Male', style: 'ElevenLabs Voice Library Amir', requiresPaidLibrary: true },
+  { id: 'eric', elevenLabsId: 'cjVigY5qzO86Huf0OWal', label: 'Eric — Smooth, Trustworthy', gender: 'Male', style: 'Natural young male' },
+  { id: 'chris', elevenLabsId: 'iP95p4xoKVk53GoZ742B', label: 'Chris — Charming, Casual', gender: 'Male', style: 'Down-to-earth guy' },
+  { id: 'sarah', elevenLabsId: 'EXAVITQu4vr4xnSDxMaL', label: 'Sarah — Soft & Calm', gender: 'Female', style: 'Warm conversational female' },
+  { id: 'brian', elevenLabsId: 'nPczCjzI2devNBz1zQrb', label: 'Brian — Deep Dramatic', gender: 'Male', style: 'Low suspense narrator' },
+  { id: 'laura', elevenLabsId: 'FGY2WhTYpPnrIDTdsKH5', label: 'Laura — Upbeat Sassy', gender: 'Female', style: 'Energetic reactions' },
+  { id: 'liam', elevenLabsId: 'TX3LPaxmHKxFdv7VOQHJ', label: 'Liam — Energetic Guy', gender: 'Male', style: 'Fast storyteller' },
+  { id: 'matilda', elevenLabsId: 'XrExE9yKIg1WjnnlVkGX', label: 'Matilda — Warm Clear', gender: 'Female', style: 'Clean modern tone' },
 ];
 
 export const SAMPLE_SCRIPTS: Array<{ name: string; tag: string; script: string }> = [
