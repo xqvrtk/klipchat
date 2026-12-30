@@ -7,8 +7,17 @@ import type {
   TimelineMessageEvent,
 } from '../types/klipchat';
 
+export interface DrawableVideoFrame {
+  drawWithFit: (
+    ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    options: { fit: 'fill' | 'contain' | 'cover' },
+  ) => void;
+}
+
 export interface RenderAssets {
   videoEl?: HTMLVideoElement | null;
+  /** Optional hardware-decoded sequential frame (e.g. mediabunny VideoSample) for fast zero-seek export */
+  bgSample?: DrawableVideoFrame | null;
   images: Map<string, HTMLImageElement>;
 }
 
@@ -431,11 +440,31 @@ function drawBackgroundLayer(
   cache: CanvasLayerCache,
 ): void {
   const { background } = project;
+  const bgSample = background.preset === 'custom' ? assets.bgSample : null;
   const videoEl = assets.videoEl;
-  const useCustom =
-    background.preset === 'custom' && videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0;
+  const useCustomVideo =
+    !bgSample &&
+    background.preset === 'custom' &&
+    Boolean(videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0);
+  const hasBgVisual = Boolean(bgSample) || useCustomVideo;
 
-  if (useCustom && videoEl && background.blurPx > 0) {
+  if (bgSample && background.blurPx > 0) {
+    const factor = Math.max(2, Math.min(18, Math.round(background.blurPx * 1.15)));
+    const sw = Math.max(24, Math.round(w / factor));
+    const sh = Math.max(42, Math.round(h / factor));
+    const scratch = cache.getBlurScratch(sw, sh);
+    const sctx = scratch.getContext('2d', { alpha: false });
+    if (sctx) {
+      bgSample.drawWithFit(sctx, { fit: 'cover' });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'low';
+      ctx.drawImage(scratch, 0, 0, w, h);
+    }
+  } else if (bgSample) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    bgSample.drawWithFit(ctx, { fit: 'cover' });
+  } else if (useCustomVideo && videoEl && background.blurPx > 0) {
     // Fast GPU-friendly downsample-upsample blur instead of slow ctx.filter
     const factor = Math.max(2, Math.min(18, Math.round(background.blurPx * 1.15)));
     const sw = Math.max(24, Math.round(w / factor));
@@ -453,7 +482,7 @@ function drawBackgroundLayer(
       ctx.imageSmoothingQuality = 'low';
       ctx.drawImage(scratch, 0, 0, w, h);
     }
-  } else if (useCustom && videoEl) {
+  } else if (useCustomVideo && videoEl) {
     const vw = videoEl.videoWidth;
     const vh = videoEl.videoHeight;
     const scale = Math.max(w / vw, h / vh);
@@ -466,7 +495,7 @@ function drawBackgroundLayer(
     drawCleanMatteStage(ctx, w, h);
   }
 
-  if (background.dimOpacity > 0 && useCustom) {
+  if (background.dimOpacity > 0 && hasBgVisual) {
     ctx.fillStyle = `rgba(8, 10, 14, ${Math.min(0.85, background.dimOpacity)})`;
     ctx.fillRect(0, 0, w, h);
   }

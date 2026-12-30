@@ -196,8 +196,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 02. ElevenLabs Voices, SFX & Parkour
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-[#484A52]">
-                Plug in your own ElevenLabs API key to load your full voice library (Multilingual v2), layer messenger
-                pops, Vine Booms, and ducked music, and pick a real 60fps Minecraft parkour clip.
+                Plug in your own ElevenLabs API key to load your full voice library (Eleven v3 shouting &amp;
+                Multilingual v2), layer messenger pops, Vine Booms, and ducked music, and pick a real 60fps Minecraft
+                parkour clip.
               </p>
             </div>
             <p className="mt-5 border-t border-[#111214]/15 pt-3 font-mono-tech text-[11px] font-semibold text-[#5A5C64]">

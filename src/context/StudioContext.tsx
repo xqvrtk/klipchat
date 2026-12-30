@@ -10,6 +10,7 @@ import type {
   ComputedTimeline,
   CustomThemeColors,
   ElevenLabsModelId,
+  ExportFps,
   ExportResolution,
   OverlayLayout,
   PacePreset,
@@ -33,6 +34,7 @@ interface StudioContextValue {
   isPlaying: boolean;
   setIsPlaying: (v: boolean) => void;
   videoElRef: React.RefObject<HTMLVideoElement | null>;
+  customVideoFileRef: React.RefObject<File | null>;
   imageCacheRef: React.MutableRefObject<Map<string, HTMLImageElement>>;
   customMusicBuffer: AudioBuffer | null;
   setCustomMusicFile: (file: File) => Promise<void>;
@@ -45,6 +47,7 @@ interface StudioContextValue {
   setOverlayLayout: (layout: OverlayLayout) => void;
   updateCustomTheme: (patch: Partial<CustomThemeColors>) => void;
   setExportResolution: (res: ExportResolution) => void;
+  setExportFps: (fps: ExportFps) => void;
   measuredDurations: Record<string, number>;
   setMeasuredDurations: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   updateStatusBar: (patch: Partial<StatusBarConfig>) => void;
@@ -203,6 +206,9 @@ function loadInitialProject(): StudioProject {
     if (!parsed.exportResolution) {
       parsed.exportResolution = '1080p';
     }
+    if (parsed.exportFps !== 30 && parsed.exportFps !== 60) {
+      parsed.exportFps = 60;
+    }
     parsed.watermarkEnabled = false;
     return parsed;
   } catch {
@@ -219,6 +225,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [measuredDurations, setMeasuredDurations] = useState<Record<string, number>>({});
 
   const videoElRef = useRef<HTMLVideoElement | null>(null);
+  const customVideoFileRef = useRef<File | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const timeline = useMemo(
@@ -279,6 +286,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [updateProject],
   );
 
+  const setExportFps = useCallback(
+    (exportFps: ExportFps) => updateProject({ exportFps }),
+    [updateProject],
+  );
+
   const updateStatusBar = useCallback((patch: Partial<StatusBarConfig>) => {
     setProject((prev) => ({ ...prev, statusBar: { ...prev.statusBar, ...patch }, updatedAt: Date.now() }));
   }, []);
@@ -292,10 +304,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateBackground = useCallback((patch: Partial<BackgroundConfig>) => {
+    if (patch.customVideoUrl !== undefined && !patch.customVideoUrl.startsWith('blob:')) {
+      customVideoFileRef.current = null;
+    } else if (patch.preset === 'none') {
+      customVideoFileRef.current = null;
+    }
     setProject((prev) => ({ ...prev, background: { ...prev.background, ...patch }, updatedAt: Date.now() }));
   }, []);
 
   const setCustomVideoFile = useCallback((file: File) => {
+    customVideoFileRef.current = file;
     const url = URL.createObjectURL(file);
     setProject((prev) => ({
       ...prev,
@@ -533,6 +551,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         isPlaying,
         setIsPlaying,
         videoElRef,
+        customVideoFileRef,
         imageCacheRef,
         customMusicBuffer,
         setCustomMusicFile,
@@ -544,6 +563,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setOverlayLayout,
         updateCustomTheme,
         setExportResolution,
+        setExportFps,
         measuredDurations,
         setMeasuredDurations,
         updateStatusBar,

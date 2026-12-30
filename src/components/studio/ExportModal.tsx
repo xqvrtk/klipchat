@@ -10,7 +10,7 @@ import {
   type ExportResult,
 } from '../../lib/exporter';
 import { getUserElevenLabsApiKey } from '../../lib/ttsCache';
-import type { ExportResolution } from '../../types/klipchat';
+import type { ExportFps, ExportResolution } from '../../types/klipchat';
 
 interface ExportModalProps {
   open: boolean;
@@ -19,10 +19,20 @@ interface ExportModalProps {
 }
 
 export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) {
-  const { project, timeline, setExportResolution, videoElRef, imageCacheRef, customMusicBuffer } = useStudio();
+  const {
+    project,
+    timeline,
+    setExportResolution,
+    setExportFps,
+    videoElRef,
+    customVideoFileRef,
+    imageCacheRef,
+    customMusicBuffer,
+  } = useStudio();
   const { profile, isDemoMode, consumeExportCredit } = useAuth();
 
   const resolution: ExportResolution = project.exportResolution ?? '1080p';
+  const fps: ExportFps = project.exportFps ?? 60;
   const setResolution = setExportResolution;
   const [engineLabel, setEngineLabel] = useState<string>('Detecting…');
   const [exporting, setExporting] = useState(false);
@@ -37,8 +47,8 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
     if (!open) return;
     const w = resolution === '4k' ? 2160 : 1080;
     const h = resolution === '4k' ? 3840 : 1920;
-    canUseWebCodecsMp4(w, h).then((info) => setEngineLabel(info.label));
-  }, [open, resolution]);
+    canUseWebCodecsMp4(w, h, fps).then((info) => setEngineLabel(info.label));
+  }, [open, resolution, fps]);
 
   useEffect(() => {
     return () => {
@@ -76,10 +86,12 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
         project: effectiveProject,
         timeline,
         resolution,
+        fps,
         assets: {
           videoEl: videoElRef.current,
           images: imageCacheRef.current,
         },
+        customVideoFile: customVideoFileRef.current,
         customMusicBuffer,
         signal: controller.signal,
         onProgress: setProgress,
@@ -165,55 +177,97 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
             </div>
           )}
 
-          {/* Resolution Presets */}
-          <div className="mt-5 grid grid-cols-2 gap-3">
+          {/* Export Presets: 1080p 30fps (Fast) | 1080p 60fps | 4K 60fps */}
+          <div className="mt-5 grid grid-cols-3 gap-2.5">
             <button
               type="button"
               disabled={exporting}
-              onClick={() => setResolution('1080p')}
-              className={`rounded-md border-2 p-3.5 text-left transition-colors ${
-                resolution === '1080p'
+              onClick={() => {
+                setResolution('1080p');
+                setExportFps(30);
+              }}
+              className={`rounded-md border-2 p-3 text-left transition-colors ${
+                resolution === '1080p' && fps === 30
                   ? 'border-[#111214] bg-[#0060CC] text-white'
                   : 'border-[#111214]/35 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono-tech text-sm font-bold">1080p · 60fps</span>
+                <span className="font-mono-tech text-xs font-bold">1080p · 30</span>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
-                    resolution === '1080p' ? 'bg-white/20 text-white' : 'bg-[#111214]/10 text-[#111214]'
+                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
+                    resolution === '1080p' && fps === 30
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#111214]/10 text-[#111214]'
                   }`}
                 >
-                  Default
+                  2× Fast
                 </span>
               </div>
               <span
                 className={`mt-1 block text-[11px] ${
-                  resolution === '1080p' ? 'text-white/85' : 'text-[#484A52]'
+                  resolution === '1080p' && fps === 30 ? 'text-white/85' : 'text-[#484A52]'
                 }`}
               >
-                1080×1920 · Fast & lightweight
+                Crisp HD · Fastest
               </span>
             </button>
 
             <button
               type="button"
               disabled={exporting}
-              onClick={() => setResolution('4k')}
-              className={`rounded-md border-2 p-3.5 text-left transition-colors ${
+              onClick={() => {
+                setResolution('1080p');
+                setExportFps(60);
+              }}
+              className={`rounded-md border-2 p-3 text-left transition-colors ${
+                resolution === '1080p' && fps === 60
+                  ? 'border-[#111214] bg-[#0060CC] text-white'
+                  : 'border-[#111214]/35 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-mono-tech text-xs font-bold">1080p · 60</span>
+                <span
+                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
+                    resolution === '1080p' && fps === 60
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#111214]/10 text-[#111214]'
+                  }`}
+                >
+                  Smooth
+                </span>
+              </div>
+              <span
+                className={`mt-1 block text-[11px] ${
+                  resolution === '1080p' && fps === 60 ? 'text-white/85' : 'text-[#484A52]'
+                }`}
+              >
+                1080×1920 · 60fps
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => {
+                setResolution('4k');
+                setExportFps(60);
+              }}
+              className={`rounded-md border-2 p-3 text-left transition-colors ${
                 resolution === '4k'
                   ? 'border-[#111214] bg-[#0060CC] text-white'
                   : 'border-[#111214]/35 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="font-mono-tech text-sm font-bold">4K · 60fps</span>
+                <span className="font-mono-tech text-xs font-bold">4K · 60</span>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${
+                  className={`rounded px-1 py-0.5 text-[11px] font-bold uppercase ${
                     resolution === '4k' ? 'bg-white/20 text-white' : 'bg-[#111214]/10 text-[#111214]'
                   }`}
                 >
-                  Ultra HD
+                  Ultra
                 </span>
               </div>
               <span
@@ -221,7 +275,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   resolution === '4k' ? 'text-white/85' : 'text-[#484A52]'
                 }`}
               >
-                2160×3840 · Maximum crispness
+                2160×3840 · Max
               </span>
             </button>
           </div>
@@ -325,7 +379,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
               className="inline-flex items-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#004BA3] disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" />
-              {exporting ? 'Rendering…' : `Render ${resolution} @ 60fps`}
+              {exporting ? 'Rendering…' : `Render ${resolution} @ ${fps}fps`}
             </button>
           </div>
         </div>

@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
     "lucide-react": "^0.511.0",
+    "mediabunny": "^1.66.8",
     "mp4-muxer": "^5.2.2",
     "msedge-tts": "^2.1.1",
     "react": "^19.1.0",

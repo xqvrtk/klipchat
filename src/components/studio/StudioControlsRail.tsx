@@ -112,6 +112,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     setOverlayLayout,
     updateCustomTheme,
     setExportResolution,
+    setExportFps,
     setMeasuredDurations,
     updateTiming,
     updateAudio,
@@ -150,6 +151,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const { background, audio, timing } = project;
   const customColors = project.customTheme ?? DEFAULT_CUSTOM_THEME;
   const exportRes = project.exportResolution ?? '1080p';
+  const exportFps = project.exportFps ?? 60;
   const totalMessages = project.threads.reduce((acc, t) => acc + t.messages.length, 0);
   const totalVoiceLines = timeline.events.filter((ev) => ev.message.text.trim().length > 0).length;
   const activePaceMeta = PACE_OPTIONS.find((p) => p.id === (timing.pace ?? 'normal')) ?? PACE_OPTIONS[0];
@@ -991,7 +993,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               Export
             </span>
             <span className="font-mono-tech block text-[11px] text-[#5A5C64] uppercase">
-              {exportRes === '4k' ? '4K · 60 fps' : '1080p · 60 fps'}
+              {exportRes === '4k' ? '4K · 60 fps' : `1080p · ${exportFps} fps`}
             </span>
           </div>
           <ChevronDown
@@ -1001,35 +1003,57 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
         {openSections.export && (
           <div className="space-y-2.5 border-t border-[#111214]/15 px-4 py-3.5">
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1">
               <button
                 type="button"
-                onClick={() => setExportResolution('4k')}
-                className={`font-mono-tech rounded border-2 py-2 text-xs font-bold transition-colors ${
+                onClick={() => {
+                  setExportResolution('1080p');
+                  setExportFps(30);
+                }}
+                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                  exportRes === '1080p' && exportFps === 30
+                    ? 'border-[#111214] bg-[#0060CC] text-white'
+                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                }`}
+              >
+                1080p 30
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportResolution('1080p');
+                  setExportFps(60);
+                }}
+                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
+                  exportRes === '1080p' && exportFps === 60
+                    ? 'border-[#111214] bg-[#0060CC] text-white'
+                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                }`}
+              >
+                1080p 60
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportResolution('4k');
+                  setExportFps(60);
+                }}
+                className={`font-mono-tech rounded border-2 py-2 text-[11px] font-bold transition-colors ${
                   exportRes === '4k'
                     ? 'border-[#111214] bg-[#0060CC] text-white'
                     : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
                 }`}
               >
-                4K, 60 fps
-              </button>
-              <button
-                type="button"
-                onClick={() => setExportResolution('1080p')}
-                className={`font-mono-tech rounded border-2 py-2 text-xs font-bold transition-colors ${
-                  exportRes === '1080p'
-                    ? 'border-[#111214] bg-[#0060CC] text-white'
-                    : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
-                }`}
-              >
-                1080p, 60 fps
+                4K 60
               </button>
             </div>
 
             <p className="text-[11px] leading-relaxed text-[#5A5C64]">
               {exportRes === '4k'
-                ? 'Vertical 2160 × 3840 at 60 fps. Rendering runs on this device and falls back to 1080p if a phone cannot encode 4K. Zero watermark.'
-                : 'Vertical 1080 × 1920 at 60 fps. Fast, lightweight offline rendering straight in your browser. Zero watermark.'}
+                ? 'Vertical 2160 × 3840 at 60 fps. Hardware-accelerated sequential decode; falls back to 1080p if a device caps 4K.'
+                : exportFps === 30
+                  ? 'Vertical 1080 × 1920 at 30 fps — 2× faster export with crisp HD quality and zero watermark.'
+                  : 'Vertical 1080 × 1920 at 60 fps — buttery smooth offline rendering straight in your browser. Zero watermark.'}
             </p>
 
             <button
@@ -1038,7 +1062,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               className="flex w-full items-center justify-center gap-2 rounded-md border-2 border-[#111214] bg-[#0060CC] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#004BA3]"
             >
               <Download className="h-3.5 w-3.5" />
-              Export {exportRes.toUpperCase()} MP4
+              Export {exportRes.toUpperCase()} · {exportFps}fps
             </button>
           </div>
         )}

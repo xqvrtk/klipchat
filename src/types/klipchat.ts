@@ -23,6 +23,7 @@ export type MessageSfxId =
   | 'ding';
 export type MusicTrackId = 'none' | 'dramatic-piano' | 'suspense-pulse' | 'lofi-chill' | 'custom';
 export type ExportResolution = '1080p' | '4k';
+export type ExportFps = 30 | 60;
 
 export interface CustomThemeColors {
   cardBg: string;
@@ -131,6 +132,7 @@ export interface StudioProject {
   customTheme?: CustomThemeColors;
   selfAvatarUrl?: string;
   exportResolution?: ExportResolution;
+  exportFps?: ExportFps;
   statusBar: StatusBarConfig;
   threads: ChatThread[];
   timing: TimingConfig;
