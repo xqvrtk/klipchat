@@ -23,7 +23,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
 
   const resolution: ExportResolution = project.exportResolution ?? '1080p';
   const setResolution = setExportResolution;
-  const [webCodecsReady, setWebCodecsReady] = useState<boolean | null>(null);
+  const [engineLabel, setEngineLabel] = useState<string>('Detecting…');
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [result, setResult] = useState<ExportResult | null>(null);
@@ -34,8 +34,10 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    canUseWebCodecsMp4(1080, 1920).then((info) => setWebCodecsReady(info.supported));
-  }, [open]);
+    const w = resolution === '4k' ? 2160 : 1080;
+    const h = resolution === '4k' ? 3840 : 1920;
+    canUseWebCodecsMp4(w, h).then((info) => setEngineLabel(info.label));
+  }, [open, resolution]);
 
   useEffect(() => {
     return () => {
@@ -230,14 +232,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
           <div className="mt-3 flex items-center justify-between rounded border border-[#111214]/25 bg-[#ECE9E0] px-3.5 py-2 text-xs text-[#484A52]">
             <span className="inline-flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-[#0060CC]" />
-              Engine:{' '}
-              <strong className="text-[#111214]">
-                {webCodecsReady === null
-                  ? 'Detecting…'
-                  : webCodecsReady
-                    ? 'WebCodecs H.264 MP4 (60fps offline)'
-                    : 'MediaRecorder Cross-Browser Fallback'}
-              </strong>
+              Engine: <strong className="text-[#111214]">{engineLabel}</strong>
             </span>
             <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
               {timeline.totalDurationSec.toFixed(1)}s

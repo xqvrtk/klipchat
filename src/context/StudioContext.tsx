@@ -554,7 +554,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {/* Hidden backing video element for real 9:16 gameplay / parkour backgrounds */}
+      {/* Offscreen (never display:none!) backing video element so GPU decode stays awake during export */}
       {project.background.customVideoUrl && (
         <video
           ref={videoElRef}
@@ -564,7 +564,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           loop
           playsInline
           crossOrigin="anonymous"
-          className="hidden"
+          aria-hidden="true"
+          className="pointer-events-none fixed right-0 bottom-0 -z-10 h-[2px] w-[2px] opacity-[0.001]"
         />
       )}
     </StudioContext.Provider>

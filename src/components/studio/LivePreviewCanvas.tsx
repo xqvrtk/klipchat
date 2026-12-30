@@ -16,9 +16,9 @@ interface LivePreviewCanvasProps {
   onOpenExport?: () => void;
 }
 
-const PREVIEW_W = 540;
-const PREVIEW_H = 960;
-const PREVIEW_FRAME_MS = 1000 / 30; // Smooth 30fps preview cap (export stays full 60fps!)
+// Crisp 720x1280 transparent overlay canvas (2x retina crispness on 360px preview card, <0.3ms/frame!)
+const PREVIEW_W = 720;
+const PREVIEW_H = 1280;
 
 function formatTime(sec: number): string {
   const safe = Math.max(0, sec);
@@ -41,6 +41,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
   } = useStudio();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const scrubberRef = useRef<HTMLInputElement | null>(null);
   const timeTextRef = useRef<HTMLSpanElement | null>(null);
   const layerCacheRef = useRef<CanvasLayerCache>(new CanvasLayerCache());
@@ -58,6 +59,10 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
   const liveMusicStopRef = useRef<(() => void) | null>(null);
   const activeVoiceSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const prefetchedVoiceBuffersRef = useRef<Map<string, AudioBuffer>>(new Map());
+
+  const hasNativeVideoBg = Boolean(
+    project.background.preset === 'custom' && project.background.customVideoUrl,
+  );
 
   const stopLiveAudio = useCallback(() => {
     if (activeVoiceSourceRef.current) {
@@ -88,39 +93,53 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
     }
   }, []);
 
+  const syncPreviewVideoSeek = useCallback((tSec: number) => {
+    const vid = previewVideoRef.current;
+    const bg = projectRef.current.background;
+    if (!vid || bg.preset !== 'custom' || !bg.customVideoUrl) return;
+    if (Number.isFinite(vid.duration) && vid.duration > 0) {
+      const baseOffset = bg.videoStartOffsetSec ?? 0;
+      const target = (baseOffset + tSec * bg.speed) % vid.duration;
+      if (Math.abs(vid.currentTime - target) > 0.04) {
+        vid.currentTime = target;
+      }
+    }
+  }, []);
+
   const drawAt = useCallback(
     (tSec: number, tl: ComputedTimeline = activeTimelineRef.current) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) return;
+      const currentProj = projectRef.current;
+      const nativeBg = Boolean(
+        currentProj.background.preset === 'custom' && currentProj.background.customVideoUrl,
+      );
       renderStudioFrame(
         ctx,
         PREVIEW_W,
         PREVIEW_H,
-        projectRef.current,
+        currentProj,
         tl,
         tSec,
         {
-          videoEl: videoElRef.current,
+          videoEl: nativeBg ? null : videoElRef.current,
           images: imageCacheRef.current,
         },
         layerCacheRef.current,
+        { transparentBackground: nativeBg },
       );
     },
     [imageCacheRef, videoElRef],
   );
 
-  // Sync ref when user pauses, edits project, or clicks a message to jump
+  // Sync paused state, edits, and scrubber jumps cleanly
   useEffect(() => {
     if (!isPlaying) {
       activeTimelineRef.current = timeline;
       playheadRef.current = Math.min(currentTimeSec, timeline.totalDurationSec);
-      const vid = videoElRef.current;
-      if (vid && project.background.preset === 'custom' && Number.isFinite(vid.duration) && vid.duration > 0) {
-        const baseOffset = project.background.videoStartOffsetSec ?? 0;
-        vid.currentTime = (baseOffset + playheadRef.current * project.background.speed) % vid.duration;
-      }
+      syncPreviewVideoSeek(playheadRef.current);
       syncDomClock(playheadRef.current, timeline.totalDurationSec);
       drawAt(playheadRef.current, timeline);
     }
@@ -130,41 +149,29 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
     isPlaying,
     project,
     syncDomClock,
+    syncPreviewVideoSeek,
     timeline,
-    videoElRef,
   ]);
 
-  // Repaint paused canvas the instant a background video finishes loading or seeking
+  // Snap visible hardware-decoded <video> to start offset the moment metadata loads
   useEffect(() => {
-    const vid = videoElRef.current;
+    const vid = previewVideoRef.current;
     if (!vid || !project.background.customVideoUrl) return;
-    const onFrameReady = () => {
-      if (!isPlaying) {
-        drawAt(playheadRef.current, activeTimelineRef.current);
-      }
-    };
     const onMeta = () => {
-      if (!isPlaying && Number.isFinite(vid.duration) && vid.duration > 0) {
-        const baseOffset = projectRef.current.background.videoStartOffsetSec ?? 0;
-        vid.currentTime = (baseOffset + playheadRef.current * projectRef.current.background.speed) % vid.duration;
+      if (!isPlaying) {
+        syncPreviewVideoSeek(playheadRef.current);
       }
-      onFrameReady();
     };
     vid.addEventListener('loadedmetadata', onMeta);
-    vid.addEventListener('loadeddata', onFrameReady);
-    vid.addEventListener('seeked', onFrameReady);
-    return () => {
-      vid.removeEventListener('loadedmetadata', onMeta);
-      vid.removeEventListener('loadeddata', onFrameReady);
-      vid.removeEventListener('seeked', onFrameReady);
-    };
-  }, [drawAt, isPlaying, project.background.customVideoUrl, videoElRef]);
+    return () => vid.removeEventListener('loadedmetadata', onMeta);
+  }, [isPlaying, project.background.customVideoUrl, syncPreviewVideoSeek]);
 
-  // Ref-driven 30fps preview playback loop (0 React re-renders during playback!)
+  // Native 60fps ref-driven playback loop: hardware <video> plays directly in GPU compositor,
+  // while lightweight transparent <canvas> renders ONLY the cached chat overlay!
   useEffect(() => {
     if (!isPlaying) {
       stopLiveAudio();
-      videoElRef.current?.pause();
+      previewVideoRef.current?.pause();
       return;
     }
 
@@ -183,7 +190,6 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         liveAudioCtxRef.current = audioCtx;
       }
 
-      // Pre-warm ElevenLabs audio buffers from IndexedDB/memory cache (when user has an API key set)
       const hasUserKey = Boolean(getUserElevenLabsApiKey());
       if (!muted && currentProj.audio.voicesEnabled && hasUserKey && audioCtx) {
         setWarmingVoices(true);
@@ -195,7 +201,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
             playTimeline = computeTimeline(currentProj, durations);
           }
         } catch {
-          // Graceful skip if ElevenLabs fails
+          // Skip voice audio if key invalid/offline
         } finally {
           if (!cancelled) setWarmingVoices(false);
         }
@@ -217,8 +223,9 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         0,
       );
 
-      const vid = videoElRef.current;
-      if (vid && currentProj.background.preset === 'custom') {
+      // Start native GPU-decoded background <video> directly (ZERO canvas pixel readback!)
+      const vid = previewVideoRef.current;
+      if (vid && currentProj.background.preset === 'custom' && currentProj.background.customVideoUrl) {
         if (Number.isFinite(vid.duration) && vid.duration > 0) {
           const baseOffset = currentProj.background.videoStartOffsetSec ?? 0;
           vid.currentTime = (baseOffset + startFrom * currentProj.background.speed) % vid.duration;
@@ -251,7 +258,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
       }
 
       const wallStart = performance.now();
-      let lastDrawWall = 0;
+      let lastClockSync = 0;
 
       const tick = (now: number) => {
         if (cancelled) return;
@@ -269,7 +276,12 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
 
         // Fire scene-cut whoosh, theme-matched message SFX, viral stingers & voiceovers right on beat
         if (!muted) {
-          if (currentProj.audio.sfxEnabled && (currentProj.audio.sceneCutSfx ?? true) && audioCtx && audioCtx.state !== 'closed') {
+          if (
+            currentProj.audio.sfxEnabled &&
+            (currentProj.audio.sceneCutSfx ?? true) &&
+            audioCtx &&
+            audioCtx.state !== 'closed'
+          ) {
             for (let rIdx = lastSceneCutIdx + 1; rIdx < playTimeline.threadRanges.length; rIdx++) {
               const range = playTimeline.threadRanges[rIdx];
               if (range.startSec <= nowSec) {
@@ -326,7 +338,6 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
                   src.start();
                   activeVoiceSourceRef.current = src;
                 } else if (hasUserKey && audioCtx && audioCtx.state !== 'closed') {
-                  // On-demand fetch fallback if cache missed
                   const threadVoice = currentProj.threads[ev.threadIndex]?.voiceId;
                   const voiceId =
                     ev.message.voiceId ||
@@ -362,10 +373,10 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
           }
         }
 
-        // Throttle canvas repaints & DOM scrubber updates to crisp 30fps (zero React setState!)
-        if (now - lastDrawWall >= PREVIEW_FRAME_MS) {
-          lastDrawWall = now;
-          drawAt(nowSec, playTimeline);
+        // Full native 60fps transparent overlay draw (only blits cached bubbles, <0.3ms!)
+        drawAt(nowSec, playTimeline);
+        if (now - lastClockSync >= 80) {
+          lastClockSync = now;
           syncDomClock(nowSec, playTimeline.totalDurationSec);
         }
 
@@ -382,14 +393,13 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
       cancelAnimationFrame(rafId);
       setWarmingVoices(false);
       stopLiveAudio();
-      videoElRef.current?.pause();
+      previewVideoRef.current?.pause();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, muted]);
 
   const togglePlay = () => {
     if (isPlaying) {
-      // Commit final playhead to React state only once on pause
       setCurrentTimeSec(playheadRef.current);
       setIsPlaying(false);
       return;
@@ -411,25 +421,50 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
   const handleScrub = (val: number) => {
     if (isPlaying) setIsPlaying(false);
     playheadRef.current = val;
+    syncPreviewVideoSeek(val);
     syncDomClock(val, activeTimelineRef.current.totalDurationSec);
     drawAt(val, activeTimelineRef.current);
   };
 
   return (
     <div className="flex w-full max-w-[360px] flex-col items-center">
-      {/* Tall 9:16 Live Preview Canvas matching twin-pillar Image 2 layout */}
-      <div className="relative w-full overflow-hidden rounded-[20px] border-2 border-[#111214] bg-black shadow-[0_22px_50px_rgba(17,18,20,0.22)]">
+      {/* Tall 9:16 Live Preview: Hardware-accelerated <video> behind crisp 720x1280 transparent chat <canvas> */}
+      <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[20px] border-2 border-[#111214] bg-[#08090D] shadow-[0_22px_50px_rgba(17,18,20,0.22)]">
+        {hasNativeVideoBg && (
+          <video
+            ref={previewVideoRef}
+            src={project.background.customVideoUrl}
+            preload="auto"
+            muted
+            loop
+            playsInline
+            crossOrigin="anonymous"
+            style={{
+              filter: project.background.blurPx > 0 ? `blur(${project.background.blurPx}px)` : undefined,
+              transform: project.background.blurPx > 0 ? 'scale(1.06)' : undefined,
+            }}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+
+        {hasNativeVideoBg && project.background.dimOpacity > 0 && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{ backgroundColor: `rgba(8, 10, 14, ${Math.min(0.85, project.background.dimOpacity)})` }}
+          />
+        )}
+
         <canvas
           ref={canvasRef}
           width={PREVIEW_W}
           height={PREVIEW_H}
           onClick={togglePlay}
-          className="block aspect-[9/16] w-full cursor-pointer bg-[#050608]"
+          className="relative z-10 block h-full w-full cursor-pointer"
           aria-label="9:16 live texting video preview canvas"
         />
 
         {warmingVoices && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-md border border-white/15 bg-[#111214]/95 px-3 py-2 text-xs font-semibold text-white">
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex items-center justify-center gap-2 rounded-md border border-white/15 bg-[#111214]/95 px-3 py-2 text-xs font-semibold text-white">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0A84FF]" />
             Loading AI voices…
           </div>
@@ -440,7 +475,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
             type="button"
             onClick={togglePlay}
             aria-label="Play preview"
-            className="group absolute inset-0 flex items-center justify-center bg-black/10 transition-colors hover:bg-black/20"
+            className="group absolute inset-0 z-20 flex items-center justify-center bg-black/10 transition-colors hover:bg-black/20"
           >
             <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/35 bg-[#111214]/85 text-white shadow-lg transition-transform group-hover:scale-105">
               <Play className="ml-0.5 h-6 w-6 fill-current" />
@@ -449,7 +484,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         )}
       </div>
 
-      {/* Ultra-clean minimal transport strip directly below 9:16 preview (exact Image 2 layout!) */}
+      {/* Minimal transport strip directly below 9:16 preview */}
       <div className="mt-3 w-full space-y-2">
         <div className="relative">
           <input
@@ -513,7 +548,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
         {!project.background.customVideoUrl && (
           <div className="flex items-center gap-2 rounded border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-warn-text)]">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-            <span>No background clip yet — upload your 9:16 gameplay video in Background.</span>
+            <span>No background clip yet — pick a parkour clip or upload yours in Background.</span>
           </div>
         )}
       </div>

@@ -321,6 +321,7 @@ export function renderStudioFrame(
   timeSec: number,
   assets: RenderAssets,
   cache: CanvasLayerCache = defaultSharedCache,
+  options?: { transparentBackground?: boolean },
 ): void {
   const s = w / 1080;
   const isDark = project.appearance === 'dark';
@@ -328,8 +329,12 @@ export function renderStudioFrame(
 
   ctx.save();
 
-  // 1. BACKGROUND VIDEO OR PROCEDURAL 9:16 LAYER (fast downsample blur, zero ctx.filter!)
-  drawBackgroundLayer(ctx, w, h, project, timeSec, assets, cache);
+  // 1. BACKGROUND LAYER (skip & clear transparently in live preview where native GPU <video> sits behind!)
+  if (options?.transparentBackground) {
+    ctx.clearRect(0, 0, w, h);
+  } else {
+    drawBackgroundLayer(ctx, w, h, project, timeSec, assets, cache);
+  }
 
   // 2. ACTIVE THREAD, TRANSITION BANNER & PAGE EVENTS
   const activeRange =
@@ -454,6 +459,8 @@ function drawBackgroundLayer(
     const scale = Math.max(w / vw, h / vh);
     const dw = vw * scale;
     const dh = vh * scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(videoEl, (w - dw) / 2, (h - dh) / 2, dw, dh);
   } else {
     drawCleanMatteStage(ctx, w, h);
