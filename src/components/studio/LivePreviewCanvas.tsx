@@ -45,6 +45,7 @@ export function LivePreviewCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const scrubberRef = useRef<HTMLInputElement | null>(null);
+  const scrubberFillRef = useRef<HTMLSpanElement | null>(null);
   const timeTextRef = useRef<HTMLSpanElement | null>(null);
   const layerCacheRef = useRef<CanvasLayerCache>(new CanvasLayerCache());
 
@@ -86,12 +87,17 @@ export function LivePreviewCanvas() {
   }, []);
 
   const syncDomClock = useCallback((tSec: number, totalSec: number) => {
+    const clamped = Math.max(0, Math.min(tSec, totalSec));
     if (scrubberRef.current) {
       scrubberRef.current.max = String(totalSec);
-      scrubberRef.current.value = String(Math.min(tSec, totalSec));
+      scrubberRef.current.value = String(clamped);
+    }
+    if (scrubberFillRef.current) {
+      const pct = totalSec > 0 ? Math.min(100, (clamped / totalSec) * 100) : 0;
+      scrubberFillRef.current.style.width = `${pct}%`;
     }
     if (timeTextRef.current) {
-      timeTextRef.current.textContent = `${formatTime(tSec)} / ${formatTime(totalSec)}`;
+      timeTextRef.current.textContent = `${formatTime(clamped)} / ${formatTime(totalSec)}`;
     }
   }, []);
 
@@ -502,7 +508,31 @@ export function LivePreviewCanvas() {
 
       {/* Minimal transport strip directly below 9:16 preview */}
       <div className="mt-3.5 w-full space-y-2.5">
-        <div className="relative">
+        <div className="relative flex h-6 items-center">
+          <div className="pointer-events-none relative h-[5px] w-full overflow-hidden rounded-full bg-[var(--kc-surface-3)]">
+            <span
+              ref={scrubberFillRef}
+              className="block h-full rounded-full bg-[var(--kc-accent)]"
+              style={{
+                width: `${
+                  timeline.totalDurationSec > 0
+                    ? Math.min(100, (currentTimeSec / timeline.totalDurationSec) * 100)
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
+          {timeline.threadRanges.slice(1).map((r) => {
+            const pct = (r.startSec / timeline.totalDurationSec) * 100;
+            return (
+              <span
+                key={r.threadId}
+                style={{ left: `${pct}%` }}
+                className="pointer-events-none absolute top-1/2 z-10 h-2.5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--kc-ink)]/80"
+                title="Chat switch"
+              />
+            );
+          })}
           <input
             ref={scrubberRef}
             type="range"
@@ -513,19 +543,8 @@ export function LivePreviewCanvas() {
             onChange={(e) => handleScrub(parseFloat(e.target.value))}
             onPointerUp={(e) => setCurrentTimeSec(parseFloat(e.currentTarget.value))}
             aria-label="Timeline scrubber"
-            className="w-full"
+            className="kc-scrubber absolute inset-0 z-20 m-0 h-full w-full cursor-pointer"
           />
-          {timeline.threadRanges.slice(1).map((r) => {
-            const pct = (r.startSec / timeline.totalDurationSec) * 100;
-            return (
-              <span
-                key={r.threadId}
-                style={{ left: `${pct}%` }}
-                className="pointer-events-none absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--kc-accent)]"
-                title="Chat switch"
-              />
-            );
-          })}
         </div>
 
         <div className="flex items-center justify-between gap-2">
