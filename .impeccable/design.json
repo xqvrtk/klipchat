@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T18:45:00Z",
+  "title": "Design System: KlipChat",
+  "extensions": {
+    "colorMeta": {
+      "table-obsidian": {
+        "role": "neutral",
+        "displayName": "Table Obsidian",
+        "canonical": "#101114",
+        "tonalRamp": [
+          "#060709",
+          "#101114",
+          "#181A20",
+          "#252830",
+          "#3B3F4A",
+          "#686D7A",
+          "#A8ADB8",
+          "#E5E7EB"
+        ]
+      },
+      "monitor-bay": {
+        "role": "neutral",
+        "displayName": "Monitor Bay",
+        "canonical": "#14161B",
+        "tonalRamp": [
+          "#090A0D",
+          "#14161B",
+          "#1E2129",
+          "#2D313D",
+          "#474D5E",
+          "#72788A",
+          "#ADB2C0",
+          "#E8EAF0"
+        ]
+      },
+      "studio-panel": {
+        "role": "neutral",
+        "displayName": "Studio Panel",
+        "canonical": "#15171E",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#15171E",
+          "#1F222C",
+          "#2E3342",
+          "#484F63",
+          "#737A8F",
+          "#B0B5C4",
+          "#EAECF2"
+        ]
+      },
+      "footer-slate": {
+        "role": "neutral",
+        "displayName": "Footer Slate",
+        "canonical": "#171920",
+        "tonalRamp": [
+          "#0B0C10",
+          "#171920",
+          "#22252F",
+          "#323645",
+          "#4D5368",
+          "#787F96",
+          "#B2B7C7",
+          "#ECEEF4"
+        ]
+      },
+      "callsheet-bone": {
+        "role": "neutral",
+        "displayName": "Call-Sheet Bone",
+        "canonical": "#F4F2EC",
+        "tonalRamp": [
+          "#262522",
+          "#42403B",
+          "#66645C",
+          "#8E8B82",
+          "#B5B1A6",
+          "#D6D3C9",
+          "#EAE7DF",
+          "#F4F2EC"
+        ]
+      },
+      "cuesheet-sand": {
+        "role": "neutral",
+        "displayName": "Cue-Sheet Sand",
+        "canonical": "#ECE9E0",
+        "tonalRamp": [
+          "#24231F",
+          "#3F3D36",
+          "#615E54",
+          "#898579",
+          "#B0AB9D",
+          "#D1CCC0",
+          "#E4E0D5",
+          "#ECE9E0"
+        ]
+      },
+      "cuesheet-header": {
+        "role": "neutral",
+        "displayName": "Cue-Sheet Header",
+        "canonical": "#E3DFD3",
+        "tonalRamp": [
+          "#22201C",
+          "#3B3831",
+          "#5C584E",
+          "#827D70",
+          "#A8A294",
+          "#C9C4B6",
+          "#DDD8CB",
+          "#E3DFD3"
+        ]
+      },
+      "printed-ink": {
+        "role": "neutral",
+        "displayName": "Printed Ink",
+        "canonical": "#111214",
+        "tonalRamp": [
+          "#070809",
+          "#111214",
+          "#1F2126",
+          "#353840",
+          "#555963",
+          "#818691",
+          "#B7BBC4",
+          "#E9EBEF"
+        ]
+      },
+      "graphite-body": {
+        "role": "neutral",
+        "displayName": "Graphite Body",
+        "canonical": "#484A52",
+        "tonalRamp": [
+          "#1A1B1E",
+          "#2C2E33",
+          "#484A52",
+          "#626570",
+          "#828694",
+          "#A4A8B5",
+          "#CACDD6",
+          "#ECEEF2"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#5A5C64",
+        "tonalRamp": [
+          "#1C1D20",
+          "#303238",
+          "#45474F",
+          "#5A5C64",
+          "#7B7E87",
+          "#9FA2AB",
+          "#C6C8CF",
+          "#ECEDF0"
+        ]
+      },
+      "signal-blue-print": {
+        "role": "primary",
+        "displayName": "Signal Blue Print",
+        "canonical": "#0060CC",
+        "tonalRamp": [
+          "#001E40",
+          "#003470",
+          "#004BA3",
+          "#0060CC",
+          "#2980E6",
+          "#63A5F2",
+          "#A3CAF7",
+          "#E0EEFC"
+        ]
+      },
+      "signal-blue-deep": {
+        "role": "primary",
+        "displayName": "Signal Blue Deep",
+        "canonical": "#004BA3",
+        "tonalRamp": [
+          "#001733",
+          "#002A5C",
+          "#003B82",
+          "#004BA3",
+          "#246EC4",
+          "#5A96DC",
+          "#9CC1EE",
+          "#DCEBFA"
+        ]
+      },
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue (Dark Surface)",
+        "canonical": "#0A84FF",
+        "tonalRamp": [
+          "#03264D",
+          "#054285",
+          "#0760BF",
+          "#0A84FF",
+          "#3DA0FF",
+          "#73BBFF",
+          "#AED7FF",
+          "#E5F2FF"
+        ]
+      },
+      "clapper-violet": {
+        "role": "secondary",
+        "displayName": "Clapper Violet",
+        "canonical": "#6B4EFF",
+        "tonalRamp": [
+          "#1F1454",
+          "#36238F",
+          "#4F36CC",
+          "#6B4EFF",
+          "#8A73FF",
+          "#AC9BFF",
+          "#CFC5FF",
+          "#EFEAFF"
+        ]
+      },
+      "pure-white": {
+        "role": "neutral",
+        "displayName": "Pure White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#242424",
+          "#404040",
+          "#636363",
+          "#8A8A8A",
+          "#B0B0B0",
+          "#D1D1D1",
+          "#EBEBEB",
+          "#FFFFFF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Self-hosted Archivo Black uppercase hero thesis statement."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Self-hosted Archivo Black uppercase call-sheet section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Pipeline stages and credit slip headers."
+      },
+      "body": {
+        "displayName": "Body & Controls",
+        "purpose": "Self-hosted Archivo for navigation, buttons, labels, and creator copy."
+      },
+      "mono-spec": {
+        "displayName": "Mono Spec",
+        "purpose": "Self-hosted JetBrains Mono strictly for timecodes, specs, syntax tokens, and tabular tallies."
+      }
+    },
+    "shadows": [
+      {
+        "name": "slate-table",
+        "value": "-1px 0 0 rgba(255,255,255,0.22), 1px 0 0 rgba(255,255,255,0.22), 0 1px 0 rgba(255,255,255,0.26), 0 28px 80px rgba(0,0,0,0.65)",
+        "purpose": "Separates and grounds the outer bone-white production slate on the overhead-lit dark editing table."
+      },
+      {
+        "name": "monitor-bay",
+        "value": "0 24px 56px rgba(0, 0, 0, 0.65)",
+        "purpose": "Separates the live 9:16 preview monitor inside its recessed dark housing."
+      },
+      {
+        "name": "cta-lift",
+        "value": "0 8px 22px rgba(0, 96, 204, 0.28)",
+        "purpose": "Soft ambient lift under primary Signal Blue Print triggers."
+      }
+    ],
+    "motion": [
+      {
+        "name": "snap-ui",
+        "value": "150ms ease",
+        "purpose": "Button color shifts, ballot checks, and active cue transitions."
+      },
+      {
+        "name": "bubble-pop",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Canvas chat-bubble pop-in inside the 9:16 preview and export."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "WCAG AA Signal Blue Print conversion CTA framed with a crisp 2px Printed Ink border.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Open the Studio — Free</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: #0060CC; color: #FFFFFF; border: 2px solid #111214; border-radius: 6px; padding: 14px 24px; font-family: Archivo, sans-serif; font-size: 14px; font-weight: 700; box-shadow: 0 8px 22px rgba(0,96,204,0.28); cursor: pointer; transition: background-color 150ms ease; } .ds-btn-primary:hover { background: #004BA3; } .ds-btn-primary:focus-visible { outline: 2px solid #0060CC; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ink Navigation Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Compact Studio launch control set into the bone-paper header in Archivo.",
+      "html": "<button class=\"ds-btn-ink\">Open Studio →</button>",
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; gap: 8px; background: #111214; color: #F4F2EC; border: none; border-radius: 4px; padding: 9px 16px; font-family: Archivo, sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 150ms ease; } .ds-btn-ink:hover { background: #0060CC; color: #FFFFFF; } .ds-btn-ink:focus-visible { outline: 2px solid #0060CC; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Secondary Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Printed-ink outline button for secondary actions like jumping to the Feature Ballot.",
+      "html": "<button class=\"ds-btn-outline\">Vote for +1 Free Credit →</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 8px; background: transparent; color: #111214; border: 2px solid #111214; border-radius: 6px; padding: 14px 20px; font-family: Archivo, sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-outline:hover { background: #111214; color: #F4F2EC; } .ds-btn-outline:focus-visible { outline: 2px solid #0060CC; outline-offset: 2px; }"
+    },
+    {
+      "name": "Interactive Live Cue Row",
+      "kind": "custom",
+      "refersTo": "cuesheet-row",
+      "description": "Clickable screenplay cue row synced with the 9:16 live monitor.",
+      "html": "<button class=\"ds-cue-row ds-cue-active\"><span class=\"ds-cue-role\">A · GUY</span><span class=\"ds-cue-text\">Babe where's our dog Max?</span><span class=\"ds-cue-time\">00:00.3</span></button>",
+      "css": ".ds-cue-row { display: grid; grid-template-columns: 72px 1fr 64px; align-items: center; gap: 12px; width: 100%; background: #ECE9E0; color: #111214; border: 0; border-bottom: 1px solid rgba(17,18,20,0.15); padding: 10px 16px; text-align: left; font-family: Archivo, sans-serif; font-size: 14px; cursor: pointer; } .ds-cue-active { background: #FFFFFF; } .ds-cue-row:hover { background: rgba(255,255,255,0.7); } .ds-cue-role { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #0060CC; } .ds-cue-time { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5A5C64; text-align: right; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Production Ballot Row",
+      "kind": "custom",
+      "refersTo": "cuesheet-row",
+      "description": "Feature poll ballot row with square ink checkbox and proportional vote bar.",
+      "html": "<div class=\"ds-ballot-row\"><div class=\"ds-ballot-fill\"></div><div class=\"ds-ballot-inner\"><span class=\"ds-ballot-box\">✓</span><div><strong>1-Hour Parkour Auto-Slicer</strong><div class=\"ds-ballot-sub\">Drop one long MP4 and auto-cut fresh 60s biomes per Short.</div></div><span class=\"ds-ballot-pct\">30%</span></div></div>",
+      "css": ".ds-ballot-row { position: relative; background: #ECE9E0; border: 1px solid #111214; padding: 16px 20px; font-family: Archivo, sans-serif; color: #111214; } .ds-ballot-fill { position: absolute; inset: 0 auto 0 0; width: 30%; background: rgba(0,96,204,0.14); } .ds-ballot-inner { position: relative; display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; } .ds-ballot-box { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; background: #0060CC; color: #FFFFFF; border: 2px solid #111214; border-radius: 2px; font-size: 12px; font-weight: 700; flex-shrink: 0; } .ds-ballot-sub { font-size: 12px; color: #484A52; margin-top: 3px; } .ds-ballot-pct { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Featured Credit Slip",
+      "kind": "card",
+      "refersTo": "credit-slip-featured",
+      "description": "Inverted ink production credit slip with dashed ticket perforation.",
+      "html": "<div class=\"ds-slip-feat\"><div class=\"ds-slip-top\"><span>CREATOR PACK</span><span class=\"ds-slip-tag\">MOST POPULAR</span></div><div class=\"ds-slip-price\">$9.99</div><div class=\"ds-slip-perf\"></div><div class=\"ds-slip-meta\">15 export credits · never expire</div></div>",
+      "css": ".ds-slip-feat { background: #111214; color: #F4F2EC; padding: 28px; font-family: Archivo, sans-serif; border: 2px solid #111214; } .ds-slip-top { display: flex; justify-content: space-between; align-items: center; font-family: 'Archivo Black', sans-serif; font-size: 18px; } .ds-slip-tag { background: #0060CC; color: #FFFFFF; font-family: Archivo, sans-serif; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 3px; } .ds-slip-price { font-family: 'Archivo Black', sans-serif; font-size: 44px; margin-top: 14px; font-variant-numeric: tabular-nums; } .ds-slip-perf { border-top: 2px dashed rgba(255,255,255,0.22); margin: 20px 0; } .ds-slip-meta { font-size: 13px; color: #D1D5DB; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Clapper Call Sheet",
+    "overview": "KlipChat rejects the default dark-mode AI SaaS template of purple outer glows, generic icon grids, and floating blurred cards. Its marketing and growth surfaces behave like a tactile cinema production call sheet laid onto an overhead-lit matte dark editing table (#101114). Sharp bone-white paper slabs (#F4F2EC) rim-lit cleanly against the table, architectural 2px ink borders (#111214), diagonal film clapperboard stripes, and interactive timed cue rows sit directly beside a recessed dark monitor bay (#14161B) where the live 9:16 video plays mid-conversation at 30fps.\n\nWhen creators enter the working Studio (/studio), the interface transitions cleanly into the calibrated dark monitor bay (#101114 canvas with #15171E panels) so extended editing sessions keep visual focus locked onto the 9:16 preview canvas while inheriting the same self-hosted typography, crisp borders, and restrained signal-blue actions.",
+    "keyCharacteristics": [
+      "Rim-lit bone-white call-sheet slabs (#F4F2EC) framed on an overhead-lit matte editing table (#101114) with crisp 2px ink rules (#111214) and a physical bottom paper edge",
+      "Signature diagonal blue-violet-black clapperboard top strip unifying the Clapper-Bubble logo with the page chrome",
+      "Interactive live A/B cue rows synced bidirectionally with the mid-conversation 9:16 preview canvas",
+      "Printed ballot-box Feature Poll and dashed-perforation Credit Slips replacing boilerplate SaaS card grids",
+      "Zero glowing gradients, zero eyebrows above headings, self-hosted WOFF2 typography, and strictly dark-mode calibrated ergonomics inside /studio"
+    ],
+    "rules": [
+      {
+        "name": "The Single Accent Rule",
+        "body": "Reserve Signal Blue (#0060CC on print stock / #0A84FF on dark surfaces) exclusively for actionable triggers, active selections, and sender-role cues. Clapper Violet (#6B4EFF) appears only inside the clapperboard stripes and Clapper-Bubble icon.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Eyebrow Rule",
+        "body": "Never place decorative uppercase kicker labels above headings; inline step numbers (01.) or bottom-ruled spec metadata carry technical context cleanly.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep marketing and partner pages framed inside one continuous rim-lit #F4F2EC call sheet ruled by 2px solid #111214 dividers on the overhead-lit #101114 editing table.",
+      "Do keep /studio strictly dark-mode (#101114 ground, #15171E panels) so 9:16 video contrast stays accurate while editing.",
+      "Do restrict JetBrains Mono (tabular-nums) strictly to timecodes, production specs, code tokens, ballot codes/counts, and prices, keeping nav links and buttons in Archivo.",
+      "Do self-host Archivo Black, Archivo, and JetBrains Mono in public/fonts/ and label synthetic local poll tallies and local-only notes honestly."
+    ],
+    "donts": [
+      "Don't add purple/blue radial glows, gradient text, or generic 3-column icon-card grids on any surface.",
+      "Don't combine thick directional borders (border-t-2 / border-b-2) with large rounded corners on outer cards.",
+      "Don't place eyebrows or kicker labels above headings, or hard offset shadows (4px 4px 0) on buttons.",
+      "Don't use #0A84FF for small text on bone/white paper or white-text buttons (use #0060CC for WCAG 2.1 AA compliance), and never add user-facing TTS API key inputs."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ff037aa6bba1302e901d51f1b8f291871686eea221c01d6c02425164dc14ba57"
+  }
+}

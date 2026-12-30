@@ -1,0 +1,329 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Archivo Black";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/archivo-black-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo Black";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/archivo-black-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/archivo-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --table-ground: #101114;
+  --slate-paper: #F4F2EC;
+  --slate-paper-alt: #ECE9E0;
+  --slate-paper-head: #E3DFD3;
+  --ink-primary: #111214;
+  --ink-secondary: #484A52;
+  --ink-muted: #5A5C64;
+  --monitor-bg: #14161B;
+  --panel-dark: #15171E;
+  --footer-slate: #171920;
+  --border-dark: rgba(255, 255, 255, 0.09);
+  --signal-blue: #0A84FF;
+  --signal-blue-print: #0060CC;
+  --signal-blue-deep: #004BA3;
+  --clapper-violet: #6B4EFF;
+
+  /* Adaptive Light / Dark Call-Sheet Theme Tokens */
+  --kc-paper: #F4F2EC;
+  --kc-sand: #ECE9E0;
+  --kc-head: #E3DFD3;
+  --kc-surface: #FFFFFF;
+  --kc-ink: #111214;
+  --kc-body: #484A52;
+  --kc-muted: #5A5C64;
+  --kc-rule: #111214;
+  --kc-rule-soft: rgba(17, 18, 20, 0.22);
+  --kc-accent-text: #0060CC;
+  --kc-btn: #0060CC;
+  --kc-btn-hover: #004BA3;
+  --kc-inv-bg: #111214;
+  --kc-inv-fg: #F4F2EC;
+  --kc-warn-bg: #FEF3C7;
+  --kc-warn-border: #92400E;
+  --kc-warn-text: #78350F;
+  --kc-err-bg: #FEF2F2;
+  --kc-err-border: #B91C1C;
+  --kc-err-text: #991B1B;
+  --kc-ok-bg: #ECFDF5;
+  --kc-ok-border: #047857;
+  --kc-ok-text: #065F46;
+}
+
+html[data-theme='dark'] {
+  --kc-paper: #161820;
+  --kc-sand: #1E212B;
+  --kc-head: #262A36;
+  --kc-surface: #111319;
+  --kc-ink: #F4F2EC;
+  --kc-body: #C5CBD6;
+  --kc-muted: #9BA3B4;
+  --kc-rule: #343A4B;
+  --kc-rule-soft: rgba(255, 255, 255, 0.14);
+  --kc-accent-text: #5EAFFF;
+  --kc-btn: #0060CC;
+  --kc-btn-hover: #1476E8;
+  --kc-inv-bg: #0D0F14;
+  --kc-inv-fg: #F4F2EC;
+  --kc-warn-bg: rgba(245, 158, 11, 0.14);
+  --kc-warn-border: rgba(251, 191, 36, 0.45);
+  --kc-warn-text: #FDE68A;
+  --kc-err-bg: rgba(239, 68, 68, 0.14);
+  --kc-err-border: rgba(248, 113, 113, 0.5);
+  --kc-err-text: #FECACA;
+  --kc-ok-bg: rgba(16, 185, 129, 0.14);
+  --kc-ok-border: rgba(52, 211, 153, 0.45);
+  --kc-ok-text: #A7F3D0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--table-ground);
+  color: #FFFFFF;
+  font-family: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--table-ground);
+  color: #FFFFFF;
+  caret-color: var(--signal-blue);
+}
+
+.table-surface {
+  background-color: #101114;
+  background-image: radial-gradient(circle at 74% 8%, #212531 0%, #14161C 36%, #101114 72%);
+}
+
+html[data-theme='dark'] .table-surface {
+  background-color: #090A0D;
+  background-image: radial-gradient(circle at 74% 8%, #181C26 0%, #0D0F14 42%, #090A0D 76%);
+}
+
+/* Dark-mode call-sheet utility layer for pages sharing the Clapper Call Sheet classes */
+html[data-theme='dark'] .kc-sheet {
+  background-color: var(--kc-paper);
+  color: var(--kc-ink);
+  border-color: var(--kc-rule);
+}
+
+html[data-theme='dark'] .kc-sheet .bg-\[\#F4F2EC\] {
+  background-color: var(--kc-paper);
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#ECE9E0\] {
+  background-color: var(--kc-sand);
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#E3DFD3\] {
+  background-color: var(--kc-head);
+}
+html[data-theme='dark'] .kc-sheet .bg-white {
+  background-color: var(--kc-surface);
+}
+html[data-theme='dark'] .kc-sheet .text-\[\#111214\] {
+  color: var(--kc-ink);
+}
+html[data-theme='dark'] .kc-sheet .text-\[\#484A52\],
+html[data-theme='dark'] .kc-sheet .text-\[\#3C3E45\] {
+  color: var(--kc-body);
+}
+html[data-theme='dark'] .kc-sheet .text-\[\#5A5C64\] {
+  color: var(--kc-muted);
+}
+html[data-theme='dark'] .kc-sheet .text-\[\#0060CC\] {
+  color: var(--kc-accent-text);
+}
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\],
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/45,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/40,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/35,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/30,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/25,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/20,
+html[data-theme='dark'] .kc-sheet .border-\[\#111214\]\/15 {
+  border-color: var(--kc-rule);
+}
+html[data-theme='dark'] .kc-sheet .divide-\[\#111214\] > :not(:last-child),
+html[data-theme='dark'] .kc-sheet .divide-\[\#111214\]\/20 > :not(:last-child),
+html[data-theme='dark'] .kc-sheet .divide-\[\#111214\]\/15 > :not(:last-child) {
+  border-color: var(--kc-rule);
+}
+html[data-theme='dark'] .kc-sheet .placeholder-\[\#5A5C64\]::placeholder {
+  color: var(--kc-muted);
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#111214\] {
+  background-color: #0D0F14;
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#0060CC\],
+html[data-theme='dark'] .kc-sheet .hover\:bg-\[\#0060CC\]:hover {
+  background-color: var(--kc-btn);
+  color: #FFFFFF;
+}
+html[data-theme='dark'] .kc-sheet .hover\:bg-\[\#ECE9E0\]:hover,
+html[data-theme='dark'] .kc-sheet .hover\:bg-\[\#ECE9E0\]\/70:hover,
+html[data-theme='dark'] .kc-sheet .hover\:bg-white:hover,
+html[data-theme='dark'] .kc-sheet .hover\:bg-white\/70:hover,
+html[data-theme='dark'] .kc-sheet .hover\:bg-white\/60:hover {
+  background-color: #262B38;
+}
+html[data-theme='dark'] .kc-sheet .hover\:bg-\[\#111214\]:hover {
+  background-color: #F4F2EC;
+  color: #111214;
+}
+html[data-theme='dark'] .kc-sheet .border-b-\[5px\] {
+  border-bottom-color: #343A4B;
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#111214\]\/\[0\.04\] {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+html[data-theme='dark'] .kc-sheet .bg-\[\#111214\]\/10 {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Keep explicit interactive chat messenger mockups unaffected by page theme overrides */
+html[data-theme='dark'] .kc-sheet .kc-chat-preserve.bg-white {
+  background-color: #FFFFFF;
+  color: var(--ink-primary);
+}
+html[data-theme='dark'] .kc-sheet .kc-chat-preserve .bg-white {
+  background-color: #FFFFFF;
+}
+html[data-theme='dark'] .kc-sheet .kc-chat-preserve .kc-composer-bar {
+  background-color: var(--kc-paper);
+  color: var(--kc-ink);
+  border-color: var(--kc-rule);
+}
+html[data-theme='dark'] .kc-sheet .kc-chat-preserve .kc-composer-bar input {
+  background-color: var(--kc-surface);
+  color: var(--kc-ink);
+}
+
+.font-display {
+  font-family: 'Archivo Black', 'Archivo', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature diagonal film clapperboard strip matching the Clapper-Bubble logo */
+.clapper-strip {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    #0A84FF 0px,
+    #0A84FF 24px,
+    #111214 24px,
+    #111214 48px,
+    #6B4EFF 48px,
+    #6B4EFF 72px,
+    #111214 72px,
+    #111214 96px
+  );
+}
+
+:focus-visible {
+  outline: 2px solid #0060CC;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-muted) 42%, transparent);
+  border-radius: 12px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink-muted) 68%, transparent);
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink-muted) 48%, transparent);
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 2px solid #0060CC;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink-primary) 35%, transparent);
+  transition: transform 150ms ease;
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 2px solid #0060CC;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink-primary) 35%, transparent);
+}

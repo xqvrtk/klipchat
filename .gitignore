@@ -1,0 +1,18 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment secrets (NEVER commit .env.local!)
+.env
+.env.local
+.env.*.local
+
+# Editor & OS files
+.DS_Store
+*.log
+
+# Impeccable local developer overrides (keep PRODUCT.md, DESIGN.md, .impeccable/config.json, surfaces/, design.json committed)
+.impeccable/config.local.json
+.impeccable/hook.cache.json

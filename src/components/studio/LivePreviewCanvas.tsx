@@ -1,0 +1,521 @@
+import { AlertTriangle, Loader2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStudio } from '../../context/StudioContext';
+import {
+  scheduleBackgroundMusic,
+  scheduleMessageSfx,
+  scheduleSceneCutSfx,
+  scheduleStingerSfx,
+} from '../../lib/audioEngine';
+import { CanvasLayerCache, renderStudioFrame } from '../../lib/renderer';
+import { computeTimeline } from '../../lib/timeline';
+import { getVoiceAudioBuffer, prefetchProjectVoices } from '../../lib/ttsCache';
+import type { ComputedTimeline } from '../../types/klipchat';
+
+interface LivePreviewCanvasProps {
+  onOpenExport?: () => void;
+}
+
+const PREVIEW_W = 540;
+const PREVIEW_H = 960;
+const PREVIEW_FRAME_MS = 1000 / 30; // Smooth 30fps preview cap (export stays full 60fps!)
+
+function formatTime(sec: number): string {
+  const safe = Math.max(0, sec);
+  const mins = Math.floor(safe / 60);
+  const rem = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
+}
+
+export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCanvasProps) {
+  const {
+    project,
+    timeline,
+    currentTimeSec,
+    setCurrentTimeSec,
+    isPlaying,
+    setIsPlaying,
+    videoElRef,
+    imageCacheRef,
+    customMusicBuffer,
+  } = useStudio();
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scrubberRef = useRef<HTMLInputElement | null>(null);
+  const timeTextRef = useRef<HTMLSpanElement | null>(null);
+  const layerCacheRef = useRef<CanvasLayerCache>(new CanvasLayerCache());
+
+  // Mutable playhead + active timeline stored strictly in refs — ZERO React setState per frame!
+  const playheadRef = useRef<number>(currentTimeSec);
+  const activeTimelineRef = useRef<ComputedTimeline>(timeline);
+  const projectRef = useRef(project);
+  projectRef.current = project;
+
+  const [muted, setMuted] = useState(false);
+  const [warmingVoices, setWarmingVoices] = useState(false);
+
+  const liveAudioCtxRef = useRef<AudioContext | null>(null);
+  const liveMusicStopRef = useRef<(() => void) | null>(null);
+  const activeVoiceSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const prefetchedVoiceBuffersRef = useRef<Map<string, AudioBuffer>>(new Map());
+
+  const stopLiveAudio = useCallback(() => {
+    if (activeVoiceSourceRef.current) {
+      try {
+        activeVoiceSourceRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      activeVoiceSourceRef.current = null;
+    }
+    if (liveMusicStopRef.current) {
+      liveMusicStopRef.current();
+      liveMusicStopRef.current = null;
+    }
+    if (liveAudioCtxRef.current) {
+      liveAudioCtxRef.current.close().catch(() => {});
+      liveAudioCtxRef.current = null;
+    }
+  }, []);
+
+  const syncDomClock = useCallback((tSec: number, totalSec: number) => {
+    if (scrubberRef.current) {
+      scrubberRef.current.max = String(totalSec);
+      scrubberRef.current.value = String(Math.min(tSec, totalSec));
+    }
+    if (timeTextRef.current) {
+      timeTextRef.current.textContent = `${formatTime(tSec)} / ${formatTime(totalSec)}`;
+    }
+  }, []);
+
+  const drawAt = useCallback(
+    (tSec: number, tl: ComputedTimeline = activeTimelineRef.current) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return;
+      renderStudioFrame(
+        ctx,
+        PREVIEW_W,
+        PREVIEW_H,
+        projectRef.current,
+        tl,
+        tSec,
+        {
+          videoEl: videoElRef.current,
+          images: imageCacheRef.current,
+        },
+        layerCacheRef.current,
+      );
+    },
+    [imageCacheRef, videoElRef],
+  );
+
+  // Sync ref when user pauses, edits project, or clicks a message to jump
+  useEffect(() => {
+    if (!isPlaying) {
+      activeTimelineRef.current = timeline;
+      playheadRef.current = Math.min(currentTimeSec, timeline.totalDurationSec);
+      const vid = videoElRef.current;
+      if (vid && project.background.preset === 'custom' && Number.isFinite(vid.duration) && vid.duration > 0) {
+        const baseOffset = project.background.videoStartOffsetSec ?? 0;
+        vid.currentTime = (baseOffset + playheadRef.current * project.background.speed) % vid.duration;
+      }
+      syncDomClock(playheadRef.current, timeline.totalDurationSec);
+      drawAt(playheadRef.current, timeline);
+    }
+  }, [
+    currentTimeSec,
+    drawAt,
+    isPlaying,
+    project,
+    syncDomClock,
+    timeline,
+    videoElRef,
+  ]);
+
+  // Repaint paused canvas the instant a background video finishes loading or seeking
+  useEffect(() => {
+    const vid = videoElRef.current;
+    if (!vid || !project.background.customVideoUrl) return;
+    const onFrameReady = () => {
+      if (!isPlaying) {
+        drawAt(playheadRef.current, activeTimelineRef.current);
+      }
+    };
+    const onMeta = () => {
+      if (!isPlaying && Number.isFinite(vid.duration) && vid.duration > 0) {
+        const baseOffset = projectRef.current.background.videoStartOffsetSec ?? 0;
+        vid.currentTime = (baseOffset + playheadRef.current * projectRef.current.background.speed) % vid.duration;
+      }
+      onFrameReady();
+    };
+    vid.addEventListener('loadedmetadata', onMeta);
+    vid.addEventListener('loadeddata', onFrameReady);
+    vid.addEventListener('seeked', onFrameReady);
+    return () => {
+      vid.removeEventListener('loadedmetadata', onMeta);
+      vid.removeEventListener('loadeddata', onFrameReady);
+      vid.removeEventListener('seeked', onFrameReady);
+    };
+  }, [drawAt, isPlaying, project.background.customVideoUrl, videoElRef]);
+
+  // Ref-driven 30fps preview playback loop (0 React re-renders during playback!)
+  useEffect(() => {
+    if (!isPlaying) {
+      stopLiveAudio();
+      videoElRef.current?.pause();
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const startPlayback = async () => {
+      const currentProj = projectRef.current;
+      let playTimeline = timeline;
+      let audioCtx: AudioContext | null = null;
+
+      if (!muted) {
+        const AudioCtx =
+          window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        audioCtx = new AudioCtx();
+        liveAudioCtxRef.current = audioCtx;
+      }
+
+      // Pre-warm neural TTS audio buffers from IndexedDB/memory cache (or /api/tts)
+      if (!muted && currentProj.audio.voicesEnabled && audioCtx) {
+        setWarmingVoices(true);
+        try {
+          const { buffers, durations } = await prefetchProjectVoices(currentProj, timeline, audioCtx);
+          if (cancelled) return;
+          prefetchedVoiceBuffersRef.current = buffers;
+          if (buffers.size > 0) {
+            playTimeline = computeTimeline(currentProj, durations);
+          }
+        } catch {
+          // Graceful fallback if offline
+        } finally {
+          if (!cancelled) setWarmingVoices(false);
+        }
+      }
+
+      if (cancelled) return;
+
+      activeTimelineRef.current = playTimeline;
+      const startFrom =
+        playheadRef.current >= playTimeline.totalDurationSec - 0.12 ? 0 : playheadRef.current;
+      playheadRef.current = startFrom;
+
+      let lastTriggeredIdx = playTimeline.events.reduce(
+        (acc, ev, idx) => (ev.appearSec < startFrom ? idx : acc),
+        -1,
+      );
+      let lastSceneCutIdx = playTimeline.threadRanges.reduce(
+        (acc, r, idx) => (idx > 0 && r.startSec < startFrom ? idx : acc),
+        0,
+      );
+
+      const vid = videoElRef.current;
+      if (vid && currentProj.background.preset === 'custom') {
+        if (Number.isFinite(vid.duration) && vid.duration > 0) {
+          const baseOffset = currentProj.background.videoStartOffsetSec ?? 0;
+          vid.currentTime = (baseOffset + startFrom * currentProj.background.speed) % vid.duration;
+        }
+        vid.playbackRate = currentProj.background.speed;
+        vid.play().catch(() => {});
+      }
+
+      // Schedule background music with automatic ducking envelopes
+      if (!muted && audioCtx && audioCtx.state !== 'closed') {
+        const remainingDur = Math.max(0.5, playTimeline.totalDurationSec - startFrom);
+        const voiceWindows = playTimeline.events
+          .filter((ev) => ev.endSec > startFrom && ev.message.text.trim().length > 0)
+          .map((ev) => ({
+            start: Math.max(0, ev.appearSec - startFrom),
+            end: Math.max(0, ev.appearSec + ev.voiceDurationSec - startFrom),
+          }));
+
+        const musicHandle = scheduleBackgroundMusic(
+          audioCtx,
+          audioCtx.destination,
+          currentProj.audio.musicTrack,
+          remainingDur,
+          currentProj.audio.musicVolume,
+          currentProj.audio.musicDuckRatio,
+          voiceWindows,
+          customMusicBuffer,
+        );
+        liveMusicStopRef.current = musicHandle.stop;
+      }
+
+      const wallStart = performance.now();
+      let lastDrawWall = 0;
+
+      const tick = (now: number) => {
+        if (cancelled) return;
+        const nowSec = startFrom + (now - wallStart) / 1000;
+        playheadRef.current = nowSec;
+
+        if (nowSec >= playTimeline.totalDurationSec) {
+          playheadRef.current = playTimeline.totalDurationSec;
+          drawAt(playTimeline.totalDurationSec, playTimeline);
+          syncDomClock(playTimeline.totalDurationSec, playTimeline.totalDurationSec);
+          setCurrentTimeSec(playTimeline.totalDurationSec);
+          setIsPlaying(false);
+          return;
+        }
+
+        // Fire scene-cut whoosh, theme-matched message SFX, viral stingers & voiceovers right on beat
+        if (!muted) {
+          if (currentProj.audio.sfxEnabled && (currentProj.audio.sceneCutSfx ?? true) && audioCtx && audioCtx.state !== 'closed') {
+            for (let rIdx = lastSceneCutIdx + 1; rIdx < playTimeline.threadRanges.length; rIdx++) {
+              const range = playTimeline.threadRanges[rIdx];
+              if (range.startSec <= nowSec) {
+                lastSceneCutIdx = rIdx;
+                scheduleSceneCutSfx(audioCtx, audioCtx.destination, audioCtx.currentTime, currentProj.audio.sfxVolume);
+              } else {
+                break;
+              }
+            }
+          }
+
+          for (let i = lastTriggeredIdx + 1; i < playTimeline.events.length; i++) {
+            const ev = playTimeline.events[i];
+            if (ev.appearSec <= nowSec) {
+              lastTriggeredIdx = i;
+
+              if (currentProj.audio.sfxEnabled && audioCtx && audioCtx.state !== 'closed') {
+                scheduleMessageSfx(
+                  audioCtx,
+                  audioCtx.destination,
+                  audioCtx.currentTime,
+                  ev.message.role,
+                  currentProj.audio.sfxVolume,
+                  currentProj.audio.sfxPack ?? 'auto',
+                  currentProj.theme,
+                );
+                if (ev.message.sfxStinger && ev.message.sfxStinger !== 'none') {
+                  scheduleStingerSfx(
+                    audioCtx,
+                    audioCtx.destination,
+                    audioCtx.currentTime,
+                    ev.message.sfxStinger,
+                    currentProj.audio.sfxVolume,
+                  );
+                }
+              }
+
+              if (currentProj.audio.voicesEnabled && ev.message.text.trim()) {
+                const cachedBuf = prefetchedVoiceBuffersRef.current.get(ev.message.id);
+                if (cachedBuf && audioCtx && audioCtx.state !== 'closed') {
+                  if (activeVoiceSourceRef.current) {
+                    try {
+                      activeVoiceSourceRef.current.stop();
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  const src = audioCtx.createBufferSource();
+                  const g = audioCtx.createGain();
+                  g.gain.value = currentProj.audio.voiceVolume;
+                  src.buffer = cachedBuf;
+                  src.connect(g);
+                  g.connect(audioCtx.destination);
+                  src.start();
+                  activeVoiceSourceRef.current = src;
+                } else if (audioCtx && audioCtx.state !== 'closed') {
+                  // On-demand fetch fallback if cache missed
+                  const threadVoice = currentProj.threads[ev.threadIndex]?.voiceId;
+                  const voiceId =
+                    ev.message.voiceId ||
+                    (ev.message.role === 'sender'
+                      ? currentProj.audio.senderVoice
+                      : threadVoice || currentProj.audio.receiverVoice);
+                  getVoiceAudioBuffer(
+                    ev.message.text,
+                    voiceId,
+                    currentProj.audio.voiceRate,
+                    audioCtx,
+                    currentProj.audio.voiceModel || 'eleven_multilingual_v2',
+                    currentProj.audio.voiceStyle || 'dramatic',
+                  )
+                    .then((buf) => {
+                      if (cancelled || !buf || !audioCtx || audioCtx.state === 'closed') return;
+                      prefetchedVoiceBuffersRef.current.set(ev.message.id, buf);
+                      const src = audioCtx.createBufferSource();
+                      const g = audioCtx.createGain();
+                      g.gain.value = currentProj.audio.voiceVolume;
+                      src.buffer = buf;
+                      src.connect(g);
+                      g.connect(audioCtx.destination);
+                      src.start();
+                      activeVoiceSourceRef.current = src;
+                    })
+                    .catch(() => {});
+                }
+              }
+            } else {
+              break;
+            }
+          }
+        }
+
+        // Throttle canvas repaints & DOM scrubber updates to crisp 30fps (zero React setState!)
+        if (now - lastDrawWall >= PREVIEW_FRAME_MS) {
+          lastDrawWall = now;
+          drawAt(nowSec, playTimeline);
+          syncDomClock(nowSec, playTimeline.totalDurationSec);
+        }
+
+        rafId = requestAnimationFrame(tick);
+      };
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    void startPlayback();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      setWarmingVoices(false);
+      stopLiveAudio();
+      videoElRef.current?.pause();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, muted]);
+
+  const togglePlay = () => {
+    if (isPlaying) {
+      // Commit final playhead to React state only once on pause
+      setCurrentTimeSec(playheadRef.current);
+      setIsPlaying(false);
+      return;
+    }
+    if (playheadRef.current >= activeTimelineRef.current.totalDurationSec - 0.12) {
+      playheadRef.current = 0;
+      setCurrentTimeSec(0);
+    }
+    setIsPlaying(true);
+  };
+
+  const restart = () => {
+    setIsPlaying(false);
+    playheadRef.current = 0;
+    setCurrentTimeSec(0);
+    setTimeout(() => setIsPlaying(true), 20);
+  };
+
+  const handleScrub = (val: number) => {
+    if (isPlaying) setIsPlaying(false);
+    playheadRef.current = val;
+    syncDomClock(val, activeTimelineRef.current.totalDurationSec);
+    drawAt(val, activeTimelineRef.current);
+  };
+
+  return (
+    <div className="flex w-full max-w-[360px] flex-col items-center">
+      {/* Tall 9:16 Live Preview Canvas matching twin-pillar Image 2 layout */}
+      <div className="relative w-full overflow-hidden rounded-[20px] border-2 border-[#111214] bg-black shadow-[0_22px_50px_rgba(17,18,20,0.22)]">
+        <canvas
+          ref={canvasRef}
+          width={PREVIEW_W}
+          height={PREVIEW_H}
+          onClick={togglePlay}
+          className="block aspect-[9/16] w-full cursor-pointer bg-[#050608]"
+          aria-label="9:16 live texting video preview canvas"
+        />
+
+        {warmingVoices && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 flex items-center justify-center gap-2 rounded-md border border-white/15 bg-[#111214]/95 px-3 py-2 text-xs font-semibold text-white">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0A84FF]" />
+            Loading AI voices…
+          </div>
+        )}
+
+        {!isPlaying && !warmingVoices && (
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label="Play preview"
+            className="group absolute inset-0 flex items-center justify-center bg-black/10 transition-colors hover:bg-black/20"
+          >
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/35 bg-[#111214]/85 text-white shadow-lg transition-transform group-hover:scale-105">
+              <Play className="ml-0.5 h-6 w-6 fill-current" />
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Ultra-clean minimal transport strip directly below 9:16 preview (exact Image 2 layout!) */}
+      <div className="mt-3 w-full space-y-2">
+        <div className="relative">
+          <input
+            ref={scrubberRef}
+            type="range"
+            min={0}
+            max={timeline.totalDurationSec}
+            step={0.05}
+            defaultValue={currentTimeSec}
+            onChange={(e) => handleScrub(parseFloat(e.target.value))}
+            onPointerUp={(e) => setCurrentTimeSec(parseFloat(e.currentTarget.value))}
+            aria-label="Timeline scrubber"
+            className="w-full"
+          />
+          {timeline.threadRanges.slice(1).map((r) => {
+            const pct = (r.startSec / timeline.totalDurationSec) * 100;
+            return (
+              <span
+                key={r.threadId}
+                style={{ left: `${pct}%` }}
+                className="pointer-events-none absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-[#0060CC]"
+                title="Chat switch"
+              />
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+              className="flex h-8 w-8 items-center justify-center rounded border-2 border-[#111214] bg-[#111214] text-[#F4F2EC] transition-colors hover:border-[#0060CC] hover:bg-[#0060CC]"
+            >
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
+            </button>
+            <button
+              type="button"
+              onClick={restart}
+              aria-label="Restart preview"
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#111214]/35 bg-[#F4F2EC] text-[#111214] transition-colors hover:border-[#111214] hover:bg-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMuted((m) => !m)}
+              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+              className="flex h-8 w-8 items-center justify-center rounded border border-[#111214]/35 bg-[#F4F2EC] text-[#111214] transition-colors hover:border-[#111214] hover:bg-white"
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5 text-red-700" /> : <Volume2 className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+
+          <span ref={timeTextRef} className="font-mono-tech text-xs font-semibold text-[#484A52] tabular-nums">
+            {formatTime(currentTimeSec)} / {formatTime(timeline.totalDurationSec)}
+          </span>
+        </div>
+
+        {!project.background.customVideoUrl && (
+          <div className="flex items-center gap-2 rounded border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-warn-text)]">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span>No background clip yet — upload your 9:16 gameplay video in Background.</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
