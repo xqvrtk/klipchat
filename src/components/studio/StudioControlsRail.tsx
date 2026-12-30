@@ -1227,13 +1227,23 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     <div className="relative min-w-0 flex-1">
                       <input
                         id="rail-elevenlabs-key"
-                        type={showApiKey ? 'text' : 'password'}
+                        name="elevenlabs_api_token"
+                        type="text"
+                        inputMode="text"
                         value={apiKeyInput}
                         onChange={(e) => handleApiKeyChange(e.target.value)}
                         placeholder="sk_..."
                         autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
                         spellCheck={false}
-                        className="font-mono-tech w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] py-1.5 pr-7 pl-2 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none"
+                        data-1p-ignore="true"
+                        data-lpignore="true"
+                        data-bwignore="true"
+                        data-form-type="other"
+                        className={`font-mono-tech w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] py-1.5 pr-7 pl-2 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none ${
+                          showApiKey ? '' : 'kc-secret-mask'
+                        }`}
                       />
                       <button
                         type="button"

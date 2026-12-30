@@ -53,9 +53,10 @@ export function detectMessageMood(
   const upperLetters = text.match(/[A-Z]/g) ?? [];
   const upperRatio = letters.length > 0 ? upperLetters.length / letters.length : 0;
   const isAllCaps = letters.length >= 4 && upperRatio >= 0.6;
+  const hasUrgentCapsWord = /\b[A-Z]{4,}\b/.test(text);
 
   if (isAllCaps && /\?/.test(text)) return 'shocked';
-  if (isAllCaps || /!!/.test(text)) return 'angry';
+  if (isAllCaps || /!!/.test(text) || hasUrgentCapsWord) return 'angry';
 
   // 3. Natural conversational phrase cues
   if (/\b(oh no|wait\.{2,}|maybe\?|bro stop|hold on|uh oh|scared)\b/.test(lower)) return 'worried';
