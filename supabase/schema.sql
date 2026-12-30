@@ -450,7 +450,18 @@ create policy "Users CRUD own projects"
   with check (auth.uid() = user_id);
 
 grant select on public.poll_vote_totals to anon, authenticated;
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.generate_referral_code() from public, anon, authenticated;
+
+revoke execute on function public.vote_feature_and_claim_credit(text) from public, anon;
 grant execute on function public.vote_feature_and_claim_credit(text) to authenticated;
+
+revoke execute on function public.consume_export_credit(text) from public, anon;
 grant execute on function public.consume_export_credit(text) to authenticated;
+
+revoke execute on function public.claim_referral_code(text) from public, anon;
 grant execute on function public.claim_referral_code(text) to authenticated;
-revoke execute on function public.grant_purchased_credits(uuid, integer, text, text, integer, text, jsonb) from anon, authenticated;
+
+revoke execute on function public.grant_purchased_credits(uuid, integer, text, text, integer, text, jsonb) from public, anon, authenticated;
+grant execute on function public.grant_purchased_credits(uuid, integer, text, text, integer, text, jsonb) to service_role;

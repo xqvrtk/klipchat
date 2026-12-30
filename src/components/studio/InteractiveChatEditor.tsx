@@ -318,7 +318,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
     <div className="flex w-full max-w-[384px] flex-col">
       {/* Tall Vertical Interactive Messenger Card (NO phone status bar/bezel!) */}
       <div
-        className={`flex h-[600px] w-full flex-col overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] shadow-[0_24px_56px_rgba(0,0,0,0.45)] ${chatSurfaceClass}`}
+        className={`flex h-[min(56dvh,470px)] w-full flex-col overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] shadow-[0_24px_56px_rgba(0,0,0,0.45)] lg:h-[600px] ${chatSurfaceClass}`}
         style={theme === 'custom' ? { backgroundColor: custom.cardBg, color: custom.recvText } : undefined}
       >
         {/* Messenger Contact Header */}
@@ -794,7 +794,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setSelectedMsgId(id);
                 setTimeout(() => selectedInputRef.current?.focus(), 20);
               }}
-              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
+              className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
             >
               Insert above
             </button>
@@ -809,7 +809,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setSelectedMsgId(id);
                 setTimeout(() => selectedInputRef.current?.focus(), 20);
               }}
-              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]"
+              className="min-h-[36px] rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] sm:min-h-0"
             >
               Insert below
             </button>
@@ -818,7 +818,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               disabled={selectedIndex <= 0}
               onClick={() => moveMessage(selectedMsg.id, 'up')}
               aria-label="Move message up"
-              className="inline-flex items-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -827,7 +827,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               disabled={selectedIndex >= activeThread.messages.length - 1}
               onClick={() => moveMessage(selectedMsg.id, 'down')}
               aria-label="Move message down"
-              className="inline-flex items-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] disabled:opacity-40 sm:h-auto sm:w-auto sm:p-1.5"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -841,7 +841,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 deleteMessage(selectedMsg.id);
                 setSelectedMsgId(nextCandidate);
               }}
-              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-err-text)] transition-opacity hover:opacity-85"
+              className="ml-auto inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-err-text)] transition-opacity hover:opacity-85 sm:min-h-0"
             >
               <Trash2 className="h-3 w-3" />
               Delete

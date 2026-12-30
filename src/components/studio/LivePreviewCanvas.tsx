@@ -443,7 +443,7 @@ export function LivePreviewCanvas() {
   };
 
   return (
-    <div className="flex w-full max-w-[360px] flex-col items-center">
+    <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[360px]">
       {/* Tall 9:16 Live Preview: Hardware-accelerated <video> behind crisp 720x1280 transparent chat <canvas> */}
       <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[22px] border border-[var(--kc-border-strong)] bg-[#08080B] shadow-[0_24px_56px_rgba(0,0,0,0.52)]">
         {hasNativeVideoBg && (
@@ -529,30 +529,30 @@ export function LivePreviewCanvas() {
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 sm:gap-1.5">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] sm:h-8 sm:w-8"
             >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
+              {isPlaying ? <Pause className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <Play className="ml-0.5 h-4 w-4 fill-current sm:h-3.5 sm:w-3.5" />}
             </button>
             <button
               type="button"
               onClick={restart}
               aria-label="Restart preview"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)] sm:h-8 sm:w-8"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)] sm:h-8 sm:w-8"
             >
-              {muted ? <VolumeX className="h-3.5 w-3.5 text-[var(--kc-err-text)]" /> : <Volume2 className="h-3.5 w-3.5" />}
+              {muted ? <VolumeX className="h-4 w-4 text-[var(--kc-err-text)] sm:h-3.5 sm:w-3.5" /> : <Volume2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
             </button>
           </div>
 

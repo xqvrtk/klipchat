@@ -64,19 +64,19 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     <div className="mx-auto max-w-[1220px] space-y-8 px-4 pt-6 pb-16 sm:space-y-10 sm:px-6 sm:pt-9">
       {/* Subtle Verified Spec Ribbon */}
       <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)] font-mono-tech text-[11px] lg:grid-cols-4">
-        <div className="flex items-center justify-between gap-2 border-r border-b border-[var(--kc-border)] px-4 py-2.5 lg:border-b-0">
+        <div className="flex flex-col items-start gap-0.5 border-r border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-b-0">
           <span className="text-[var(--kc-muted)]">FORMAT</span>
           <span className="font-semibold text-[var(--kc-ink)]">9:16 Vertical</span>
         </div>
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2.5 lg:border-r lg:border-b-0">
+        <div className="flex flex-col items-start gap-0.5 border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-r lg:border-b-0">
           <span className="text-[var(--kc-muted)]">EXPORT</span>
           <span className="font-semibold text-[var(--kc-ink)] tabular-nums">720p · 1080p · 4K</span>
         </div>
-        <div className="flex items-center justify-between gap-2 border-r border-[var(--kc-border)] px-4 py-2.5">
+        <div className="flex flex-col items-start gap-0.5 border-r border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
           <span className="text-[var(--kc-muted)]">VOICES</span>
           <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · BYOK</span>
         </div>
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+        <div className="flex flex-col items-start gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
           <span className="text-[var(--kc-muted)]">WATERMARK</span>
           <span className="font-semibold text-[var(--kc-ok-text)]">None · Clean</span>
         </div>
@@ -119,7 +119,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                           setActiveCueMsgId(row.id);
                           setSeekSignal({ timeSec: row.appearSec, nonce: Date.now() });
                         }}
-                        className={`grid w-full grid-cols-[82px_1fr_56px] items-center gap-3 px-4 py-2.5 text-left transition-colors ${
+                        className={`grid w-full grid-cols-[68px_1fr_auto] items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors sm:grid-cols-[82px_1fr_56px] sm:gap-3 sm:px-4 ${
                           active
                             ? 'bg-[var(--kc-accent-soft)]'
                             : 'hover:bg-[var(--kc-surface-3)]/70'
@@ -146,19 +146,19 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             <div className="mt-7">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <button
                   id="primary-cta"
                   type="button"
                   onClick={() => onNavigate('studio')}
-                  className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                  className="kc-btn-primary group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:w-auto"
                 >
                   <Play className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110" />
                   Open Studio — Free
                 </button>
                 <a
                   href="#poll"
-                  className="kc-btn-secondary group inline-flex items-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+                  className="kc-btn-secondary group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
                 >
                   Vote for +1 Free Credit
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />

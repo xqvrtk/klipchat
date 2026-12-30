@@ -163,7 +163,7 @@ export function FeaturePollSection() {
                     style={{ width: `${pct}%` }}
                   />
 
-                  <div className="relative flex items-start justify-between gap-3.5">
+                  <div className="relative flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3.5">
                     <div className="flex items-start gap-3">
                       <span
                         className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
@@ -180,7 +180,7 @@ export function FeaturePollSection() {
                           ))}
                       </span>
 
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-[var(--kc-ink)]">{opt.label}</span>
                           <span className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2 py-0.5 font-mono-tech text-[11px] font-semibold text-[var(--kc-muted)]">
@@ -192,11 +192,11 @@ export function FeaturePollSection() {
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full border px-2.5 py-1 font-mono-tech text-[11px] font-semibold tabular-nums ${
+                      className={`self-start rounded-full border px-2.5 py-1 font-mono-tech text-[11px] font-semibold tabular-nums sm:shrink-0 ${
                         isPicked
                           ? 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-accent-text)]'
                           : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)]'
-                      }`}
+                      } ml-[30px] sm:ml-0`}
                     >
                       {pct}% · {count}
                     </span>

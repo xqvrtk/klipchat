@@ -44,22 +44,23 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 pt-4 pb-10 sm:px-6 sm:pt-5 sm:pb-12">
+    <div className="mx-auto max-w-[1560px] px-2.5 pt-3 pb-24 sm:px-6 sm:pt-5 lg:pb-12">
       <main className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
-        {/* Top Project Bar */}
-        <div className="flex flex-col gap-2.5 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:flex-1 sm:gap-3">
+        {/* Top Project Bar — compact 1-row bar on mobile, full bar on desktop */}
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-2.5 sm:flex-wrap sm:gap-2.5 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap sm:gap-3">
             <input
               type="text"
               value={project.title}
               onChange={(e) => updateProject({ title: e.target.value })}
               aria-label="Project title"
-              className="font-display w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-base tracking-[-0.02em] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border)] focus:border-[var(--kc-accent-border)] focus:bg-[var(--kc-input)] focus:outline-none sm:max-w-[260px]"
+              className="font-display min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-base tracking-[-0.02em] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border)] focus:border-[var(--kc-accent-border)] focus:bg-[var(--kc-input)] focus:outline-none sm:max-w-[260px]"
             />
 
             <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--kc-ok-text)]">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Saved locally
+              <span className="hidden sm:inline">Saved locally</span>
+              <span className="sm:hidden">Saved</span>
             </span>
 
             {!project.background.customVideoUrl && (
@@ -67,11 +68,12 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                 <button
                   type="button"
                   onClick={() => quickBgInputRef.current?.click()}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-warn-text)] transition-opacity hover:opacity-90"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-warn-text)] transition-opacity hover:opacity-90"
                   title="Reminder: Upload your 9:16 gameplay or parkour background clip"
                 >
                   <AlertTriangle className="h-3 w-3 shrink-0" />
-                  Add background clip
+                  <span className="hidden sm:inline">Add background clip</span>
+                  <span className="sm:hidden">Add clip</span>
                 </button>
                 <input
                   ref={quickBgInputRef}
@@ -104,56 +106,22 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   resetProject();
                 }
               }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+              aria-label="Reset studio to default story"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 text-xs font-semibold text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)] sm:h-auto sm:px-3.5 sm:py-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
+              <span className="hidden sm:inline">Reset</span>
             </button>
 
             <button
               type="button"
               onClick={() => setExportOpen(true)}
-              className="kc-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--kc-accent)] px-4.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:flex-none"
+              className="kc-btn-primary hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--kc-accent)] px-4.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] lg:inline-flex"
             >
               <Download className="h-3.5 w-3.5" />
               Export {(project.exportResolution ?? '1080p').toUpperCase()}
             </button>
           </div>
-        </div>
-
-        {/* Mobile Workspace Switcher (< 1024px) */}
-        <div
-          role="tablist"
-          aria-label="Mobile editor workspace switcher"
-          className="grid grid-cols-3 border-b border-[var(--kc-border)] bg-[var(--kc-surface-2)] lg:hidden"
-        >
-          {(
-            [
-              { id: 'chat', label: 'Chat', icon: MessageSquareText },
-              { id: 'controls', label: 'Controls', icon: SlidersHorizontal },
-              { id: 'preview', label: 'Preview', icon: Eye },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = mobilePane === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMobilePane(tab.id)}
-                className={`inline-flex items-center justify-center gap-1.5 border-r border-[var(--kc-border)] py-3 text-xs font-semibold last:border-r-0 ${
-                  active
-                    ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
         </div>
 
         {/* Main Workspace: Left Fixed Controls Rail | Wide Open Twin-Pillar Stage */}
@@ -173,15 +141,15 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
               mobilePane === 'controls' ? 'hidden' : 'flex'
             } flex-col bg-[var(--kc-bg-elevated)] lg:flex lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto`}
           >
-            {/* Stage Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-4 py-2.5 sm:px-6">
-              <div className="flex flex-wrap items-center gap-2">
+            {/* Stage Toolbar — single swipeable pill row on mobile, wrapped bar on desktop */}
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-2 sm:px-6 sm:py-2.5">
+              <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible">
                 {/* Creem-style Segmented Toggle: Chat | Paste script */}
-                <div className="inline-flex rounded-full border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                <div className="inline-flex shrink-0 rounded-full border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                   <button
                     type="button"
                     onClick={() => setCenterMode('chat')}
-                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors lg:py-1 ${
                       centerMode === 'chat'
                         ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                         : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
@@ -192,7 +160,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   <button
                     type="button"
                     onClick={() => setCenterMode('script')}
-                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors lg:py-1 ${
                       centerMode === 'script'
                         ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                         : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
@@ -203,7 +171,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                 </div>
 
                 {/* Chat Tabs */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5 lg:flex-wrap">
                   {project.threads.map((t, idx) => {
                     const active = t.id === activeThread.id;
                     return (
@@ -211,7 +179,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                         key={t.id}
                         type="button"
                         onClick={() => handleSelectThread(t.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors lg:py-1 ${
                           active
                             ? 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-ink)]'
                             : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-body)] hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]'
@@ -233,7 +201,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                     <button
                       type="button"
                       onClick={() => addThread(`Friend ${project.threads.length + 1}`, 'LATER THAT DAY')}
-                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--kc-border-strong)] px-3 py-1 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-accent-border)] hover:text-[var(--kc-ink)]"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-[var(--kc-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-accent-border)] hover:text-[var(--kc-ink)] lg:py-1"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add chat
@@ -269,8 +237,8 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
             </div>
 
             {/* Open Twin-Pillar Stage */}
-            <div className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
-              <div className="mx-auto grid max-w-[960px] grid-cols-1 items-start justify-items-center gap-8 lg:grid-cols-2 lg:gap-10">
+            <div className="flex-1 px-3 py-4 sm:px-8 sm:py-8">
+              <div className="mx-auto grid max-w-[960px] grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-2 lg:gap-10">
                 <div
                   className={`${
                     mobilePane === 'preview' ? 'hidden lg:flex' : 'flex'
@@ -291,6 +259,50 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
           </div>
         </div>
       </main>
+
+      {/* Thumb-Zone Mobile Bottom Dock (< 1024px) */}
+      <nav
+        aria-label="Mobile studio controls"
+        className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-[var(--kc-border-strong)] bg-[var(--kc-surface)]/95 px-2.5 pt-2 backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1.5">
+          {(
+            [
+              { id: 'chat', label: 'Chat', icon: MessageSquareText },
+              { id: 'controls', label: 'Style', icon: SlidersHorizontal },
+              { id: 'preview', label: 'Preview', icon: Eye },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = mobilePane === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setMobilePane(tab.id)}
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-[var(--kc-accent-soft)] text-[var(--kc-accent-text)]'
+                    : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="kc-btn-primary flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-full bg-[var(--kc-accent)] px-2 py-1.5 text-[11px] font-semibold text-[var(--kc-accent-fg)]"
+          >
+            <Download className="h-4 w-4" />
+            <span>Export</span>
+          </button>
+        </div>
+      </nav>
 
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} onGoToPricing={onGoToPricing} />
     </div>

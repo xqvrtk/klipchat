@@ -191,11 +191,11 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
           </div>
 
           {/* Primary & Secondary Actions */}
-          <div className="mt-7 flex flex-wrap items-center gap-2.5">
+          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => onNavigate('studio')}
-              className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+              className="kc-btn-primary group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:w-auto"
             >
               <Film className="h-4 w-4" />
               Open Studio & Export
@@ -205,7 +205,7 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             <button
               type="button"
               onClick={handleCopyPartnerLink}
-              className="kc-btn-secondary inline-flex items-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+              className="kc-btn-secondary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
             >
               {copiedRef ? <Check className="h-4 w-4 text-[var(--kc-ok-text)]" /> : <Copy className="h-4 w-4" />}
               {copiedRef ? 'Partner Link Copied' : 'Copy 20% Partner Link'}
@@ -214,7 +214,7 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('landing')}
-              className="rounded-full px-3.5 py-2.5 text-sm font-medium text-[var(--kc-body)] transition-colors hover:text-[var(--kc-ink)]"
+              className="w-full rounded-full px-3.5 py-2.5 text-center text-sm font-medium text-[var(--kc-body)] transition-colors hover:text-[var(--kc-ink)] sm:w-auto"
             >
               Back to Home
             </button>

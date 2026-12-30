@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, Cpu, Download, Sparkles, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Cpu, Download, Share2, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStudio } from '../../context/StudioContext';
@@ -44,8 +44,39 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
   const [result, setResult] = useState<ExportResult | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [canShareFile, setCanShareFile] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!result) {
+      setCanShareFile(false);
+      return;
+    }
+    try {
+      const file = new File([result.blob], result.filename, {
+        type: result.blob.type || (result.extension === 'mp4' ? 'video/mp4' : 'video/webm'),
+      });
+      setCanShareFile(Boolean(navigator.canShare && navigator.canShare({ files: [file] })));
+    } catch {
+      setCanShareFile(false);
+    }
+  }, [result]);
+
+  const handleNativeShare = async () => {
+    if (!result) return;
+    try {
+      const file = new File([result.blob], result.filename, {
+        type: result.blob.type || (result.extension === 'mp4' ? 'video/mp4' : 'video/webm'),
+      });
+      await navigator.share({
+        title: project.title,
+        files: [file],
+      });
+    } catch {
+      // User dismissed native share sheet
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -135,9 +166,10 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
-      className="kc-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="kc-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="kc-modal-panel w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
+      <div className="kc-modal-panel pb-safe max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)] sm:rounded-2xl sm:p-6">
+        <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-[var(--kc-border-strong)] sm:hidden" />
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="export-modal-title" className="font-display text-2xl tracking-[-0.025em] text-[var(--kc-ink)]">
@@ -323,14 +355,30 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   </p>
                 </div>
               </div>
-              <a
-                href={downloadUrl}
-                download={result.filename}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download
-              </a>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {canShareFile && (
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="kc-btn-primary inline-flex items-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </button>
+                )}
+                <a
+                  href={downloadUrl}
+                  download={result.filename}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    canShareFile
+                      ? 'border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] text-[var(--kc-ink)] hover:bg-[var(--kc-surface-2)]'
+                      : 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]'
+                  }`}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download
+                </a>
+              </div>
             </div>
             {result.resolutionNote && (
               <p className="text-[11px] text-[var(--kc-ok-text)]">{result.resolutionNote}</p>

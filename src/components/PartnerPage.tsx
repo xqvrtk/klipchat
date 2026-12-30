@@ -145,8 +145,8 @@ export function PartnerPage({ onNavigate }: PartnerPageProps) {
           />
           <div className="mt-2 flex justify-between font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
             <span>10 sales ($20)</span>
-            <span>250 sales ($500)</span>
-            <span>500 sales ($1,000)</span>
+            <span className="hidden sm:inline">250 sales ($500)</span>
+            <span className="hidden sm:inline">500 sales ($1,000)</span>
             <span>1,000 sales ($2,000)</span>
           </div>
         </div>

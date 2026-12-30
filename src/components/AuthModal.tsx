@@ -74,9 +74,10 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="kc-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="kc-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="kc-modal-panel relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
+      <div className="kc-modal-panel pb-safe relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)] sm:rounded-2xl sm:p-6">
+        <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-[var(--kc-border-strong)] sm:hidden" />
         <button
           type="button"
           onClick={closeAuthModal}

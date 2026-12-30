@@ -129,11 +129,22 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-1.5 md:hidden">
+          {profile && (
+            <button
+              type="button"
+              onClick={() => navClick('landing', '#pricing')}
+              className="font-mono-tech inline-flex h-9 items-center gap-1 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-2.5 text-xs font-semibold text-[var(--kc-ink)] tabular-nums"
+              aria-label={`${profile.credits} export credits`}
+            >
+              <Coins className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+              {profile.credits}
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleSiteTheme}
             aria-label={`Switch site to ${siteTheme === 'dark' ? 'light' : 'dark'} mode`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
           >
             {siteTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -141,7 +152,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button
               type="button"
               onClick={() => navClick('studio')}
-              className="h-9 rounded-full bg-[var(--kc-accent)] px-3.5 text-xs font-semibold text-[var(--kc-accent-fg)]"
+              className="kc-btn-primary h-10 rounded-full bg-[var(--kc-accent)] px-4 text-xs font-semibold text-[var(--kc-accent-fg)]"
             >
               Studio
             </button>
@@ -150,7 +161,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -163,35 +174,35 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button
               type="button"
               onClick={() => navClick('studio')}
-              className="rounded-lg px-3 py-2 text-left text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-2)]"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-2)]"
             >
               Open Studio Editor
             </button>
             <button
               type="button"
               onClick={() => navClick('how-it-works')}
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
             >
               How it works
             </button>
             <button
               type="button"
               onClick={() => navClick('landing', '#poll')}
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
             >
               Roadmap Poll (+1 Credit)
             </button>
             <button
               type="button"
               onClick={() => navClick('landing', '#pricing')}
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
             >
               Pricing
             </button>
             <button
               type="button"
               onClick={() => navClick('partner')}
-              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
             >
               Partners (20%)
             </button>
