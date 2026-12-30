@@ -150,10 +150,19 @@ function loadInitialProject(): StudioProject {
       const sender = normalizeVoice(rawAudio.senderVoice, 'adam');
       const receiver = normalizeVoice(rawAudio.receiverVoice, 'jessica');
       const rawModel = rawAudio.voiceModel;
+      const alreadyMigratedV3 = rawAudio.voiceEngineV3Migrated === true;
+      const validModels = new Set<ElevenLabsModelId>([
+        'eleven_v3',
+        'eleven_multilingual_v2',
+        'eleven_turbo_v2_5',
+        'eleven_flash_v2_5',
+      ]);
       const voiceModel: ElevenLabsModelId =
-        rawModel === 'eleven_turbo_v2_5' || rawModel === 'eleven_flash_v2_5'
-          ? rawModel
-          : 'eleven_multilingual_v2';
+        alreadyMigratedV3 && typeof rawModel === 'string' && validModels.has(rawModel as ElevenLabsModelId)
+          ? (rawModel as ElevenLabsModelId)
+          : rawModel === 'eleven_turbo_v2_5' || rawModel === 'eleven_flash_v2_5'
+            ? rawModel
+            : 'eleven_v3';
       const rawStyle = rawAudio.voiceStyle;
       const voiceStyle =
         rawStyle === 'natural' || rawStyle === 'calm' ? rawStyle : 'dramatic';
@@ -166,6 +175,7 @@ function loadInitialProject(): StudioProject {
       parsed.audio = {
         voicesEnabled: typeof rawAudio.voicesEnabled === 'boolean' ? rawAudio.voicesEnabled : !legacyOff,
         voiceModel,
+        voiceEngineV3Migrated: true,
         voiceStyle,
         senderVoice: sender,
         receiverVoice: receiver,

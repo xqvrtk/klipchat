@@ -265,7 +265,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
       role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
     const sample =
       role === 'sender'
-        ? "Babe where's our dog Max? It's 2 PM and very hot outside!"
+        ? "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
         : 'Relax, I literally left him there for ten minutes, nothing crazy.';
     try {
       const ok = await previewBuiltInVoice(
@@ -273,7 +273,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         sample,
         audio.voiceRate,
         audio.voiceVolume,
-        audio.voiceModel || 'eleven_multilingual_v2',
+        audio.voiceModel || 'eleven_v3',
         audio.voiceStyle || 'dramatic',
       );
       if (!ok) {
@@ -286,7 +286,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
   const applyViralVoicePreset = () => {
     updateAudio({
-      voiceModel: 'eleven_multilingual_v2',
+      voiceModel: 'eleven_v3',
       voiceStyle: 'dramatic',
       senderVoice: 'adam',
       receiverVoice: 'jessica',
@@ -294,7 +294,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     });
     updateThread(activeThread.id, { voiceId: 'jessica' });
     setPreviewError(null);
-    setGenStatusNote('Loaded Adam + Jessica (Multilingual v2 · Dramatic).');
+    setGenStatusNote('Loaded Adam + Jessica (Eleven v3 · Expressive Shouting).');
   };
 
   const handleGenerateAllLines = async () => {
@@ -1178,7 +1178,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     type="button"
                     onClick={applyViralVoicePreset}
                     className="font-bold text-[#0060CC] hover:underline"
-                    title="Reset voices to Multilingual v2 Dramatic (Adam + Jessica at 1.00x)"
+                    title="Reset voices to Eleven v3 Expressive Shouting (Adam + Jessica)"
                   >
                     Use video voices
                   </button>
@@ -1191,7 +1191,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </label>
                   <select
                     id="rail-voice-model"
-                    value={audio.voiceModel || 'eleven_multilingual_v2'}
+                    value={audio.voiceModel || 'eleven_v3'}
                     onChange={(e) => updateAudio({ voiceModel: e.target.value as ElevenLabsModelId })}
                     className="w-full rounded border border-[#111214]/40 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111214]"
                   >
@@ -1201,6 +1201,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       </option>
                     ))}
                   </select>
+                  <p className="mt-1 text-[11px] leading-snug text-[#5A5C64]">
+                    {(audio.voiceModel || 'eleven_v3') === 'eleven_v3'
+                      ? 'ALL-CAPS lines & capped words auto-shout with Eleven v3. Click any bubble to force Shout or Whisper.'
+                      : 'Switch to Eleven v3 above for true vocal shouting and whispering on ALL-CAPS words.'}
+                  </p>
                 </div>
 
                 {/* Expressive Delivery Style */}
@@ -1358,7 +1363,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     <div className="mb-1 flex justify-between text-[11px]">
                       <span className="font-semibold text-[#484A52]">Speed</span>
                       <span className="font-mono-tech font-bold text-[#111214] tabular-nums">
-                        {audio.voiceRate.toFixed(2)}x
+                        {(audio.voiceModel || 'eleven_v3') === 'eleven_v3'
+                          ? 'Auto (v3)'
+                          : `${audio.voiceRate.toFixed(2)}x`}
                       </span>
                     </div>
                     <input
@@ -1366,9 +1373,15 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                       min={0.8}
                       max={1.4}
                       step={0.05}
+                      disabled={(audio.voiceModel || 'eleven_v3') === 'eleven_v3'}
                       value={audio.voiceRate}
                       onChange={(e) => updateAudio({ voiceRate: parseFloat(e.target.value) })}
-                      className="w-full"
+                      title={
+                        (audio.voiceModel || 'eleven_v3') === 'eleven_v3'
+                          ? 'Eleven v3 controls pacing dynamically from text & emotion'
+                          : 'Voice playback speed'
+                      }
+                      className="w-full disabled:opacity-40"
                     />
                   </div>
                   <div>

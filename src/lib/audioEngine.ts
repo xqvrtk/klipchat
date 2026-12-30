@@ -6,9 +6,15 @@ import type {
   SenderRole,
   SfxPackId,
   StudioProject,
+  VoiceToneOverride,
 } from '../types/klipchat';
 import { computeTimeline } from './timeline';
-import { getVoiceAudioBuffer, prefetchProjectVoices } from './ttsCache';
+import {
+  analyzeVoiceLine,
+  getToneGainMultiplier,
+  getVoiceAudioBuffer,
+  prefetchProjectVoices,
+} from './ttsCache';
 
 function createNoiseBuffer(ctx: BaseAudioContext, durationSec: number): AudioBuffer {
   const sampleRate = ctx.sampleRate || 48000;
@@ -597,20 +603,24 @@ export async function previewBuiltInVoice(
   sampleText: string,
   rate: number,
   volume: number,
-  modelId = 'eleven_multilingual_v2',
+  modelId = 'eleven_v3',
   voiceStyle = 'dramatic',
+  voiceTone: VoiceToneOverride = 'auto',
 ): Promise<boolean> {
   const AudioCtx =
     window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AudioCtx();
-  const buf = await getVoiceAudioBuffer(sampleText, voiceId, rate, ctx, modelId, voiceStyle);
+  const buf = await getVoiceAudioBuffer(sampleText, voiceId, rate, ctx, modelId, voiceStyle, {
+    voiceTone,
+  });
   if (!buf) {
     ctx.close().catch(() => {});
     return false;
   }
+  const analyzed = analyzeVoiceLine(sampleText, voiceTone);
   const src = ctx.createBufferSource();
   const gain = ctx.createGain();
-  gain.gain.value = volume;
+  gain.gain.value = Math.min(1.0, volume * getToneGainMultiplier(analyzed.tone));
   src.buffer = buf;
   src.connect(gain);
   gain.connect(ctx.destination);
@@ -704,9 +714,14 @@ export async function renderMixedTimelineAudio(
 
     const voiceBuf = ttsBuffers.get(ev.message.id);
     if (voiceBuf) {
+      const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone);
+      const effectiveGain = Math.min(
+        1.0,
+        project.audio.voiceVolume * getToneGainMultiplier(analyzed.tone),
+      );
       const src = offline.createBufferSource();
       const vg = offline.createGain();
-      vg.gain.setValueAtTime(project.audio.voiceVolume, ev.appearSec);
+      vg.gain.setValueAtTime(effectiveGain, ev.appearSec);
       src.buffer = voiceBuf;
       src.connect(vg);
       vg.connect(offline.destination);

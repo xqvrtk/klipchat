@@ -4,8 +4,13 @@ export type OverlayLayout = 'floating' | 'fullscreen';
 export type SenderRole = 'sender' | 'receiver';
 export type TypingMode = 'off' | 'receiver' | 'both';
 export type PacePreset = 'normal' | 'fast' | 'very-fast';
-export type ElevenLabsModelId = 'eleven_multilingual_v2' | 'eleven_turbo_v2_5' | 'eleven_flash_v2_5';
+export type ElevenLabsModelId =
+  | 'eleven_v3'
+  | 'eleven_multilingual_v2'
+  | 'eleven_turbo_v2_5'
+  | 'eleven_flash_v2_5';
 export type VoiceStylePreset = 'dramatic' | 'natural' | 'calm';
+export type VoiceToneOverride = 'auto' | 'shout' | 'whisper' | 'normal';
 export type BgPresetId = 'none' | 'custom';
 export type SfxPackId = 'auto' | 'imessage' | 'whatsapp' | 'instagram' | 'minimal';
 export type MessageSfxId =
@@ -41,6 +46,8 @@ export interface ChatMessage {
   holdSec?: number;
   /** Optional explicit voice override id */
   voiceId?: string;
+  /** Optional delivery emotion override (auto detects ALL-CAPS shouting automatically) */
+  voiceTone?: VoiceToneOverride;
   /** Trigger typing bubble before this message appears */
   showTyping?: boolean;
   /** Optional viral SFX stinger fired when this message lands (e.g. vine-boom, record-scratch) */
@@ -71,6 +78,7 @@ export interface StatusBarConfig {
 export interface AudioConfig {
   voicesEnabled: boolean;
   voiceModel: ElevenLabsModelId;
+  voiceEngineV3Migrated?: boolean;
   voiceStyle?: VoiceStylePreset;
   senderVoice: string;
   receiverVoice: string;

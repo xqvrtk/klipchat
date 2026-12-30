@@ -8,6 +8,7 @@ import {
   ClipboardPaste,
   Copy,
   ImagePlus,
+  Megaphone,
   Play,
   Send,
   Sparkles,
@@ -25,7 +26,8 @@ import {
 } from '../../data/presets';
 import { previewSfx } from '../../lib/audioEngine';
 import { parseSmartScript, serializeThreadsToScript } from '../../lib/scriptParser';
-import type { ChatMessage, MessageSfxId, SenderRole } from '../../types/klipchat';
+import { analyzeVoiceLine } from '../../lib/ttsCache';
+import type { ChatMessage, MessageSfxId, SenderRole, VoiceToneOverride } from '../../types/klipchat';
 
 export type CenterEditorMode = 'chat' | 'script';
 
@@ -386,6 +388,15 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           {activeThread.messages.map((msg, idx) => {
             const isSelected = msg.id === selectedMsgId;
             const isSender = msg.role === 'sender';
+            const analyzedTone = analyzeVoiceLine(msg.text, msg.voiceTone);
+            const toneBadge =
+              analyzedTone.tone === 'shout'
+                ? 'SHOUT'
+                : analyzedTone.tone === 'whisper'
+                  ? 'WHISPER'
+                  : analyzedTone.hasEmphaticCaps
+                    ? 'CAPS'
+                    : '';
 
             if (theme === 'snapchat') {
               const barColor = isSender ? '#F23C57' : '#0FADFF';
@@ -400,6 +411,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 >
                   <span className="block text-[11px] font-bold uppercase" style={{ color: barColor }}>
                     {isSender ? 'ME' : activeThread.contactName}
+                    {toneBadge ? ` · ${toneBadge}` : ''}
                   </span>
                   <div className="mt-0.5 flex items-stretch gap-2">
                     <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: barColor }} />
@@ -467,9 +479,13 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   <span className="block break-words">
                     {msg.text || <em className="opacity-60">Empty message #{idx + 1}</em>}
                   </span>
-                  {(msg.showTyping || (msg.delaySec ?? 0) > 0 || (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
+                  {(msg.showTyping ||
+                    (msg.delaySec ?? 0) > 0 ||
+                    toneBadge ||
+                    (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
                     <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
                       {[
+                        toneBadge,
                         msg.showTyping ? 'typing…' : '',
                         (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
                         msg.sfxStinger && msg.sfxStinger !== 'none'
@@ -605,6 +621,62 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 })}
               </div>
             </div>
+          </div>
+
+          <div className="mt-2.5 border-t border-[#111214]/15 pt-2.5">
+            {(() => {
+              const autoPreview = analyzeVoiceLine(selectedMsg.text, 'auto');
+              const activeOverride: VoiceToneOverride = selectedMsg.voiceTone ?? 'auto';
+              const autoHint =
+                autoPreview.tone === 'shout'
+                  ? 'Auto detected: Shout'
+                  : autoPreview.hasEmphaticCaps
+                    ? 'Auto detected: Capped word emphasis'
+                    : 'Auto detects ALL-CAPS shouting';
+              return (
+                <>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#484A52]">
+                      <Megaphone className="h-3.5 w-3.5 text-[#0060CC]" />
+                      Voice tone
+                    </span>
+                    <span className="font-mono-tech text-[11px] font-semibold text-[#484A52]">
+                      {activeOverride === 'auto' ? autoHint : `Forced: ${activeOverride}`}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {(
+                      [
+                        { id: 'auto', label: 'Auto' },
+                        { id: 'shout', label: 'Shout' },
+                        { id: 'whisper', label: 'Whisper' },
+                        { id: 'normal', label: 'Normal' },
+                      ] as Array<{ id: VoiceToneOverride; label: string }>
+                    ).map((opt) => {
+                      const active = activeOverride === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateMessage(selectedMsg.id, {
+                              voiceTone: opt.id === 'auto' ? undefined : opt.id,
+                            })
+                          }
+                          className={`rounded border py-1 text-[11px] font-bold transition-colors ${
+                            active
+                              ? 'border-[#111214] bg-[#0060CC] text-white'
+                              : 'border-[#111214]/30 bg-[#ECE9E0] text-[#111214] hover:border-[#111214]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           <div className="mt-2.5 flex items-center gap-2 border-t border-[#111214]/15 pt-2.5">

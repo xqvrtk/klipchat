@@ -9,7 +9,13 @@ import {
 } from '../../lib/audioEngine';
 import { CanvasLayerCache, renderStudioFrame } from '../../lib/renderer';
 import { computeTimeline } from '../../lib/timeline';
-import { getUserElevenLabsApiKey, getVoiceAudioBuffer, prefetchProjectVoices } from '../../lib/ttsCache';
+import {
+  analyzeVoiceLine,
+  getToneGainMultiplier,
+  getUserElevenLabsApiKey,
+  getVoiceAudioBuffer,
+  prefetchProjectVoices,
+} from '../../lib/ttsCache';
 import type { ComputedTimeline } from '../../types/klipchat';
 
 interface LivePreviewCanvasProps {
@@ -320,6 +326,11 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               }
 
               if (currentProj.audio.voicesEnabled && ev.message.text.trim()) {
+                const analyzed = analyzeVoiceLine(ev.message.text, ev.message.voiceTone);
+                const lineGain = Math.min(
+                  1.0,
+                  currentProj.audio.voiceVolume * getToneGainMultiplier(analyzed.tone),
+                );
                 const cachedBuf = prefetchedVoiceBuffersRef.current.get(ev.message.id);
                 if (cachedBuf && audioCtx && audioCtx.state !== 'closed') {
                   if (activeVoiceSourceRef.current) {
@@ -331,7 +342,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
                   }
                   const src = audioCtx.createBufferSource();
                   const g = audioCtx.createGain();
-                  g.gain.value = currentProj.audio.voiceVolume;
+                  g.gain.value = lineGain;
                   src.buffer = cachedBuf;
                   src.connect(g);
                   g.connect(audioCtx.destination);
@@ -344,20 +355,29 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
                     (ev.message.role === 'sender'
                       ? currentProj.audio.senderVoice
                       : threadVoice || currentProj.audio.receiverVoice);
+                  const prevEv = i > 0 ? playTimeline.events[i - 1] : undefined;
+                  const nextEv = i + 1 < playTimeline.events.length ? playTimeline.events[i + 1] : undefined;
                   getVoiceAudioBuffer(
                     ev.message.text,
                     voiceId,
                     currentProj.audio.voiceRate,
                     audioCtx,
-                    currentProj.audio.voiceModel || 'eleven_multilingual_v2',
+                    currentProj.audio.voiceModel || 'eleven_v3',
                     currentProj.audio.voiceStyle || 'dramatic',
+                    {
+                      voiceTone: ev.message.voiceTone,
+                      previousText:
+                        prevEv && prevEv.threadIndex === ev.threadIndex ? prevEv.message.text : undefined,
+                      nextText:
+                        nextEv && nextEv.threadIndex === ev.threadIndex ? nextEv.message.text : undefined,
+                    },
                   )
                     .then((buf) => {
                       if (cancelled || !buf || !audioCtx || audioCtx.state === 'closed') return;
                       prefetchedVoiceBuffersRef.current.set(ev.message.id, buf);
                       const src = audioCtx.createBufferSource();
                       const g = audioCtx.createGain();
-                      g.gain.value = currentProj.audio.voiceVolume;
+                      g.gain.value = lineGain;
                       src.buffer = buf;
                       src.connect(g);
                       g.connect(audioCtx.destination);

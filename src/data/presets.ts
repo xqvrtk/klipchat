@@ -79,7 +79,8 @@ export const VOICE_MODELS: Array<{
   id: ElevenLabsModelId;
   label: string;
 }> = [
-  { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (best quality)' },
+  { id: 'eleven_v3', label: 'Eleven v3 (best — shouts & emotions)' },
+  { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (classic)' },
   { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5 (fast & cheaper)' },
   { id: 'eleven_flash_v2_5', label: 'Flash v2.5 (lowest latency)' },
 ];
@@ -91,9 +92,11 @@ FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions)
 - Prefix every message from the main person (right side / blue) with: A:
 - Prefix every reply from the contact (left side / gray) with: B:
 - Keep lines short and punchy (3–12 words each) for fast Shorts retention.
+- Write shouted or panicked lines/words in ALL CAPS with !? — KlipChat automatically shouts them with Eleven v3.
 - Optional tags on their own line before a message:
   [TYPING]            -> shows typing dots before the next message
   [WAIT: 1.0]         -> adds a 1-second dramatic pause
+  [TONE: shout]       -> forces shouting or [TONE: whisper] for suspenseful whispers
   [SFX: boom]         -> fires a viral stinger (boom | hit | scratch | whoosh | glitch | ding)
   [IMG: photo.jpg | Short Caption]  -> attaches a photo bubble
 
@@ -360,7 +363,8 @@ export function createDefaultProject(): StudioProject {
     },
     audio: {
       voicesEnabled: true,
-      voiceModel: 'eleven_multilingual_v2',
+      voiceModel: 'eleven_v3',
+      voiceEngineV3Migrated: true,
       voiceStyle: 'dramatic',
       senderVoice: 'adam',
       receiverVoice: 'jessica',

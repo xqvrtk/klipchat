@@ -1,4 +1,10 @@
-import type { ChatMessage, ChatThread, MessageSfxId, SenderRole } from '../types/klipchat';
+import type {
+  ChatMessage,
+  ChatThread,
+  MessageSfxId,
+  SenderRole,
+  VoiceToneOverride,
+} from '../types/klipchat';
 
 const SFX_TAG_MAP: Record<string, MessageSfxId> = {
   boom: 'vine-boom',
@@ -36,6 +42,24 @@ const SFX_TO_SHORT_TAG: Record<MessageSfxId, string> = {
   'record-scratch': 'scratch',
   'glitch-zap': 'glitch',
   ding: 'ding',
+};
+
+const TONE_TAG_MAP: Record<string, VoiceToneOverride> = {
+  shout: 'shout',
+  shouting: 'shout',
+  yell: 'shout',
+  yelling: 'shout',
+  scream: 'shout',
+  angry: 'shout',
+  panic: 'shout',
+  panicked: 'shout',
+  whisper: 'whisper',
+  whispering: 'whisper',
+  whispers: 'whisper',
+  quiet: 'whisper',
+  normal: 'normal',
+  calm: 'normal',
+  auto: 'auto',
 };
 
 const AVATAR_PALETTE = ['#7A7A80', '#0060CC', '#6B4EFF', '#059669', '#D97706', '#E11D48'];
@@ -99,6 +123,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
   let pendingTyping = false;
   let pendingImage: { url: string; label: string } | undefined;
   let pendingSfx: MessageSfxId | undefined;
+  let pendingTone: VoiceToneOverride | undefined;
 
   const ensureThread = (name = 'Alex', transitionLabel?: string, auto = false): ChatThread => {
     const t: ChatThread = {
@@ -134,6 +159,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       pendingTyping = false;
       pendingImage = undefined;
       pendingSfx = undefined;
+      pendingTone = undefined;
       continue;
     }
 
@@ -148,6 +174,17 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
         pendingTyping = false;
         pendingImage = undefined;
         pendingSfx = undefined;
+        pendingTone = undefined;
+        continue;
+      }
+    }
+
+    // [TONE: shout] / [TONE: whisper] / [SHOUT] / [WHISPER]
+    const toneMatch = line.match(/^\[(?:(?:TONE|VOICE|MOOD)\s*:\s*)?([a-z]+)\]$/i);
+    if (toneMatch) {
+      const mappedTone = TONE_TAG_MAP[toneMatch[1].trim().toLowerCase()];
+      if (mappedTone) {
+        pendingTone = mappedTone === 'auto' ? undefined : mappedTone;
         continue;
       }
     }
@@ -267,6 +304,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       delaySec: pendingDelay,
       showTyping: pendingTyping || undefined,
       sfxStinger: pendingSfx,
+      voiceTone: pendingTone,
     };
 
     currentThread!.messages.push(msg);
@@ -274,6 +312,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
     pendingTyping = false;
     pendingImage = undefined;
     pendingSfx = undefined;
+    pendingTone = undefined;
   }
 
   const nonEmptyThreads = threads.filter((t) => t.messages.length > 0);
@@ -299,6 +338,9 @@ export function serializeThreadsToScript(threads: ChatThread[]): string {
         }
         if (m.showTyping) {
           lines.push('[TYPING]');
+        }
+        if (m.voiceTone && m.voiceTone !== 'auto') {
+          lines.push(`[TONE: ${m.voiceTone}]`);
         }
         if (m.sfxStinger && m.sfxStinger !== 'none') {
           lines.push(`[SFX: ${SFX_TO_SHORT_TAG[m.sfxStinger] || m.sfxStinger}]`);
