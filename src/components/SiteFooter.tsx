@@ -98,10 +98,10 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
           <button
             type="button"
             onClick={() => onNavigate('studio')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+            className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
           >
             Launch Studio
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
       </div>

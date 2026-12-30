@@ -114,7 +114,7 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             {pack ? ` · ${pack.name} (${pack.credits} credits)` : ' · Export credits unlocked'}
           </span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--kc-ok-border)] bg-[var(--kc-surface)]/50 px-2.5 py-1 font-mono-tech text-[11px] font-semibold">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-ok-border)] bg-[var(--kc-surface)]/50 px-3 py-1 font-mono-tech text-[11px] font-semibold">
           {syncState === 'syncing' ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -195,17 +195,17 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('studio')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
             >
               <Film className="h-4 w-4" />
               Open Studio & Export
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
 
             <button
               type="button"
               onClick={handleCopyPartnerLink}
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+              className="kc-btn-secondary inline-flex items-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
             >
               {copiedRef ? <Check className="h-4 w-4 text-[var(--kc-ok-text)]" /> : <Copy className="h-4 w-4" />}
               {copiedRef ? 'Partner Link Copied' : 'Copy 20% Partner Link'}
@@ -214,7 +214,7 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('landing')}
-              className="rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--kc-body)] transition-colors hover:text-[var(--kc-ink)]"
+              className="rounded-full px-3.5 py-2.5 text-sm font-medium text-[var(--kc-body)] transition-colors hover:text-[var(--kc-ink)]"
             >
               Back to Home
             </button>
@@ -229,7 +229,7 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
               type="button"
               disabled={refreshing}
               onClick={handleManualRefresh}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)] disabled:opacity-50"
             >
               <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
               Refresh

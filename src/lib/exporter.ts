@@ -33,6 +33,7 @@ export interface WebCodecsCapability {
   fps: ExportFps;
   videoCodec: string;
   hardwareAcceleration: HardwareAcceleration;
+  latencyMode: LatencyMode;
   webmVideoMuxCodec?: 'V_VP8' | 'V_VP9';
   audioSupported: boolean;
   audioCodec?: 'mp4a.40.2' | 'opus';
@@ -59,17 +60,24 @@ export function isLowRamDevice(): boolean {
   return (typeof mem === 'number' && mem <= 4) || cores <= 2;
 }
 
+export function getRecommendedExportPreset(): { resolution: ExportResolution; fps: ExportFps } {
+  if (isLowRamDevice()) {
+    return { resolution: '720p', fps: 30 };
+  }
+  return { resolution: '1080p', fps: 30 };
+}
+
 export function getExportDimensions(
   resolution: ExportResolution,
-  fps: ExportFps = 60,
+  fps: ExportFps = 30,
 ): { width: number; height: number; bitrate: number } {
   if (resolution === '4k') {
     return { width: 2160, height: 3840, bitrate: fps === 30 ? 15_000_000 : 22_000_000 };
   }
   if (resolution === '720p') {
-    return { width: 720, height: 1280, bitrate: fps === 30 ? 4_500_000 : 6_500_000 };
+    return { width: 720, height: 1280, bitrate: fps === 30 ? 5_500_000 : 7_500_000 };
   }
-  return { width: 1080, height: 1920, bitrate: fps === 30 ? 6_500_000 : 10_000_000 };
+  return { width: 1080, height: 1920, bitrate: fps === 30 ? 8_000_000 : 12_000_000 };
 }
 
 function resolutionFromWidth(width: number): ExportResolution {
@@ -80,32 +88,41 @@ function resolutionFromWidth(width: number): ExportResolution {
 
 async function probeCodecWithHardwareFirst(
   baseConfig: VideoEncoderConfig,
-): Promise<{ supported: boolean; hardwareAcceleration: HardwareAcceleration }> {
+): Promise<{
+  supported: boolean;
+  hardwareAcceleration: HardwareAcceleration;
+  latencyMode: LatencyMode;
+}> {
   // Linux Firefox/Zen VAAPI WebCodecs encoders can crash Intel/Mesa tabs — stick to software/default there.
-  const modes: HardwareAcceleration[] = isLinuxGecko()
+  const hwModes: HardwareAcceleration[] = isLinuxGecko()
     ? ['prefer-software', 'no-preference']
     : ['prefer-hardware', 'no-preference'];
-  for (const hw of modes) {
-    try {
-      const check = await VideoEncoder.isConfigSupported({
-        ...baseConfig,
-        hardwareAcceleration: hw,
-        latencyMode: 'realtime',
-      });
-      if (check.supported) {
-        return { supported: true, hardwareAcceleration: hw };
+  // Offline file export MUST prefer 'quality' over 'realtime' to prevent VP8/H.264 macroblock tearing & smearing!
+  const latencyModes: LatencyMode[] = ['quality', 'realtime'];
+
+  for (const hw of hwModes) {
+    for (const latencyMode of latencyModes) {
+      try {
+        const check = await VideoEncoder.isConfigSupported({
+          ...baseConfig,
+          hardwareAcceleration: hw,
+          latencyMode,
+        });
+        if (check.supported) {
+          return { supported: true, hardwareAcceleration: hw, latencyMode };
+        }
+      } catch {
+        // try next mode
       }
-    } catch {
-      // try next mode
     }
   }
-  return { supported: false, hardwareAcceleration: 'no-preference' };
+  return { supported: false, hardwareAcceleration: 'no-preference', latencyMode: 'quality' };
 }
 
 async function probeWebCodecsAtSize(
   width: number,
   height: number,
-  fps: ExportFps = 60,
+  fps: ExportFps = 30,
 ): Promise<WebCodecsCapability | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
     return null;
@@ -114,14 +131,20 @@ async function probeWebCodecsAtSize(
   const resTag = resolutionFromWidth(width);
   const bitrate = getExportDimensions(resTag, fps).bitrate;
 
-  // 1. Probe H.264 profiles covering macOS Apple Silicon (5.2), Windows/Linux GPUs (5.1/4.2), and Safari Baseline
-  const h264Codecs =
-    width >= 2160
+  // 1. Probe resolution-appropriate H.264 levels (skip buggy Linux Gecko OpenH264 software encoder in favor of clean VP8)
+  const h264Codecs = isLinuxGecko()
+    ? []
+    : width >= 2160
       ? ['avc1.640034', 'avc1.640033', 'avc1.640032', 'avc1.4d0033']
-      : ['avc1.64002a', 'avc1.4d002a', 'avc1.42E02A', 'avc1.420028', 'avc1.42001f'];
+      : width > 720
+        ? fps >= 60
+          ? ['avc1.64002a', 'avc1.4d002a', 'avc1.42E02A']
+          : ['avc1.640028', 'avc1.4d0028', 'avc1.42E028', 'avc1.64002a', 'avc1.4d002a']
+        : ['avc1.640020', 'avc1.4d0020', 'avc1.42E020', 'avc1.42001f'];
 
   let chosenH264 = '';
   let chosenH264Hw: HardwareAcceleration = 'no-preference';
+  let chosenH264Latency: LatencyMode = 'quality';
   for (const codec of h264Codecs) {
     const res = await probeCodecWithHardwareFirst({
       codec,
@@ -134,6 +157,7 @@ async function probeWebCodecsAtSize(
     if (res.supported) {
       chosenH264 = codec;
       chosenH264Hw = res.hardwareAcceleration;
+      chosenH264Latency = res.latencyMode;
       break;
     }
   }
@@ -179,14 +203,15 @@ async function probeWebCodecsAtSize(
       fps,
       videoCodec: chosenH264,
       hardwareAcceleration: chosenH264Hw,
+      latencyMode: chosenH264Latency,
       audioSupported: true,
       audioCodec: 'mp4a.40.2',
       mp4AudioMuxCodec: 'aac',
-      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps offline)`,
+      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps)`,
     };
   }
 
-  // Tier 2: MP4 (H.264 + Opus) — Firefox/Zen builds with OpenH264 + Opus
+  // Tier 2: MP4 (H.264 + Opus)
   if (chosenH264 && opusSupported) {
     return {
       supported: true,
@@ -196,14 +221,15 @@ async function probeWebCodecsAtSize(
       fps,
       videoCodec: chosenH264,
       hardwareAcceleration: chosenH264Hw,
+      latencyMode: chosenH264Latency,
       audioSupported: true,
       audioCodec: 'opus',
       mp4AudioMuxCodec: 'opus',
-      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps offline)`,
+      label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps)`,
     };
   }
 
-  // Tier 3: Offline WebM (VP8 / VP9 + Opus) — Linux/Windows/macOS Firefox & Zen (ZERO dropped frames!)
+  // Tier 3: Offline WebM (VP8 / VP9 + Opus) — Linux/Windows/macOS Firefox & Zen (clean quality mode, ZERO tearing!)
   const webmCandidates: Array<{ codec: string; mux: 'V_VP8' | 'V_VP9' }> = [
     { codec: 'vp8', mux: 'V_VP8' },
     { codec: 'vp09.00.41.08', mux: 'V_VP9' },
@@ -212,6 +238,7 @@ async function probeWebCodecsAtSize(
 
   let chosenWebm: { codec: string; mux: 'V_VP8' | 'V_VP9' } | null = null;
   let chosenWebmHw: HardwareAcceleration = 'no-preference';
+  let chosenWebmLatency: LatencyMode = 'quality';
   for (const cand of webmCandidates) {
     const res = await probeCodecWithHardwareFirst({
       codec: cand.codec,
@@ -223,6 +250,7 @@ async function probeWebCodecsAtSize(
     if (res.supported) {
       chosenWebm = cand;
       chosenWebmHw = res.hardwareAcceleration;
+      chosenWebmLatency = res.latencyMode;
       break;
     }
   }
@@ -236,10 +264,11 @@ async function probeWebCodecsAtSize(
       fps,
       videoCodec: chosenWebm.codec,
       hardwareAcceleration: chosenWebmHw,
+      latencyMode: chosenWebmLatency,
       webmVideoMuxCodec: chosenWebm.mux,
       audioSupported: true,
       audioCodec: 'opus',
-      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (${labelRes} · ${fps}fps offline)`,
+      label: `WebCodecs ${chosenWebm.mux === 'V_VP8' ? 'VP8' : 'VP9'} WebM (${labelRes} · ${fps}fps)`,
     };
   }
 
@@ -253,6 +282,7 @@ async function probeWebCodecsAtSize(
       fps,
       videoCodec: chosenH264,
       hardwareAcceleration: chosenH264Hw,
+      latencyMode: chosenH264Latency,
       audioSupported: false,
       label: `WebCodecs H.264 MP4 (${labelRes} · ${fps}fps video-only)`,
     };
@@ -268,7 +298,7 @@ async function probeWebCodecsAtSize(
 export async function canUseWebCodecsMp4(
   width: number,
   height: number,
-  fps: ExportFps = 60,
+  fps: ExportFps = 30,
 ): Promise<WebCodecsCapability> {
   // Prevent OOM tab crashes on low-RAM (<=4GB / 2-core) devices requesting 4K (33MB/frame uncompressed!)
   if ((width > 1080 || height > 1920) && isLowRamDevice()) {
@@ -305,6 +335,7 @@ export async function canUseWebCodecsMp4(
     fps: 30,
     videoCodec: '',
     hardwareAcceleration: 'no-preference',
+    latencyMode: 'quality',
     audioSupported: false,
     label: 'Cross-Browser MediaRecorder Fallback (720p · 30fps)',
   };
@@ -674,7 +705,7 @@ async function exportWithWebCodecs(params: {
     height,
     bitrate,
     framerate: fps,
-    latencyMode: 'realtime',
+    latencyMode: capability.latencyMode,
     hardwareAcceleration: capability.hardwareAcceleration,
     ...(isMp4 ? { avc: { format: 'avc' } } : {}),
   });
@@ -701,7 +732,12 @@ async function exportWithWebCodecs(params: {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d', { alpha: false });
+  // On Firefox/Zen, synchronous CPU Skia canvas (`willReadFrequently: true`) avoids Remote2D GPU readback
+  // races and RGBX stride tearing when feeding VideoFrame(canvas) into software WebCodecs encoders!
+  const ctx = canvas.getContext(
+    '2d',
+    isGeckoBrowser() ? { willReadFrequently: true } : { alpha: false },
+  );
   if (!ctx) throw new Error('Could not initialize 2D export canvas');
 
   const exportCache = new CanvasLayerCache();
@@ -774,25 +810,40 @@ async function exportWithWebCodecs(params: {
     }
   });
 
-  const encodeCanvasFrame = async (frameIdx: number) => {
-    if (encodeError) throw encodeError;
-    while (videoEncoder.encodeQueueSize >= maxEncodeQueue) {
-      if (signal?.aborted) throw new Error('Export cancelled');
-      await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, 25);
-        dequeueResolve = () => {
-          clearTimeout(timer);
-          resolve();
-        };
+  const encodeCanvasFrame = async (
+    frameIdx: number,
+    activeSample?: { close: () => void } | null,
+  ) => {
+    // Snapshot canvas into an independent VideoFrame BEFORE closing activeSample so Firefox Remote2D
+    // never reads from a recycled VideoSample texture mid-draw (eliminates horizontal frame tearing!).
+    let frame: VideoFrame | null = null;
+    try {
+      frame = new VideoFrame(canvas, {
+        timestamp: frameIdx * frameDurationUs,
+        duration: frameDurationUs,
+        alpha: 'discard',
       });
-      if (encodeError) throw encodeError;
+    } finally {
+      activeSample?.close();
     }
-    const frame = new VideoFrame(canvas, {
-      timestamp: frameIdx * frameDurationUs,
-      duration: frameDurationUs,
-    });
-    videoEncoder.encode(frame, { keyFrame: frameIdx % (fps * 2) === 0 });
-    frame.close();
+
+    try {
+      if (encodeError) throw encodeError;
+      while (videoEncoder.encodeQueueSize >= maxEncodeQueue) {
+        if (signal?.aborted) throw new Error('Export cancelled');
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 25);
+          dequeueResolve = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+        if (encodeError) throw encodeError;
+      }
+      videoEncoder.encode(frame, { keyFrame: frameIdx % (fps * 2) === 0 });
+    } finally {
+      frame.close();
+    }
   };
 
   try {
@@ -819,6 +870,7 @@ async function exportWithWebCodecs(params: {
 
           const frameIdx = seg.frameIndices[localIdx++];
           const timeSec = frameIdx / fps;
+          let closedByEncode = false;
           try {
             renderStudioFrame(
               ctx,
@@ -830,11 +882,11 @@ async function exportWithWebCodecs(params: {
               { ...assets, bgSample: sample },
               exportCache,
             );
+            closedByEncode = true;
+            await encodeCanvasFrame(frameIdx, sample);
           } finally {
-            // Release GPU/RAM VideoSample immediately BEFORE awaiting encoder backpressure!
-            sample?.close();
+            if (!closedByEncode) sample?.close();
           }
-          await encodeCanvasFrame(frameIdx);
           await reportFrameProgress(frameIdx);
         }
       }
@@ -1047,14 +1099,15 @@ async function exportWithMediaRecorder(params: {
       Number.isFinite(customVideo.duration) && customVideo.duration > 0
         ? baseOffset % customVideo.duration
         : 0;
+    customVideo.playbackRate = project.background.speed;
     customVideo.loop = true;
     await customVideo.play().catch(() => {});
   }
 
   recorder.start(250);
-  audioSrc.start(0);
+  const audioStartSec = audioCtx.currentTime;
+  audioSrc.start(audioStartSec);
 
-  const startMs = performance.now();
   const durationSec = timeline.totalDurationSec;
   let framesRendered = 0;
 
@@ -1069,7 +1122,7 @@ async function exportWithMediaRecorder(params: {
           return;
         }
 
-        const elapsed = (performance.now() - startMs) / 1000;
+        const elapsed = Math.max(0, audioCtx.currentTime - audioStartSec);
         const clamped = Math.min(elapsed, durationSec);
         renderStudioFrame(ctx, width, height, project, timeline, clamped, assets, exportCache);
         framesRendered += 1;

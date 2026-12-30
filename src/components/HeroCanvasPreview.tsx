@@ -179,7 +179,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
 
       <div className="mt-3.5 flex w-full items-center justify-between gap-2">
         <span className="font-mono-tech text-[11px] font-medium text-[#A1A1AA] tabular-nums">
-          {formatMonitorTimecode(currentSec)} / 01:00
+          {formatMonitorTimecode(currentSec)} / {formatMonitorTimecode(durationSec).slice(0, 5)}
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -187,7 +187,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
             type="button"
             onClick={togglePlay}
             aria-label={isPlaying ? 'Pause sample video' : 'Play sample video'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] text-[#E4E4E7] transition-colors hover:border-white/25 hover:bg-white/[0.09]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.04] text-[#E4E4E7] transition-colors hover:border-white/25 hover:bg-white/[0.09]"
           >
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
           </button>
@@ -196,7 +196,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute sample video audio' : 'Mute sample video audio'}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors ${
               isMuted
                 ? 'border-white/[0.14] bg-white/[0.06] text-white hover:bg-[#C4B5FD] hover:text-[#111116]'
                 : 'border-[#C4B5FD]/40 bg-[#C4B5FD]/15 text-[#C4B5FD] hover:bg-[#C4B5FD]/25'

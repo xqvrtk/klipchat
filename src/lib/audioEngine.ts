@@ -631,9 +631,9 @@ export async function previewBuiltInVoice(
 
 /**
  * Renders the complete mixed stereo AudioBuffer via OfflineAudioContext:
- * 1. Fetches/reads cached `/api/tts` neural voiceover buffers for all lines
+ * 1. Fetches/reads cached BYOK ElevenLabs voiceover buffers for all lines
  * 2. Recomputes a voice-synced timeline using exact measured voice durations
- * 3. Mixes Neural TTS voiceovers + Theme-matched Send/Receive SFX + Viral Stingers + Scene Cut Whooshes + Ducked Music
+ * 3. Mixes ElevenLabs voiceovers + Theme-matched Send/Receive SFX + Viral Stingers + Scene Cut Whooshes + Ducked Music
  */
 export async function renderMixedTimelineAudio(
   project: StudioProject,

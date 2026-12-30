@@ -62,12 +62,12 @@ export function PartnerPage({ onNavigate }: PartnerPageProps) {
               readOnly
               value={profile ? refLink : 'Sign in to generate your personal ?ref=CODE link'}
               aria-label="Your affiliate referral URL"
-              className="flex-1 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)] px-4 py-2.5 font-mono-tech text-xs text-[var(--kc-ink)]"
+              className="flex-1 rounded-full border border-[var(--kc-border)] bg-[var(--kc-input)] px-4 py-2.5 font-mono-tech text-xs text-[var(--kc-ink)]"
             />
             <button
               type="button"
               onClick={copyLink}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="kc-btn-primary inline-flex items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {!profile ? 'Get My Link' : copied ? 'Copied' : 'Copy Link'}

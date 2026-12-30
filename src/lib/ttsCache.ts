@@ -142,10 +142,6 @@ export function getLastTtsError(): string | null {
   return lastTtsError;
 }
 
-export function clearLastTtsError(): void {
-  lastTtsError = null;
-}
-
 export function getUserElevenLabsApiKey(): string {
   if (typeof window === 'undefined') return '';
   try {
@@ -655,18 +651,6 @@ export async function getVoiceAudioBuffer(
       ctx.close().catch(() => {});
     }
   }
-}
-
-export function getCachedVoiceDuration(
-  voiceId: string,
-  text: string,
-  rate = 1.0,
-  modelId = 'eleven_v3',
-  voiceStyle = 'dramatic',
-  voiceTone: VoiceToneOverride = 'auto',
-): number | undefined {
-  const hit = decodedBufferCache.get(getTtsCacheKey(voiceId, text, rate, modelId, voiceStyle, voiceTone));
-  return hit?.duration;
 }
 
 export async function prefetchProjectVoices(

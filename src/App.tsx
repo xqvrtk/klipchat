@@ -1,3 +1,4 @@
+import { AlertCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -8,7 +9,7 @@ import { Navbar, type AppView } from './components/Navbar';
 import { PartnerPage } from './components/PartnerPage';
 import { ThankYouPage } from './components/ThankYouPage';
 import { StudioPage } from './components/studio/StudioPage';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteThemeProvider } from './context/SiteThemeContext';
 import { StudioProvider } from './context/StudioContext';
 
@@ -41,6 +42,7 @@ const VIEW_TITLES: Record<AppView, string> = {
 };
 
 function AppShell() {
+  const { authError, clearAuthError, openAuthModal } = useAuth();
   const initial = resolveViewFromLocation();
   const [view, setView] = useState<AppView>(initial.view);
   const [purchasedPackId, setPurchasedPackId] = useState<string | null>(initial.packId);
@@ -100,6 +102,40 @@ function AppShell() {
   return (
     <div className="studio-ground min-h-screen text-[var(--kc-ink)]">
       <Navbar view={view} onNavigate={navigate} />
+
+      {authError && (
+        <div
+          role="alert"
+          className="mx-auto max-w-[1220px] px-4 pt-4 sm:px-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--kc-err-border)] bg-[var(--kc-err-bg)] px-4 py-3 text-xs text-[var(--kc-err-text)]">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span className="font-medium">{authError}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  clearAuthError();
+                  openAuthModal();
+                }}
+                className="rounded-full bg-[var(--kc-accent)] px-3.5 py-1 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={clearAuthError}
+                aria-label="Dismiss sign-in error"
+                className="rounded-full p-1 text-[var(--kc-err-text)] transition-opacity hover:opacity-75"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {view === 'landing' && <LandingPage onNavigate={navigate} />}
       {view === 'how-it-works' && <HowItWorksPage onNavigate={navigate} />}

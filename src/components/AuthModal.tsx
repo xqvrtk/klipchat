@@ -27,8 +27,21 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   if (!authModalOpen) return null;
+
+  const handleGoogle = async () => {
+    setError(null);
+    setNotice(null);
+    setGoogleLoading(true);
+    try {
+      const res = await signInWithGoogle();
+      if (res.error) setError(res.error);
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,9 +74,9 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="kc-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
+      <div className="kc-modal-panel relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
         <button
           type="button"
           onClick={closeAuthModal}
@@ -95,11 +108,16 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
 
         <button
           type="button"
-          onClick={() => signInWithGoogle()}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+          disabled={googleLoading || submitting}
+          onClick={handleGoogle}
+          className="kc-btn-secondary mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4 text-[var(--kc-accent-text)]" />
-          {isDemoMode ? 'Continue Instantly (Guest Creator)' : 'Continue with Google'}
+          {googleLoading
+            ? 'Redirecting to Google…'
+            : isDemoMode
+              ? 'Continue Instantly (Guest Creator)'
+              : 'Continue with Google'}
         </button>
 
         <div className="my-4 flex items-center gap-3">
@@ -169,8 +187,8 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-[var(--kc-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
+            disabled={submitting || googleLoading}
+            className="kc-btn-primary w-full rounded-full bg-[var(--kc-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >
             {submitting
               ? 'Please wait…'

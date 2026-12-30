@@ -17,6 +17,8 @@ interface AuthContextValue {
   isLoading: boolean;
   isDemoMode: boolean;
   capturedRefCode: string | null;
+  authError: string | null;
+  clearAuthError: () => void;
   pollTotals: Record<string, number>;
   referralStats: ReferralStats | null;
   authModalOpen: boolean;
@@ -61,16 +63,42 @@ function buildReferralLink(code: string): string {
   return `${window.location.origin}/?ref=${code}`;
 }
 
+function consumeOAuthUrlError(): string | null {
+  if (typeof window === 'undefined') return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+  const hashParams = new URLSearchParams(hashRaw);
+
+  const errCode = searchParams.get('error') || hashParams.get('error');
+  const errDesc =
+    searchParams.get('error_description') || hashParams.get('error_description');
+
+  if (!errCode && !errDesc) return null;
+
+  // Strip OAuth error params from the URL so reload doesn't repeat the alert
+  searchParams.delete('error');
+  searchParams.delete('error_code');
+  searchParams.delete('error_description');
+  const cleanSearch = searchParams.toString();
+  const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`;
+  window.history.replaceState({}, '', cleanUrl);
+
+  const readable = (errDesc || errCode || 'Sign-in could not be completed.').replace(/\+/g, ' ');
+  return `Sign-in failed: ${readable}`;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [pollTotals, setPollTotals] = useState<Record<string, number>>(seedPollTotals);
   const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState<string | null>(null);
 
   const isDemoMode = !isSupabaseConfigured;
+  const clearAuthError = useCallback(() => setAuthError(null), []);
 
   const syncDemoProfile = useCallback((next: UserProfile | null) => {
     setProfile(next);
@@ -93,53 +121,81 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadLiveProfile = useCallback(async (userId: string) => {
     if (!supabase) return;
+    const client = supabase;
 
-    const [{ data: prof }, { data: voteRow }, { data: refs }, { data: comms }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).single(),
-      supabase.from('poll_votes').select('feature_key').eq('user_id', userId).maybeSingle(),
-      supabase.from('referrals').select('id, status, created_at').eq('referrer_id', userId).order('created_at', { ascending: false }).limit(15),
-      supabase.from('referral_commissions').select('referral_id, commission_amount_cents, status').eq('referrer_id', userId),
-    ]);
+    const fetchBundle = async () =>
+      Promise.all([
+        client.from('profiles').select('*').eq('id', userId).maybeSingle(),
+        client.from('poll_votes').select('feature_key').eq('user_id', userId).maybeSingle(),
+        client
+          .from('referrals')
+          .select('id, status, created_at')
+          .eq('referrer_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(15),
+        client
+          .from('referral_commissions')
+          .select('referral_id, commission_amount_cents, status')
+          .eq('referrer_id', userId),
+      ]);
 
-    if (prof) {
-      const mapped: UserProfile = {
-        id: prof.id,
-        email: prof.email,
-        displayName: prof.display_name || prof.email.split('@')[0],
-        credits: prof.credits ?? 1,
-        hasPurchased: Boolean(prof.has_purchased),
-        referralCode: prof.referral_code,
-        referredBy: prof.referred_by ?? null,
-        votedFeatureKey: voteRow?.feature_key ?? null,
-      };
-      setProfile(mapped);
+    let [{ data: prof }, { data: voteRow }, { data: refs }, { data: comms }] = await fetchBundle();
 
-      const commByRef = new Map<string, number>();
-      let totalEarned = 0;
-      let pending = 0;
-      for (const c of comms ?? []) {
-        const amt = Number(c.commission_amount_cents ?? 0);
-        totalEarned += amt;
-        if (c.status === 'pending' || c.status === 'approved') pending += amt;
-        commByRef.set(c.referral_id, (commByRef.get(c.referral_id) ?? 0) + amt);
-      }
-
-      const refList = refs ?? [];
-      setReferralStats({
-        referralCode: mapped.referralCode,
-        referralLink: buildReferralLink(mapped.referralCode),
-        signupsCount: refList.length,
-        conversionsCount: refList.filter((r) => r.status === 'converted').length,
-        totalEarnedCents: totalEarned,
-        pendingCents: pending,
-        recentReferrals: refList.map((r) => ({
-          id: r.id,
-          status: r.status,
-          createdAt: r.created_at,
-          commissionCents: commByRef.get(r.id) ?? 0,
-        })),
-      });
+    // Handle rare post-signup trigger propagation delay with one clean retry
+    if (!prof) {
+      await new Promise((r) => window.setTimeout(r, 650));
+      [{ data: prof }, { data: voteRow }, { data: refs }, { data: comms }] = await fetchBundle();
     }
+
+    if (!prof) {
+      setAuthError('Your account signed in, but your profile row could not be loaded. Please try signing in again.');
+      return;
+    }
+
+    // Attribute ?ref=CODE after Google OAuth sign-in if not already attributed
+    const storedRef = getStoredReferralCode();
+    if (!prof.referred_by && storedRef && storedRef !== prof.referral_code) {
+      void client.rpc('claim_referral_code', { p_code: storedRef }).then(() => {});
+    }
+
+    setAuthError(null);
+    const mapped: UserProfile = {
+      id: prof.id,
+      email: prof.email,
+      displayName: prof.display_name || prof.email.split('@')[0],
+      credits: prof.credits ?? 1,
+      hasPurchased: Boolean(prof.has_purchased),
+      referralCode: prof.referral_code,
+      referredBy: prof.referred_by ?? null,
+      votedFeatureKey: voteRow?.feature_key ?? null,
+    };
+    setProfile(mapped);
+
+    const commByRef = new Map<string, number>();
+    let totalEarned = 0;
+    let pending = 0;
+    for (const c of comms ?? []) {
+      const amt = Number(c.commission_amount_cents ?? 0);
+      totalEarned += amt;
+      if (c.status === 'pending' || c.status === 'approved') pending += amt;
+      commByRef.set(c.referral_id, (commByRef.get(c.referral_id) ?? 0) + amt);
+    }
+
+    const refList = refs ?? [];
+    setReferralStats({
+      referralCode: mapped.referralCode,
+      referralLink: buildReferralLink(mapped.referralCode),
+      signupsCount: refList.length,
+      conversionsCount: refList.filter((r) => r.status === 'converted').length,
+      totalEarnedCents: totalEarned,
+      pendingCents: pending,
+      recentReferrals: refList.map((r) => ({
+        id: r.id,
+        status: r.status,
+        createdAt: r.created_at,
+        commissionCents: commByRef.get(r.id) ?? 0,
+      })),
+    });
   }, []);
 
   const loadPollTotals = useCallback(async () => {
@@ -165,6 +221,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const ref = captureReferralFromUrl();
     setCapturedRefCode(ref);
+
+    const oauthErr = consumeOAuthUrlError();
+    if (oauthErr) {
+      setAuthError(oauthErr);
+    }
 
     if (!supabase) {
       // Load persisted local studio profile if user previously signed in
@@ -240,12 +301,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInDemoAccount('google-creator@klipchat.local');
       return {};
     }
-    const ref = getStoredReferralCode();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/`,
-        queryParams: ref ? { access_type: 'offline' } : undefined,
       },
     });
     return error ? { error: error.message } : {};
@@ -406,6 +465,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isDemoMode,
         capturedRefCode,
+        authError,
+        clearAuthError,
         pollTotals,
         referralStats,
         authModalOpen,

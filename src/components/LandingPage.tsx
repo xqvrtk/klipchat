@@ -44,6 +44,13 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
 
   const provider = getActivePaymentProvider();
+  const providerLabel: Record<string, string> = {
+    creem: 'Creem',
+    polar: 'Polar',
+    stripe: 'Stripe',
+    lemonsqueezy: 'Lemon Squeezy',
+    paystack: 'Paystack',
+  };
 
   const handleBuy = async (pack: CreditPack) => {
     setCheckoutToast(null);
@@ -144,17 +151,17 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   id="primary-cta"
                   type="button"
                   onClick={() => onNavigate('studio')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+                  className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
                 >
-                  <Play className="h-4 w-4 fill-current" />
+                  <Play className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110" />
                   Open Studio — Free
                 </button>
                 <a
                   href="#poll"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+                  className="kc-btn-secondary group inline-flex items-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
                 >
                   Vote for +1 Free Credit
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </a>
               </div>
 
@@ -234,8 +241,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               exports ship clean with no watermark.
             </p>
           </div>
-          <span className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1.5 font-mono-tech text-[11px] font-medium text-[var(--kc-body)]">
-            {provider === 'demo' ? 'One-time USD packs' : `Secured by ${provider}`}
+          <span className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 font-mono-tech text-[11px] font-medium text-[var(--kc-body)]">
+            {provider === 'demo' ? 'One-time USD packs' : `Secured by ${providerLabel[provider] ?? provider}`}
           </span>
         </div>
 
@@ -302,10 +309,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   type="button"
                   disabled={buyingPackId === pack.id}
                   onClick={() => handleBuy(pack)}
-                  className={`mt-7 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                  className={`mt-7 w-full rounded-full px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${
                     featured
-                      ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]'
-                      : 'border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]'
+                      ? 'kc-btn-primary bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]'
+                      : 'kc-btn-secondary border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]'
                   }`}
                 >
                   {buyingPackId === pack.id ? 'Opening checkout…' : `Get ${pack.credits} credits`}
@@ -325,10 +332,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           <button
             type="button"
             onClick={() => onNavigate('partner')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+            className="kc-btn-secondary group inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
           >
             Partner Portal
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
       </section>

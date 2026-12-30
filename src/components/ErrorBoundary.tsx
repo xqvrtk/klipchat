@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--kc-accent)] px-4 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-4.5 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reload KlipChat
@@ -52,7 +52,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             <button
               type="button"
               onClick={this.handleResetDraft}
-              className="rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+              className="rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
             >
               Reset local draft
             </button>

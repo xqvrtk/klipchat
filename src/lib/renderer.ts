@@ -58,14 +58,12 @@ interface CachedTopChrome {
 export class CanvasLayerCache {
   private bubbles = new Map<string, CachedBubbleBitmap>();
   private topChrome = new Map<string, CachedTopChrome>();
-  private watermark = new Map<string, HTMLCanvasElement>();
   private blurScratch: HTMLCanvasElement | null = null;
   private maxBubbleEntries = 180;
 
   clear(): void {
     this.bubbles.clear();
     this.topChrome.clear();
-    this.watermark.clear();
   }
 
   getBlurScratch(w: number, h: number): HTMLCanvasElement {
@@ -101,15 +99,6 @@ export class CanvasLayerCache {
     if (this.topChrome.size >= 24) this.topChrome.clear();
     const created = build();
     this.topChrome.set(key, created);
-    return created;
-  }
-
-  getWatermark(key: string, build: () => HTMLCanvasElement): HTMLCanvasElement {
-    const hit = this.watermark.get(key);
-    if (hit) return hit;
-    if (this.watermark.size >= 6) this.watermark.clear();
-    const created = build();
-    this.watermark.set(key, created);
     return created;
   }
 }
@@ -351,7 +340,6 @@ export function renderStudioFrame(
     timeline.threadRanges[timeline.threadRanges.length - 1];
 
   if (!activeRange) {
-    drawCachedWatermark(ctx, w, h, s, project.watermarkEnabled, cache);
     ctx.restore();
     return;
   }
@@ -367,7 +355,6 @@ export function renderStudioFrame(
       (timeSec - activeRange.startSec) /
       Math.max(0.2, activeRange.transitionBannerEndSec - activeRange.startSec);
     drawTransitionBanner(ctx, w, h, s, thread.transitionLabel, progress);
-    drawCachedWatermark(ctx, w, h, s, project.watermarkEnabled, cache);
     ctx.restore();
     return;
   }
@@ -415,9 +402,6 @@ export function renderStudioFrame(
     cache,
   );
 
-  // 4. CACHED WATERMARK PILL
-  drawCachedWatermark(ctx, w, h, s, project.watermarkEnabled, cache);
-
   ctx.restore();
 }
 
@@ -461,8 +445,9 @@ function drawBackgroundLayer(
       ctx.drawImage(scratch, 0, 0, w, h);
     }
   } else if (bgSample) {
+    // Bilinear ('medium') is 3x faster than CPU Lanczos ('high') and clean on moving gameplay footage
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'medium';
     bgSample.drawWithFit(ctx, { fit: 'cover' });
   } else if (useCustomVideo && videoEl && background.blurPx > 0) {
     // Fast GPU-friendly downsample-upsample blur instead of slow ctx.filter
@@ -489,7 +474,7 @@ function drawBackgroundLayer(
     const dw = vw * scale;
     const dh = vh * scale;
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'medium';
     ctx.drawImage(videoEl, (w - dw) / 2, (h - dh) / 2, dw, dh);
   } else {
     drawCleanMatteStage(ctx, w, h);
@@ -513,7 +498,7 @@ function drawTransitionBanner(
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, fade));
 
-  ctx.font = `700 ${42 * s}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
+  ctx.font = `700 ${42 * s}px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
   const textW = ctx.measureText(label.toUpperCase()).width;
   const pillW = Math.min(w * 0.84, textW + 104 * s);
   const pillH = 104 * s;
@@ -560,7 +545,7 @@ function buildBubbleOffscreen(params: {
   const padY = (isFloating ? 20 : 22) * s;
   const maxBubbleW = cardW - innerPadX * 2 - (isSnap ? 24 * s : 95 * s);
 
-  const fontStr = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Archivo", system-ui, sans-serif`;
+  const fontStr = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans", system-ui, sans-serif`;
   const canvas = document.createElement('canvas');
   const mctx = canvas.getContext('2d')!;
   mctx.font = fontStr;
@@ -611,7 +596,7 @@ function buildBubbleOffscreen(params: {
     const label = isSender ? 'ME' : contactName.toUpperCase().slice(0, 18);
 
     ctx.fillStyle = barColor;
-    ctx.font = `700 ${21 * s}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `700 ${21 * s}px "DM Sans", -apple-system, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(label, x, y);
@@ -699,7 +684,7 @@ function buildBubbleOffscreen(params: {
 
     if (theme === 'whatsapp') {
       ctx.fillStyle = colors.metaText;
-      ctx.font = `500 ${19 * s}px "Plus Jakarta Sans", sans-serif`;
+      ctx.font = `500 ${19 * s}px "DM Sans", -apple-system, sans-serif`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
       const stampX = x + bubbleW - (isSender ? 44 * s : 18 * s);
@@ -993,7 +978,7 @@ function drawChatHeader(
     drawAvatarCircle(ctx, avX, avY, avR, avatarInitial, avatarColor, avatarImg);
 
     ctx.fillStyle = colors.headerText;
-    ctx.font = `600 ${26 * s}px -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `600 ${26 * s}px -apple-system, BlinkMacSystemFont, "DM Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${contactName} ›`, avX, y + h - 28 * s);
@@ -1029,7 +1014,7 @@ function drawChatHeader(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = colors.headerText;
-  ctx.font = `600 ${30 * s}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+  ctx.font = `600 ${30 * s}px "DM Sans", -apple-system, sans-serif`;
   ctx.fillText(contactName, avX + avR + 22 * s, cy - 12 * s);
 
   const subText =
@@ -1041,7 +1026,7 @@ function drawChatHeader(
           ? 'Direct message'
           : 'Snapchat';
   ctx.fillStyle = colors.headerSub;
-  ctx.font = `500 ${21 * s}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+  ctx.font = `500 ${21 * s}px "DM Sans", -apple-system, sans-serif`;
   ctx.fillText(subText, avX + avR + 22 * s, cy + 18 * s);
 
   const camX = x + w - 90 * s;
@@ -1082,7 +1067,7 @@ function drawAvatarCircle(
     ctx.fillStyle = color || '#7A7A80';
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `600 ${r * 0.92}px -apple-system, BlinkMacSystemFont, "Archivo", sans-serif`;
+    ctx.font = `600 ${r * 0.92}px -apple-system, BlinkMacSystemFont, "DM Sans", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     const label = initial || 'C';
@@ -1139,7 +1124,7 @@ function drawInlinePhoto(
     ctx.fillStyle = 'rgba(0,0,0,0.58)';
     ctx.fillRect(x, y + h - 46 * s, w, 46 * s);
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = `600 ${21 * s}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `600 ${21 * s}px "DM Sans", -apple-system, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(`IMG • ${msg.imageLabel || 'Attachment'}`, x + 16 * s, y + h - 23 * s);
@@ -1175,45 +1160,4 @@ function drawTypingBubble(
     ctx.fill();
   }
   ctx.restore();
-}
-
-function drawCachedWatermark(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  s: number,
-  enabled: boolean,
-  cache: CanvasLayerCache,
-): void {
-  if (!enabled) return;
-
-  const wm = cache.getWatermark(`wm:${w}`, () => {
-    const label = 'made with KlipChat';
-    const c = document.createElement('canvas');
-    const tmp = c.getContext('2d')!;
-    tmp.font = `600 ${24 * s}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
-    const tw = tmp.measureText(label).width;
-    const pillW = Math.ceil(tw + 48 * s);
-    const pillH = Math.ceil(52 * s);
-    c.width = pillW + 4;
-    c.height = pillH + 4;
-    const g = c.getContext('2d')!;
-
-    g.fillStyle = 'rgba(13, 14, 18, 0.72)';
-    roundRectPath(g, 2, 2, pillW, pillH, 26 * s);
-    g.fill();
-
-    g.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    g.lineWidth = 1.8 * s;
-    g.stroke();
-
-    g.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    g.font = `600 ${24 * s}px "Space Grotesk", "Plus Jakarta Sans", sans-serif`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(label, c.width / 2, c.height / 2 + 1 * s);
-    return c;
-  });
-
-  ctx.drawImage(wm, (w - wm.width) / 2, h * 0.91);
 }

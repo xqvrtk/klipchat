@@ -206,7 +206,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <button
             type="button"
             onClick={handlePasteClipboard}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
           >
             <ClipboardPaste className="h-4 w-4" />
             Paste from Clipboard
@@ -214,7 +214,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
           <button
             type="button"
             onClick={handleCopyAiPrompt}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-2)]"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-2)]"
           >
             {copiedAiPrompt ? (
               <Check className="h-4 w-4 text-[var(--kc-ok-text)]" />
@@ -278,7 +278,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 setRawScript(s.script);
                 setPasteFeedback(null);
               }}
-              className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-2)]"
+              className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-1 text-[11px] font-medium text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-2)]"
             >
               {s.name}
             </button>
@@ -304,7 +304,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
             type="button"
             disabled={parsedScript.messageCount === 0}
             onClick={handleApplyScript}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >
             <Check className="h-4 w-4" />
             Apply script to chat

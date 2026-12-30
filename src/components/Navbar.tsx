@@ -30,7 +30,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
   };
 
   const linkClass = (active: boolean) =>
-    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+    `rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
       active
         ? 'bg-[var(--kc-surface-2)] text-[var(--kc-ink)]'
         : 'text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)]/70 hover:text-[var(--kc-ink)]'
@@ -81,7 +81,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             onClick={toggleSiteTheme}
             aria-label={`Switch site to ${siteTheme === 'dark' ? 'light' : 'dark'} mode`}
             title={siteTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
           >
             {siteTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -91,7 +91,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
               <button
                 type="button"
                 onClick={() => navClick('landing', '#pricing')}
-                className="font-mono-tech inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 text-xs font-semibold text-[var(--kc-ink)] tabular-nums transition-colors hover:border-[var(--kc-border-strong)]"
+                className="font-mono-tech inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3.5 text-xs font-semibold text-[var(--kc-ink)] tabular-nums transition-colors hover:border-[var(--kc-border-strong)]"
               >
                 <Coins className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                 {profile.credits} {profile.credits === 1 ? 'credit' : 'credits'}
@@ -101,7 +101,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
                 onClick={() => signOut()}
                 aria-label="Sign out"
                 title="Sign out"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -110,7 +110,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button
               type="button"
               onClick={() => openAuthModal()}
-              className="h-9 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
+              className="kc-btn-secondary h-9 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-4 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-2)]"
             >
               Sign in
             </button>
@@ -120,10 +120,10 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button
               type="button"
               onClick={() => navClick('studio')}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--kc-accent)] px-4 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="kc-btn-primary group inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-4.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
             >
               Open Studio
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
           )}
         </div>
@@ -133,7 +133,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             type="button"
             onClick={toggleSiteTheme}
             aria-label={`Switch site to ${siteTheme === 'dark' ? 'light' : 'dark'} mode`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
           >
             {siteTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -141,7 +141,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button
               type="button"
               onClick={() => navClick('studio')}
-              className="h-9 rounded-lg bg-[var(--kc-accent)] px-3 text-xs font-semibold text-[var(--kc-accent-fg)]"
+              className="h-9 rounded-full bg-[var(--kc-accent)] px-3.5 text-xs font-semibold text-[var(--kc-accent-fg)]"
             >
               Studio
             </button>
@@ -150,7 +150,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -220,7 +220,7 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
                     setMobileOpen(false);
                     openAuthModal();
                   }}
-                  className="w-full rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)]"
+                  className="w-full rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)]"
                 >
                   Sign in
                 </button>

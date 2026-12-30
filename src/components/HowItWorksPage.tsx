@@ -54,7 +54,6 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
         ...base.background,
         preset: 'none' as const,
       },
-      watermarkEnabled: false,
     };
   }, [theme, appearance, parsed.threads]);
 
@@ -152,10 +151,10 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
         <button
           type="button"
           onClick={handleOpenInStudio}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+          className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
         >
           Open this in Studio
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </button>
       </section>
 
@@ -170,7 +169,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 <button
                   type="button"
                   onClick={handlePasteClipboard}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
                   Paste clipboard
@@ -197,7 +196,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                   <button
                     type="button"
                     onClick={handleAddSampleLine}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3 py-1 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3.5 py-1 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add a line
@@ -213,7 +212,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 <button
                   type="button"
                   onClick={() => setAppearance((a) => (a === 'dark' ? 'light' : 'dark'))}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)]"
                 >
                   {appearance === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
                   {appearance === 'dark' ? 'Dark bubbles' : 'Light bubbles'}
@@ -224,7 +223,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 clip or upload your own 9:16 video in Studio.
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {THEMES.map((t) => {
                   const active = theme === t;
                   return (
@@ -232,7 +231,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                       key={t}
                       type="button"
                       onClick={() => setTheme(t)}
-                      className={`rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-colors ${
+                      className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
                         active
                           ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                           : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)]'
@@ -260,10 +259,10 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 <button
                   type="button"
                   onClick={handleOpenInStudio}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+                  className="kc-btn-primary group inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
                 >
                   Open this script in Studio
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
                 <span className="font-mono-tech text-xs text-[var(--kc-muted)]">Zero uploads · Zero watermark</span>
               </div>
@@ -289,7 +288,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
                 <button
                   type="button"
                   onClick={() => setRestartNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-white/25 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1 text-xs font-medium text-[#E4E4E7] transition-colors hover:border-white/25 hover:text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Replay
@@ -315,7 +314,7 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
           <button
             type="button"
             onClick={handleCopyPrompt}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+            className="kc-btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
           >
             {copiedPrompt ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {copiedPrompt ? 'Copied AI Prompt' : 'Copy AI Prompt'}

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createDefaultProject, DEFAULT_CUSTOM_THEME } from '../data/presets';
+import { getRecommendedExportPreset, isLowRamDevice } from '../lib/exporter';
 import { computeTimeline } from '../lib/timeline';
 import type {
   AudioConfig,
@@ -15,13 +16,13 @@ import type {
   OverlayLayout,
   PacePreset,
   SenderRole,
-  StatusBarConfig,
   StudioProject,
   ThemeAppearance,
   TimingConfig,
 } from '../types/klipchat';
 
 const STORAGE_KEY = 'klipchat_studio_project_v1';
+const EXPORT_TUNED_KEY = 'klipchat_export_tuned_v1';
 
 interface StudioContextValue {
   project: StudioProject;
@@ -50,7 +51,6 @@ interface StudioContextValue {
   setExportFps: (fps: ExportFps) => void;
   measuredDurations: Record<string, number>;
   setMeasuredDurations: React.Dispatch<React.SetStateAction<Record<string, number>>>;
-  updateStatusBar: (patch: Partial<StatusBarConfig>) => void;
   updateTiming: (patch: Partial<TimingConfig>) => void;
   updateAudio: (patch: Partial<AudioConfig>) => void;
   updateBackground: (patch: Partial<BackgroundConfig>) => void;
@@ -65,20 +65,28 @@ interface StudioContextValue {
   updateMessage: (msgId: string, patch: Partial<ChatMessage>) => void;
   deleteMessage: (msgId: string) => void;
   moveMessage: (msgId: string, direction: 'up' | 'down') => void;
-  toggleMessageRole: (msgId: string) => void;
   resetProject: () => void;
 }
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
+function createDeviceTunedProject(): StudioProject {
+  const rec = getRecommendedExportPreset();
+  return {
+    ...createDefaultProject(),
+    exportResolution: rec.resolution,
+    exportFps: rec.fps,
+  };
+}
+
 function loadInitialProject(): StudioProject {
   if (typeof window === 'undefined') return createDefaultProject();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultProject();
+    if (!raw) return createDeviceTunedProject();
     const parsed = JSON.parse(raw) as StudioProject;
     if (!parsed || !Array.isArray(parsed.threads) || parsed.threads.length === 0) {
-      return createDefaultProject();
+      return createDeviceTunedProject();
     }
     // Strip stale blob URLs and migrate old removed Spiral 3 clips to the new parkour library
     if (parsed.background) {
@@ -104,12 +112,6 @@ function loadInitialProject(): StudioProject {
       parsed.audio.customMusicUrl = undefined;
       parsed.audio.customMusicName = undefined;
       if (parsed.audio.musicTrack === 'custom') parsed.audio.musicTrack = 'dramatic-piano';
-    }
-    if (parsed.statusBar) {
-      parsed.statusBar = {
-        ...parsed.statusBar,
-        visible: false,
-      };
     }
     const rawAudio = parsed.audio as unknown as Record<string, unknown> | undefined;
     if (rawAudio) {
@@ -203,20 +205,28 @@ function loadInitialProject(): StudioProject {
     if (!parsed.customTheme) {
       parsed.customTheme = { ...DEFAULT_CUSTOM_THEME };
     }
+    const rec = getRecommendedExportPreset();
     if (
       parsed.exportResolution !== '720p' &&
       parsed.exportResolution !== '1080p' &&
       parsed.exportResolution !== '4k'
     ) {
-      parsed.exportResolution = '1080p';
+      parsed.exportResolution = rec.resolution;
     }
     if (parsed.exportFps !== 30 && parsed.exportFps !== 60) {
-      parsed.exportFps = 60;
+      parsed.exportFps = rec.fps;
     }
-    parsed.watermarkEnabled = false;
+    // One-time auto-tune for low-RAM/2-core laptops stuck on legacy 1080p60 defaults
+    if (isLowRamDevice() && !localStorage.getItem(EXPORT_TUNED_KEY)) {
+      localStorage.setItem(EXPORT_TUNED_KEY, '1');
+      if (parsed.exportResolution === '1080p' && parsed.exportFps === 60) {
+        parsed.exportResolution = '720p';
+        parsed.exportFps = 30;
+      }
+    }
     return parsed;
   } catch {
-    return createDefaultProject();
+    return createDeviceTunedProject();
   }
 }
 
@@ -294,10 +304,6 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     (exportFps: ExportFps) => updateProject({ exportFps }),
     [updateProject],
   );
-
-  const updateStatusBar = useCallback((patch: Partial<StatusBarConfig>) => {
-    setProject((prev) => ({ ...prev, statusBar: { ...prev.statusBar, ...patch }, updatedAt: Date.now() }));
-  }, []);
 
   const updateTiming = useCallback((patch: Partial<TimingConfig>) => {
     setProject((prev) => ({ ...prev, timing: { ...prev.timing, ...patch }, updatedAt: Date.now() }));
@@ -514,28 +520,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [activeThread.id],
   );
 
-  const toggleMessageRole = useCallback(
-    (msgId: string) => {
-      setProject((prev) => ({
-        ...prev,
-        threads: prev.threads.map((t) =>
-          t.id !== activeThread.id
-            ? t
-            : {
-                ...t,
-                messages: t.messages.map((m) =>
-                  m.id === msgId ? { ...m, role: m.role === 'sender' ? 'receiver' : 'sender' } : m,
-                ),
-              },
-        ),
-        updatedAt: Date.now(),
-      }));
-    },
-    [activeThread.id],
-  );
-
   const resetProject = useCallback(() => {
-    const fresh = createDefaultProject();
+    const fresh = createDeviceTunedProject();
     setProject(fresh);
     setActiveThreadId(fresh.threads[0].id);
     setCurrentTimeSec(0);
@@ -570,7 +556,6 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setExportFps,
         measuredDurations,
         setMeasuredDurations,
-        updateStatusBar,
         updateTiming,
         updateAudio,
         updateBackground,
@@ -583,7 +568,6 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         updateMessage,
         deleteMessage,
         moveMessage,
-        toggleMessageRole,
         resetProject,
       }}
     >

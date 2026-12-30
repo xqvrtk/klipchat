@@ -16,3 +16,6 @@ dist-ssr/
 # Impeccable local developer overrides (keep PRODUCT.md, DESIGN.md, .impeccable/config.json, surfaces/, design.json committed)
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+# Supabase CLI local cache
+supabase/.temp/

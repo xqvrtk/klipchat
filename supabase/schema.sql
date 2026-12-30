@@ -111,12 +111,19 @@ create index if not exists idx_projects_user on public.projects (user_id, update
 create or replace function public.generate_referral_code()
 returns text
 language plpgsql
+set search_path = public, extensions
 as $$
 declare
   candidate text;
 begin
   loop
-    candidate := upper(substr(replace(encode(gen_random_bytes(6), 'hex'), '0', 'K'), 1, 8));
+    candidate := upper(
+      substr(
+        replace(md5(random()::text || clock_timestamp()::text || pg_backend_pid()::text), '0', 'K'),
+        1,
+        8
+      )
+    );
     exit when not exists (select 1 from public.profiles where referral_code = candidate);
   end loop;
   return candidate;
@@ -127,38 +134,57 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_ref_code text;
   v_referrer_id uuid;
+  v_display_name text;
 begin
   v_ref_code := nullif(upper(trim(coalesce(new.raw_user_meta_data ->> 'referred_by_code', ''))), '');
 
   if v_ref_code is not null then
-    select id into v_referrer_id
-    from public.profiles
-    where referral_code = v_ref_code
-    limit 1;
+    begin
+      select id into v_referrer_id
+      from public.profiles
+      where referral_code = v_ref_code
+      limit 1;
+    exception when others then
+      v_referrer_id := null;
+    end;
   end if;
+
+  v_display_name := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Creator'
+  );
 
   insert into public.profiles (id, email, display_name, credits, referral_code, referred_by)
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(coalesce(new.email, 'creator'), '@', 1)),
+    v_display_name,
     1,
     public.generate_referral_code(),
-    v_referrer_id
-  );
+    case when v_referrer_id is not null and v_referrer_id <> new.id then v_referrer_id else null end
+  )
+  on conflict (id) do nothing;
 
-  insert into public.credit_transactions (user_id, delta, reason, provider, metadata)
-  values (new.id, 1, 'signup_bonus', 'internal', jsonb_build_object('note', 'Welcome free export'));
+  if found then
+    insert into public.credit_transactions (user_id, delta, reason, provider, metadata)
+    values (new.id, 1, 'signup_bonus', 'internal', jsonb_build_object('note', 'Welcome free export'));
 
-  if v_referrer_id is not null and v_referrer_id <> new.id then
-    insert into public.referrals (referrer_id, referred_user_id, referral_code, status)
-    values (v_referrer_id, new.id, v_ref_code, 'signed_up')
-    on conflict (referred_user_id) do nothing;
+    if v_referrer_id is not null and v_referrer_id <> new.id then
+      begin
+        insert into public.referrals (referrer_id, referred_user_id, referral_code, status)
+        values (v_referrer_id, new.id, v_ref_code, 'signed_up')
+        on conflict (referred_user_id) do nothing;
+      exception when others then
+        null;
+      end;
+    end if;
   end if;
 
   return new;
@@ -321,6 +347,49 @@ begin
 end;
 $$;
 
+-- Post-OAuth referral attribution (e.g. Google sign-in after arriving via ?ref=CODE)
+create or replace function public.claim_referral_code(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_clean text := nullif(upper(trim(coalesce(p_code, ''))), '');
+  v_referrer_id uuid;
+  v_existing uuid;
+begin
+  if v_uid is null or v_clean is null then
+    return jsonb_build_object('ok', false);
+  end if;
+
+  select referred_by into v_existing from public.profiles where id = v_uid;
+  if v_existing is not null then
+    return jsonb_build_object('ok', false, 'reason', 'already_attributed');
+  end if;
+
+  select id into v_referrer_id
+  from public.profiles
+  where referral_code = v_clean
+  limit 1;
+
+  if v_referrer_id is null or v_referrer_id = v_uid then
+    return jsonb_build_object('ok', false, 'reason', 'invalid_code');
+  end if;
+
+  update public.profiles
+  set referred_by = v_referrer_id, updated_at = now()
+  where id = v_uid and referred_by is null;
+
+  insert into public.referrals (referrer_id, referred_user_id, referral_code, status)
+  values (v_referrer_id, v_uid, v_clean, 'signed_up')
+  on conflict (referred_user_id) do nothing;
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 -- Public read-only poll tally view (no PII exposed)
 create or replace view public.poll_vote_totals as
 select feature_key, count(*)::integer as votes
@@ -338,10 +407,12 @@ alter table public.referrals enable row level security;
 alter table public.referral_commissions enable row level security;
 alter table public.projects enable row level security;
 
+drop policy if exists "Users view own profile" on public.profiles;
 create policy "Users view own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "Users update own display_name" on public.profiles;
 create policy "Users update own display_name"
   on public.profiles for update
   using (auth.uid() = id)
@@ -352,22 +423,27 @@ create policy "Users update own display_name"
 revoke update on public.profiles from authenticated;
 grant update (display_name) on public.profiles to authenticated;
 
+drop policy if exists "Users view own credit transactions" on public.credit_transactions;
 create policy "Users view own credit transactions"
   on public.credit_transactions for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users view own poll vote" on public.poll_votes;
 create policy "Users view own poll vote"
   on public.poll_votes for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Referrers view own referrals" on public.referrals;
 create policy "Referrers view own referrals"
   on public.referrals for select
   using (auth.uid() = referrer_id);
 
+drop policy if exists "Referrers view own commissions" on public.referral_commissions;
 create policy "Referrers view own commissions"
   on public.referral_commissions for select
   using (auth.uid() = referrer_id);
 
+drop policy if exists "Users CRUD own projects" on public.projects;
 create policy "Users CRUD own projects"
   on public.projects for all
   using (auth.uid() = user_id)
@@ -376,4 +452,5 @@ create policy "Users CRUD own projects"
 grant select on public.poll_vote_totals to anon, authenticated;
 grant execute on function public.vote_feature_and_claim_credit(text) to authenticated;
 grant execute on function public.consume_export_credit(text) to authenticated;
+grant execute on function public.claim_referral_code(text) to authenticated;
 revoke execute on function public.grant_purchased_credits(uuid, integer, text, text, integer, text, jsonb) from anon, authenticated;

@@ -18,10 +18,6 @@ import {
 } from '../../lib/ttsCache';
 import type { ComputedTimeline } from '../../types/klipchat';
 
-interface LivePreviewCanvasProps {
-  onOpenExport?: () => void;
-}
-
 // Crisp 720x1280 transparent overlay canvas (2x retina crispness on 360px preview card, <0.3ms/frame!)
 const PREVIEW_W = 720;
 const PREVIEW_H = 1280;
@@ -33,7 +29,7 @@ function formatTime(sec: number): string {
   return `${String(mins).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
 }
 
-export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCanvasProps) {
+export function LivePreviewCanvas() {
   const {
     project,
     timeline,
@@ -538,7 +534,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--kc-accent)] text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
             </button>
@@ -546,7 +542,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={restart}
               aria-label="Restart preview"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -554,7 +550,7 @@ export function LivePreviewCanvas({ onOpenExport: _onOpenExport }: LivePreviewCa
               type="button"
               onClick={() => setMuted((m) => !m)}
               aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-2)]"
             >
               {muted ? <VolumeX className="h-3.5 w-3.5 text-[var(--kc-err-text)]" /> : <Volume2 className="h-3.5 w-3.5" />}
             </button>

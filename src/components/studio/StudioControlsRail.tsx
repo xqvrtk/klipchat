@@ -151,7 +151,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const { background, audio, timing } = project;
   const customColors = project.customTheme ?? DEFAULT_CUSTOM_THEME;
   const exportRes = project.exportResolution ?? '1080p';
-  const exportFps = project.exportFps ?? 60;
+  const exportFps = project.exportFps ?? 30;
   const totalMessages = project.threads.reduce((acc, t) => acc + t.messages.length, 0);
   const totalVoiceLines = timeline.events.filter((ev) => ev.message.text.trim().length > 0).length;
   const activePaceMeta = PACE_OPTIONS.find((p) => p.id === (timing.pace ?? 'normal')) ?? PACE_OPTIONS[0];
@@ -1061,7 +1061,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             <button
               type="button"
               onClick={onOpenExport}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--kc-accent)] px-4 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)]"
+              className="kc-btn-primary flex w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-4 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
             >
               <Download className="h-3.5 w-3.5" />
               Export {exportRes.toUpperCase()} · {exportFps}fps
@@ -1352,7 +1352,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   type="button"
                   disabled={generatingLines || totalVoiceLines === 0 || !hasApiKey}
                   onClick={handleGenerateAllLines}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
                 >
                   {generatingLines ? (
                     <>

@@ -81,7 +81,7 @@ export async function launchPackCheckout(params: {
           user_id: userId,
           email: userEmail,
           referral_code: refCode,
-          success_url: `${window.location.origin}/?checkout=success&pack=${pack.id}`,
+          success_url: `${window.location.origin}/thank-you?pack=${pack.id}`,
           cancel_url: `${window.location.origin}/#pricing`,
         }),
       });

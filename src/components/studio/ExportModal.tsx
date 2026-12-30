@@ -35,7 +35,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
   const { profile, isDemoMode, consumeExportCredit } = useAuth();
 
   const resolution: ExportResolution = project.exportResolution ?? '1080p';
-  const fps: ExportFps = project.exportFps ?? 60;
+  const fps: ExportFps = project.exportFps ?? 30;
   const lowRam = isLowRamDevice();
   const setResolution = setExportResolution;
   const [engineLabel, setEngineLabel] = useState<string>('Detecting…');
@@ -80,13 +80,8 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
     setExporting(true);
 
     try {
-      const effectiveProject = {
-        ...project,
-        watermarkEnabled: false,
-      };
-
       const res = await exportStudioVideo({
-        project: effectiveProject,
+        project,
         timeline,
         resolution,
         fps,
@@ -129,7 +124,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
   };
 
   const presetCardClass = (active: boolean) =>
-    `rounded-xl border p-3.5 text-left transition-colors ${
+    `kc-option-card rounded-xl border p-3.5 text-left ${
       active
         ? 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)]'
         : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] hover:border-[var(--kc-border-strong)]'
@@ -140,9 +135,9 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="kc-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
+      <div className="kc-modal-panel w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-6 text-[var(--kc-ink)] shadow-[var(--kc-shadow-modal)]">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="export-modal-title" className="font-display text-2xl tracking-[-0.025em] text-[var(--kc-ink)]">
@@ -156,7 +151,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
             type="button"
             onClick={handleClose}
             aria-label="Close export modal"
-            className="rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-body)] hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+            className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-1.5 text-[var(--kc-body)] hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -195,11 +190,11 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           >
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">720p · 30fps</span>
-              <span className="rounded-md bg-[var(--kc-surface-3)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)]">
-                Low-RAM
+              <span className="rounded-full bg-[var(--kc-surface-3)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)]">
+                {lowRam ? 'Recommended' : 'Fastest'}
               </span>
             </div>
-            <span className="mt-1 block text-[11px] text-[var(--kc-body)]">720×1280 · 4× faster, crash-safe</span>
+            <span className="mt-1 block text-[11px] text-[var(--kc-body)]">720×1280 · 4× faster, native parkour</span>
           </button>
 
           <button
@@ -213,8 +208,8 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           >
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">1080p · 30fps</span>
-              <span className="rounded-md bg-[var(--kc-surface-3)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
-                2× Fast
+              <span className="rounded-full bg-[var(--kc-surface-3)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
+                {lowRam ? '2× Fast' : 'Recommended'}
               </span>
             </div>
             <span className="mt-1 block text-[11px] text-[var(--kc-body)]">1080×1920 · Crisp Full HD</span>
@@ -231,7 +226,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           >
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">1080p · 60fps</span>
-              <span className="rounded-md bg-[var(--kc-surface-3)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
+              <span className="rounded-full bg-[var(--kc-surface-3)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
                 Smooth
               </span>
             </div>
@@ -249,7 +244,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           >
             <div className="flex items-center justify-between gap-1">
               <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">4K · 60fps</span>
-              <span className="rounded-md bg-[var(--kc-surface-3)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
+              <span className="rounded-full bg-[var(--kc-surface-3)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kc-body)]">
                 Ultra
               </span>
             </div>
@@ -307,7 +302,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
                   onClose();
                   onGoToPricing();
                 }}
-                className="self-start rounded-lg bg-[var(--kc-accent)] px-3 py-1.5 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                className="self-start rounded-full bg-[var(--kc-accent)] px-3.5 py-1.5 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
               >
                 Get Export Credits →
               </button>
@@ -331,7 +326,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
               <a
                 href={downloadUrl}
                 download={result.filename}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--kc-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download
@@ -348,7 +343,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-border-strong)] hover:bg-[var(--kc-surface-3)]"
+            className="kc-btn-secondary rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
           >
             {exporting ? 'Cancel render' : 'Close'}
           </button>
@@ -356,10 +351,12 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
             type="button"
             disabled={exporting}
             onClick={startExport}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--kc-accent)] px-5 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
+            className="kc-btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
-            {exporting ? 'Rendering…' : `Render ${resolution} @ ${fps}fps`}
+            <span key={`${resolution}-${fps}`} className="kc-label-swap">
+              {exporting ? 'Rendering…' : `Render ${resolution} @ ${fps}fps`}
+            </span>
           </button>
         </div>
       </div>

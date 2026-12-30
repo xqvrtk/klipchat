@@ -67,7 +67,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                 <button
                   type="button"
                   onClick={() => quickBgInputRef.current?.click()}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-warn-text)] transition-opacity hover:opacity-90"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--kc-warn-text)] transition-opacity hover:opacity-90"
                   title="Reminder: Upload your 9:16 gameplay or parkour background clip"
                 >
                   <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -104,7 +104,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   resetProject();
                 }
               }}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset
@@ -113,7 +113,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
             <button
               type="button"
               onClick={() => setExportOpen(true)}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--kc-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] transition-colors hover:bg-[var(--kc-accent-hover)] sm:flex-none"
+              className="kc-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--kc-accent)] px-4.5 py-1.5 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:flex-none"
             >
               <Download className="h-3.5 w-3.5" />
               Export {(project.exportResolution ?? '1080p').toUpperCase()}
@@ -177,11 +177,11 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-4 py-2.5 sm:px-6">
               <div className="flex flex-wrap items-center gap-2">
                 {/* Creem-style Segmented Toggle: Chat | Paste script */}
-                <div className="inline-flex rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                <div className="inline-flex rounded-full border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
                   <button
                     type="button"
                     onClick={() => setCenterMode('chat')}
-                    className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                       centerMode === 'chat'
                         ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                         : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
@@ -192,7 +192,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   <button
                     type="button"
                     onClick={() => setCenterMode('script')}
-                    className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-colors ${
                       centerMode === 'script'
                         ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                         : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
@@ -211,7 +211,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                         key={t.id}
                         type="button"
                         onClick={() => handleSelectThread(t.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           active
                             ? 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-ink)]'
                             : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)] text-[var(--kc-body)] hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)]'
@@ -233,7 +233,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                     <button
                       type="button"
                       onClick={() => addThread(`Friend ${project.threads.length + 1}`, 'LATER THAT DAY')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-dashed border-[var(--kc-border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-accent-border)] hover:text-[var(--kc-ink)]"
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--kc-border-strong)] px-3 py-1 text-xs font-medium text-[var(--kc-body)] transition-colors hover:border-[var(--kc-accent-border)] hover:text-[var(--kc-ink)]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add chat
@@ -244,7 +244,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
 
               {/* Speaker Legend */}
               <div className="hidden items-center gap-2 text-xs xl:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 font-medium text-[var(--kc-ink)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 font-medium text-[var(--kc-ink)]">
                   <span
                     className="flex h-4 w-4 items-center justify-center rounded-full text-[11px] font-bold text-white"
                     style={{ backgroundColor: activeThread.avatarColor }}
@@ -254,7 +254,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                   <span className="max-w-[90px] truncate">{activeThread.contactName}</span>
                   <span className="text-[11px] text-[var(--kc-muted)]">Left</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 font-medium text-[var(--kc-ink)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1 font-medium text-[var(--kc-ink)]">
                   {project.selfAvatarUrl ? (
                     <img src={project.selfAvatarUrl} alt="Me" className="h-4 w-4 rounded-full object-cover" />
                   ) : (
@@ -284,7 +284,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                     mobilePane === 'chat' ? 'hidden lg:flex' : 'flex'
                   } w-full justify-center lg:sticky lg:top-6`}
                 >
-                  <LivePreviewCanvas onOpenExport={() => setExportOpen(true)} />
+                  <LivePreviewCanvas />
                 </div>
               </div>
             </div>

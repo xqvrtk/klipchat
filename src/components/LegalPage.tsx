@@ -21,13 +21,13 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('landing')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-border-strong)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to KlipChat
             </button>
 
-            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-input)] p-1">
+            <div className="inline-flex flex-wrap gap-1 rounded-full border border-[var(--kc-border)] bg-[var(--kc-input)] p-1">
               {(
                 [
                   { id: 'terms', label: 'Terms of Service' },
@@ -39,7 +39,7 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
                   key={tab.id}
                   type="button"
                   onClick={() => onNavigate(tab.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     doc === tab.id
                       ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
                       : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'

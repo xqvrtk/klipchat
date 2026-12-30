@@ -305,12 +305,7 @@ export function createDefaultProject(): StudioProject {
     overlayLayout: 'floating',
     customTheme: { ...DEFAULT_CUSTOM_THEME },
     exportResolution: '1080p',
-    statusBar: {
-      visible: false,
-      time: '9:41',
-      batteryPercent: 88,
-      carrier: '5G',
-    },
+    exportFps: 30,
     threads: [
       {
         id: 'thread-1',
@@ -387,7 +382,6 @@ export function createDefaultProject(): StudioProject {
       blurPx: 0,
       speed: 1.0,
     },
-    watermarkEnabled: false,
     updatedAt: Date.now(),
   };
 }

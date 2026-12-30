@@ -69,13 +69,6 @@ export interface ChatThread {
   messages: ChatMessage[];
 }
 
-export interface StatusBarConfig {
-  visible: boolean;
-  time: string;
-  batteryPercent: number;
-  carrier: string;
-}
-
 export interface AudioConfig {
   voicesEnabled: boolean;
   voiceModel: ElevenLabsModelId;
@@ -133,12 +126,10 @@ export interface StudioProject {
   selfAvatarUrl?: string;
   exportResolution?: ExportResolution;
   exportFps?: ExportFps;
-  statusBar: StatusBarConfig;
   threads: ChatThread[];
   timing: TimingConfig;
   audio: AudioConfig;
   background: BackgroundConfig;
-  watermarkEnabled: boolean;
   updatedAt: number;
 }
 
