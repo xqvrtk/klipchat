@@ -13,6 +13,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   display_name text,
+  payout_email text,
   credits integer not null default 1 check (credits >= 0),
   has_purchased boolean not null default false,
   referral_code text not null unique,
@@ -148,6 +149,7 @@ begin
       select id into v_referrer_id
       from public.profiles
       where referral_code = v_ref_code
+        and has_purchased = true
       limit 1;
     exception when others then
       v_referrer_id := null;
@@ -372,6 +374,7 @@ begin
   select id into v_referrer_id
   from public.profiles
   where referral_code = v_clean
+    and has_purchased = true
   limit 1;
 
   if v_referrer_id is null or v_referrer_id = v_uid then
@@ -421,7 +424,7 @@ create policy "Users update own display_name"
 -- Lock down profile writes so browser clients can NEVER tamper with credits,
 -- has_purchased, referral_code, or referred_by directly via PostgREST.
 revoke update on public.profiles from authenticated;
-grant update (display_name) on public.profiles to authenticated;
+grant update (display_name, payout_email) on public.profiles to authenticated;
 
 drop policy if exists "Users view own credit transactions" on public.credit_transactions;
 create policy "Users view own credit transactions"

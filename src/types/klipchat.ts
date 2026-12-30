@@ -164,6 +164,7 @@ export interface UserProfile {
   id: string;
   email: string;
   displayName: string;
+  payoutEmail: string | null;
   credits: number;
   hasPurchased: boolean;
   referralCode: string;

@@ -33,6 +33,7 @@ interface AuthContextValue {
   voteFeature: (featureKey: string) => Promise<{ ok: boolean; alreadyVoted?: boolean; error?: string }>;
   consumeExportCredit: (projectTitle: string) => Promise<{ ok: boolean; error?: string }>;
   purchasePack: (pack: CreditPack) => Promise<CheckoutResult>;
+  updatePayoutEmail: (email: string) => Promise<{ ok: boolean; error?: string }>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -163,6 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: prof.id,
       email: prof.email,
       displayName: prof.display_name || prof.email.split('@')[0],
+      payoutEmail: prof.payout_email ?? null,
       credits: prof.credits ?? 1,
       hasPurchased: Boolean(prof.has_purchased),
       referralCode: prof.referral_code,
@@ -283,6 +285,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: 'local-creator-1',
         email: cleanEmail,
         displayName: cleanEmail.split('@')[0],
+        payoutEmail: null,
         credits: 1,
         hasPurchased: false,
         referralCode: makeDemoCode(cleanEmail),
@@ -458,6 +461,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [openAuthModal, profile, syncDemoProfile],
   );
 
+  const updatePayoutEmail = useCallback(
+    async (rawEmail: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!profile) return { ok: false, error: 'Sign in required' };
+      const clean = rawEmail.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+        return { ok: false, error: 'Enter a valid payout email address.' };
+      }
+
+      if (!supabase) {
+        syncDemoProfile({ ...profile, payoutEmail: clean });
+        return { ok: true };
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ payout_email: clean })
+        .eq('id', profile.id);
+      if (error) return { ok: false, error: error.message };
+
+      setProfile((prev) => (prev ? { ...prev, payoutEmail: clean } : prev));
+      return { ok: true };
+    },
+    [profile, syncDemoProfile],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -481,6 +509,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         voteFeature,
         consumeExportCredit,
         purchasePack,
+        updatePayoutEmail,
         refreshProfile,
       }}
     >

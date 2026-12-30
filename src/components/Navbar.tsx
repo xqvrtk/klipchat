@@ -69,9 +69,6 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
             <button type="button" onClick={() => navClick('landing', '#pricing')} className={linkClass(false)}>
               Pricing
             </button>
-            <button type="button" onClick={() => navClick('partner')} className={linkClass(view === 'partner')}>
-              Partners (20%)
-            </button>
           </nav>
         </div>
 
@@ -198,13 +195,6 @@ export function Navbar({ view, onNavigate }: NavbarProps) {
               className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
             >
               Pricing
-            </button>
-            <button
-              type="button"
-              onClick={() => navClick('partner')}
-              className="flex min-h-[44px] items-center rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[var(--kc-body)] hover:bg-[var(--kc-surface-2)] hover:text-[var(--kc-ink)]"
-            >
-              Partners (20%)
             </button>
             <div className="mt-2 border-t border-[var(--kc-border)] pt-2">
               {profile ? (

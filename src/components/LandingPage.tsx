@@ -31,7 +31,7 @@ const FAQS = [
   },
   {
     q: 'How does the 20% partner referral link work?',
-    a: 'Every account gets a personal ?ref=CODE link on the Partners page. Referred signups and pack purchases automatically record 20% commission to your ledger in Supabase.',
+    a: 'Once you buy any credit pack, your personal ?ref=CODE link unlocks automatically on the Partner page (linked in the footer and right after checkout). Every pack bought through your link earns 20% commission with a $20 minimum payout.',
   },
 ];
 
@@ -322,22 +322,18 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           })}
         </div>
 
-        {/* Partner callout bar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-5 py-4">
-          <p className="text-sm text-[var(--kc-body)]">
-            Post Shorts daily? Share your{' '}
-            <code className="font-mono-tech text-xs font-semibold text-[var(--kc-accent-text)]">?ref=CODE</code> link
-            and earn <strong className="text-[var(--kc-ink)]">20% commission</strong> on every pack sold.
-          </p>
+        {/* Subtle Buyers-Only Partner Note */}
+        <p className="mt-6 text-center text-xs text-[var(--kc-muted)]">
+          Every credit pack also unlocks your personal{' '}
           <button
             type="button"
             onClick={() => onNavigate('partner')}
-            className="kc-btn-secondary group inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-4 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+            className="font-semibold text-[var(--kc-ink)] underline underline-offset-4 transition-colors hover:text-[var(--kc-accent-text)]"
           >
-            Partner Portal
-            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </button>
-        </div>
+            20% Partner referral link
+          </button>{' '}
+          after checkout.
+        </p>
       </section>
 
       {/* FAQ */}
