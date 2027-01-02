@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { createDefaultProject, DEFAULT_CUSTOM_THEME } from '../data/presets';
 import { getRecommendedExportPreset, isLowRamDevice } from '../lib/exporter';
 import { computeTimeline } from '../lib/timeline';
+import { pickDistinctVoiceForContact } from '../lib/ttsCache';
 import type {
   AudioConfig,
   BackgroundConfig,
@@ -385,11 +386,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setProject((prev) => {
       const idx = prev.threads.length;
       const contactName = name || `Chat ${idx + 1}`;
+      const usedVoices = [
+        prev.audio.senderVoice,
+        ...prev.threads.map((t) => t.voiceId || prev.audio.receiverVoice),
+      ];
+      const assignedVoice = pickDistinctVoiceForContact(contactName, usedVoices);
       const newThread: ChatThread = {
         id,
         contactName,
         avatarInitial: (contactName.replace(/[^\p{L}\p{N}]/gu, '')[0] || 'C').toUpperCase(),
         avatarColor: palette[idx % palette.length],
+        voiceId: assignedVoice,
         messages: [
           {
             id: `msg-${Math.random().toString(36).slice(2, 8)}`,

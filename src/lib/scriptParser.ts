@@ -6,6 +6,7 @@ import type {
   SenderRole,
   VoiceToneOverride,
 } from '../types/klipchat';
+import { pickDistinctVoiceForContact, resolveVoiceKeyFromTag } from './ttsCache';
 
 const SFX_TAG_MAP: Record<string, MessageSfxId> = {
   boom: 'vine-boom',
@@ -158,13 +159,15 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
   let pendingSfx: MessageSfxId | undefined;
   let pendingTone: VoiceToneOverride | undefined;
   let pendingMood: MascotMood | undefined;
+  let pendingVoice: string | undefined;
 
-  const ensureThread = (name = 'Alex', auto = false): ChatThread => {
+  const ensureThread = (name = 'Alex', auto = false, explicitVoice?: string): ChatThread => {
     const t: ChatThread = {
       id: uid('thread'),
       contactName: name,
       avatarInitial: initialFromName(name),
       avatarColor: AVATAR_PALETTE[threads.length % AVATAR_PALETTE.length],
+      voiceId: explicitVoice,
       messages: [],
     };
     threads.push(t);
@@ -181,18 +184,25 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
     const line = stripMarkdownNoise(rawLine);
     if (!line) continue;
 
-    // [CHAT: Name] (gracefully ignores any legacy "| Banner" suffix)
+    // [CHAT: Name] or [CHAT: Name | voice=brian]
     const chatMatch = line.match(/^\[(?:CHAT|THREAD|CONTACT)\s*:\s*([^\]]+)\]$/i);
     if (chatMatch) {
       const parts = chatMatch[1].split('|').map((s) => s.trim());
       const name = parts[0] || 'Contact';
-      ensureThread(name, false);
+      let explicitVoice: string | undefined;
+      for (const extra of parts.slice(1)) {
+        const kv = extra.match(/^voice\s*[:=]\s*(.+)$/i);
+        const parsedVoice = resolveVoiceKeyFromTag(kv ? kv[1] : extra);
+        if (parsedVoice) explicitVoice = parsedVoice;
+      }
+      ensureThread(name, false, explicitVoice);
       pendingDelay = undefined;
       pendingTyping = false;
       pendingImage = undefined;
       pendingSfx = undefined;
       pendingTone = undefined;
       pendingMood = undefined;
+      pendingVoice = undefined;
       continue;
     }
 
@@ -209,6 +219,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
         pendingSfx = undefined;
         pendingTone = undefined;
         pendingMood = undefined;
+        pendingVoice = undefined;
         continue;
       }
     }
@@ -223,8 +234,24 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       }
     }
 
+    // [VOICE: brian] / [VOICE: jessica] -> per-message voice override (or fallback to tone if shout/whisper)
+    const voiceMatch = line.match(/^\[VOICE\s*:\s*([^\]]+)\]$/i);
+    if (voiceMatch) {
+      const rawVal = voiceMatch[1].trim();
+      const mappedVoice = resolveVoiceKeyFromTag(rawVal);
+      if (mappedVoice) {
+        pendingVoice = mappedVoice;
+        continue;
+      }
+      const mappedTone = TONE_TAG_MAP[rawVal.toLowerCase()];
+      if (mappedTone) {
+        pendingTone = mappedTone === 'auto' ? undefined : mappedTone;
+        continue;
+      }
+    }
+
     // [TONE: shout] / [TONE: whisper] / [SHOUT] / [WHISPER]
-    const toneMatch = line.match(/^\[(?:(?:TONE|VOICE)\s*:\s*)?([a-z]+)\]$/i);
+    const toneMatch = line.match(/^\[(?:TONE\s*:\s*)?([a-z]+)\]$/i);
     if (toneMatch) {
       const mappedTone = TONE_TAG_MAP[toneMatch[1].trim().toLowerCase()];
       if (mappedTone) {
@@ -350,6 +377,7 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
       sfxStinger: pendingSfx,
       voiceTone: pendingTone,
       mood: pendingMood,
+      voiceId: pendingVoice,
     };
 
     currentThread!.messages.push(msg);
@@ -359,9 +387,35 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
     pendingSfx = undefined;
     pendingTone = undefined;
     pendingMood = undefined;
+    pendingVoice = undefined;
   }
 
   const nonEmptyThreads = threads.filter((t) => t.messages.length > 0);
+
+  // Auto-assign a distinct voice per unique contact name (keep same contact name on the same voice across scenes)
+  const contactVoiceMap = new Map<string, string>();
+  const usedVoices = new Set<string>(['adam']);
+  for (const t of nonEmptyThreads) {
+    const key = t.contactName.trim().toLowerCase();
+    if (t.voiceId) {
+      contactVoiceMap.set(key, t.voiceId);
+      usedVoices.add(t.voiceId.toLowerCase());
+    }
+  }
+  for (const t of nonEmptyThreads) {
+    if (t.voiceId) continue;
+    const key = t.contactName.trim().toLowerCase();
+    const existing = contactVoiceMap.get(key);
+    if (existing) {
+      t.voiceId = existing;
+    } else {
+      const assigned = pickDistinctVoiceForContact(t.contactName, usedVoices);
+      t.voiceId = assigned;
+      contactVoiceMap.set(key, assigned);
+      usedVoices.add(assigned.toLowerCase());
+    }
+  }
+
   const messageCount = nonEmptyThreads.reduce((sum, t) => sum + t.messages.length, 0);
 
   return {
@@ -374,7 +428,9 @@ export function parseSmartScript(raw: string): ParsedScriptResult {
 export function serializeThreadsToScript(threads: ChatThread[]): string {
   return threads
     .map((thread) => {
-      const header = `[CHAT: ${thread.contactName}]`;
+      const header = thread.voiceId
+        ? `[CHAT: ${thread.contactName} | voice=${thread.voiceId}]`
+        : `[CHAT: ${thread.contactName}]`;
       const lines = [header];
       for (const m of thread.messages) {
         if (m.delaySec !== undefined && m.delaySec > 0) {
@@ -382,6 +438,9 @@ export function serializeThreadsToScript(threads: ChatThread[]): string {
         }
         if (m.showTyping) {
           lines.push('[TYPING]');
+        }
+        if (m.voiceId) {
+          lines.push(`[VOICE: ${m.voiceId}]`);
         }
         if (m.voiceTone && m.voiceTone !== 'auto') {
           lines.push(`[TONE: ${m.voiceTone}]`);

@@ -1,9 +1,11 @@
 import { CURATED_VOICES, type CuratedVoice } from '../data/presets';
 import type {
+  ChatMessage,
   ComputedTimeline,
   MascotMood,
   ResolvedMascotMood,
   StudioProject,
+  VoiceStylePreset,
   VoiceToneOverride,
 } from '../types/klipchat';
 import { detectMessageMood } from './expressions';
@@ -149,11 +151,125 @@ const PRESET_TO_ELEVEN_ID: Record<string, string> = Object.fromEntries(
   CURATED_VOICES.map((v) => [v.id, v.elevenLabsId]),
 );
 
+const FREE_ROTATION_VOICE_IDS = [
+  'jessica',
+  'brian',
+  'laura',
+  'chris',
+  'sarah',
+  'eric',
+  'matilda',
+  'liam',
+  'adam',
+] as const;
+
+const FEMALE_VOICE_POOL = ['jessica', 'laura', 'sarah', 'matilda'] as const;
+const MALE_VOICE_POOL = ['brian', 'chris', 'eric', 'liam', 'adam'] as const;
+
 const LEGACY_ALIASES: Record<string, string> = {
   rachel: 'jessica',
   josh: 'chris',
   emma: 'matilda',
 };
+
+/**
+ * Resolves a human-friendly voice tag (e.g. "brian", "Jessica", or a raw ElevenLabs voice_id)
+ * into a valid KlipChat preset key or raw voice_id, or null if unrecognized.
+ */
+export function resolveVoiceKeyFromTag(rawTag: string): string | null {
+  const clean = rawTag.trim();
+  if (!clean) return null;
+  const lower = clean.toLowerCase().replace(/\s+/g, '-');
+  const mapped = LEGACY_ALIASES[lower] ?? lower;
+  if (PRESET_TO_ELEVEN_ID[mapped]) return mapped;
+  const byPrefix = CURATED_VOICES.find(
+    (v) => v.id === lower || v.label.toLowerCase().startsWith(lower),
+  );
+  if (byPrefix) return byPrefix.id;
+  if (/^[A-Za-z0-9]{15,32}$/.test(clean)) return clean;
+  return null;
+}
+
+/**
+ * Picks a fresh, distinct built-in voice for a character name that avoids voices already in use.
+ */
+export function pickDistinctVoiceForContact(
+  contactName: string,
+  usedVoiceIds: Iterable<string>,
+): string {
+  const used = new Set(Array.from(usedVoiceIds, (v) => v.trim().toLowerCase()).filter(Boolean));
+  const lower = contactName.toLowerCase();
+
+  // Direct match to a built-in voice name (excluding paid-only library voices unless explicitly requested)
+  for (const v of CURATED_VOICES) {
+    if (v.requiresPaidLibrary) continue;
+    if (new RegExp(`\\b${v.id}\\b`, 'i').test(lower)) {
+      return v.id;
+    }
+  }
+
+  // Light semantic hints for common viral story roles
+  const femaleHint = /\b(mom|mum|mother|sister|sis|gf|girlfriend|wife|julie|maya|emma|chloe|sophie|sarah|laura|jessica|matilda|aunt|grandma|ex-gf)\b/i.test(lower);
+  const deepHint = /\b(911|dispatch|police|officer|detective|boss|ceo|dad|father|landlord|unknown|stranger|doctor)\b/i.test(lower);
+  const maleHint = /\b(bro|dude|boyfriend|bf|husband|alex|marcus|mike|jake|amir|brian|chris|eric|liam|adam|roommate|uber)\b/i.test(lower);
+
+  if (deepHint && !used.has('brian')) return 'brian';
+
+  const preferredPool = femaleHint
+    ? [...FEMALE_VOICE_POOL, ...FREE_ROTATION_VOICE_IDS]
+    : maleHint || deepHint
+      ? [...MALE_VOICE_POOL, ...FREE_ROTATION_VOICE_IDS]
+      : [...FREE_ROTATION_VOICE_IDS];
+
+  for (const candidate of preferredPool) {
+    if (!used.has(candidate)) return candidate;
+  }
+
+  return FREE_ROTATION_VOICE_IDS[used.size % FREE_ROTATION_VOICE_IDS.length];
+}
+
+/**
+ * Short display name for a voice ID (e.g. "Jessica", "Brian", or imported custom voice name).
+ */
+export function getVoiceShortLabel(voiceId: string, userVoices: CuratedVoice[] = []): string {
+  const clean = (voiceId || 'adam').trim();
+  const lower = clean.toLowerCase();
+  const mapped = LEGACY_ALIASES[lower] ?? lower;
+  const preset = CURATED_VOICES.find((v) => v.id === mapped || v.elevenLabsId === clean);
+  if (preset) {
+    return preset.label.split('—')[0].trim();
+  }
+  const custom = userVoices.find((v) => v.id === clean || v.elevenLabsId === clean);
+  if (custom) {
+    return custom.label.split('·')[0].trim();
+  }
+  return clean.slice(0, 12);
+}
+
+/**
+ * Single source of truth for resolving which voice & delivery style speaks a given message
+ * across Live Preview, Prefetch, and Offline Export.
+ */
+export function resolveEventVoice(
+  project: StudioProject,
+  threadIndex: number,
+  message: ChatMessage,
+): { voiceId: string; voiceStyle: VoiceStylePreset } {
+  const thread = project.threads[threadIndex];
+  const fallbackStyle: VoiceStylePreset = project.audio.voiceStyle || 'dramatic';
+
+  if (message.role === 'sender') {
+    return {
+      voiceId: message.voiceId || project.audio.senderVoice,
+      voiceStyle: project.audio.senderVoiceStyle || fallbackStyle,
+    };
+  }
+
+  return {
+    voiceId: message.voiceId || thread?.voiceId || project.audio.receiverVoice,
+    voiceStyle: thread?.voiceStyle || project.audio.receiverVoiceStyle || fallbackStyle,
+  };
+}
 
 export function getLastTtsError(): string | null {
   return lastTtsError;
@@ -741,12 +857,11 @@ export async function prefetchProjectVoices(
   const worker = async () => {
     while (cursor < jobs.length) {
       const { ev, idx } = jobs[cursor++];
-      const threadVoice = project.threads[ev.threadIndex]?.voiceId;
-      const voiceId =
-        ev.message.voiceId ||
-        (ev.message.role === 'sender'
-          ? project.audio.senderVoice
-          : threadVoice || project.audio.receiverVoice);
+      const { voiceId, voiceStyle: speakerStyle } = resolveEventVoice(
+        project,
+        ev.threadIndex,
+        ev.message,
+      );
 
       const prevEv = idx > 0 ? timeline.events[idx - 1] : undefined;
       const nextEv = idx + 1 < timeline.events.length ? timeline.events[idx + 1] : undefined;
@@ -754,11 +869,6 @@ export async function prefetchProjectVoices(
         prevEv && prevEv.threadIndex === ev.threadIndex ? prevEv.message.text : undefined;
       const nextText =
         nextEv && nextEv.threadIndex === ev.threadIndex ? nextEv.message.text : undefined;
-
-      const speakerStyle =
-        ev.message.role === 'sender'
-          ? project.audio.senderVoiceStyle || project.audio.voiceStyle || 'dramatic'
-          : project.audio.receiverVoiceStyle || project.audio.voiceStyle || 'dramatic';
 
       const buf = await getVoiceAudioBuffer(
         ev.message.text,

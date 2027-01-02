@@ -8,7 +8,9 @@ import {
   ClipboardPaste,
   Copy,
   ImagePlus,
+  Loader2,
   Megaphone,
+  Mic,
   Play,
   Send,
   Smile,
@@ -20,15 +22,21 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import {
+  CURATED_VOICES,
   DEFAULT_CUSTOM_THEME,
   KLIPCHAT_AI_SCRIPT_PROMPT,
   SAMPLE_SCRIPTS,
   VIRAL_SFX_STINGERS,
 } from '../../data/presets';
-import { previewSfx } from '../../lib/audioEngine';
+import { previewBuiltInVoice, previewSfx } from '../../lib/audioEngine';
 import { detectMessageMood, MASCOT_MOOD_OPTIONS } from '../../lib/expressions';
 import { parseSmartScript, serializeThreadsToScript } from '../../lib/scriptParser';
-import { analyzeVoiceLine } from '../../lib/ttsCache';
+import {
+  analyzeVoiceLine,
+  getLoadedUserVoices,
+  getVoiceShortLabel,
+  resolveEventVoice,
+} from '../../lib/ttsCache';
 import type {
   ChatMessage,
   MascotMood,
@@ -67,6 +75,13 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
   const [copiedAiPrompt, setCopiedAiPrompt] = useState(false);
   const [showAiPrompt, setShowAiPrompt] = useState(false);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
+  const [testingMsgId, setTestingMsgId] = useState<string | null>(null);
+
+  const userVoices = useMemo(() => getLoadedUserVoices(), [selectedMsgId]);
+  const activeThreadIndex = Math.max(
+    0,
+    project.threads.findIndex((t) => t.id === activeThread.id),
+  );
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const selectedInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -298,9 +313,9 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
         <p className="mt-3 text-xs text-[var(--kc-body)]">
           Format: <code className="font-mono-tech text-[var(--kc-ink)]">A:</code> right,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">B:</code> left,{' '}
-          <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[CHAT: Name | voice=brian]</code>,{' '}
+          <code className="font-mono-tech text-[var(--kc-ink)]">[VOICE: sarah]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[TONE: shout]</code>,{' '}
-          <code className="font-mono-tech text-[var(--kc-ink)]">[MOOD: crying]</code>,{' '}
           <code className="font-mono-tech text-[var(--kc-ink)]">[SFX: boom]</code>.
         </p>
 
@@ -355,12 +370,37 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
     const resolvedMood = detectMessageMood(msg.text, msg.mood, msg.role);
     const resolvedMoodLabel =
       MASCOT_MOOD_OPTIONS.find((m) => m.id === resolvedMood)?.shortLabel ?? resolvedMood;
+    const defaultCharacterVoiceId =
+      msg.role === 'sender'
+        ? project.audio.senderVoice
+        : activeThread.voiceId || project.audio.receiverVoice;
+    const defaultCharacterVoiceLabel = getVoiceShortLabel(defaultCharacterVoiceId, userVoices);
     const autoHint =
       autoPreview.tone === 'shout'
         ? 'Auto: Shout'
         : autoPreview.hasEmphaticCaps
           ? 'Auto: Capped emphasis'
           : 'Auto detects ALL-CAPS';
+
+    const handleTestLineVoice = async () => {
+      if (testingMsgId) return;
+      const sample = msg.text.trim() || 'Testing this character voice!';
+      const { voiceId, voiceStyle } = resolveEventVoice(project, activeThreadIndex, msg);
+      setTestingMsgId(msg.id);
+      try {
+        await previewBuiltInVoice(
+          voiceId,
+          sample,
+          project.audio.voiceRate,
+          project.audio.voiceVolume,
+          project.audio.voiceModel || 'eleven_v3',
+          voiceStyle,
+          msg.voiceTone ?? 'auto',
+        );
+      } finally {
+        setTestingMsgId(null);
+      }
+    };
 
     return (
       <div className="my-2.5 w-full rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-3.5 text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
@@ -445,6 +485,59 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
               })}
             </div>
           </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t border-[var(--kc-border)] pt-3">
+          <label
+            htmlFor="msg-voice-select"
+            className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-[var(--kc-body)]"
+          >
+            <Mic className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+            Voice
+          </label>
+          <select
+            id="msg-voice-select"
+            value={msg.voiceId ?? ''}
+            onChange={(e) => {
+              const next = e.target.value;
+              updateMessage(msg.id, { voiceId: next || undefined });
+            }}
+            className="min-w-0 flex-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
+          >
+            <option value="">
+              Default ({msg.role === 'sender' ? 'Me' : activeThread.contactName} · {defaultCharacterVoiceLabel})
+            </option>
+            {userVoices.length > 0 && (
+              <optgroup label="Your ElevenLabs Voices">
+                {userVoices.map((v) => (
+                  <option key={`m-u-${v.id}`} value={v.id}>
+                    {v.label} ({v.gender})
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label="Built-in Presets">
+              {CURATED_VOICES.map((v) => (
+                <option key={`m-p-${v.id}`} value={v.id}>
+                  {v.label} ({v.gender})
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <button
+            type="button"
+            disabled={testingMsgId !== null}
+            onClick={handleTestLineVoice}
+            aria-label="Preview this line voice"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] hover:border-[var(--kc-accent-border)] disabled:opacity-50"
+          >
+            {testingMsgId === msg.id ? (
+              <Loader2 className="h-3 w-3 animate-spin text-[var(--kc-accent-text)]" />
+            ) : (
+              <Play className="h-3 w-3 fill-current text-[var(--kc-accent-text)]" />
+            )}
+            Test
+          </button>
         </div>
 
         <div className="mt-3 border-t border-[var(--kc-border)] pt-3">
@@ -771,6 +864,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   >
                     <span className="block text-[11px] font-bold uppercase" style={{ color: barColor }}>
                       {isSender ? 'ME' : activeThread.contactName}
+                      {msg.voiceId ? ` · ${getVoiceShortLabel(msg.voiceId, userVoices)}` : ''}
                       {toneBadge ? ` · ${toneBadge}` : ''}
                     </span>
                     <div className="mt-0.5 flex items-stretch gap-2">
@@ -812,6 +906,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                 : undefined;
 
             const metaString = [
+              msg.voiceId ? `VOICE: ${getVoiceShortLabel(msg.voiceId, userVoices)}` : '',
               toneBadge,
               msg.mood && msg.mood !== 'auto'
                 ? `FACE: ${MASCOT_MOOD_OPTIONS.find((m) => m.id === msg.mood)?.shortLabel ?? msg.mood}`

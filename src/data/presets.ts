@@ -88,7 +88,7 @@ export const VOICE_MODELS: Array<{
 export const KLIPCHAT_AI_SCRIPT_PROMPT = `Write a viral 45–60 second vertical texting-story script formatted strictly for KlipChat.
 
 FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions):
-- Start each chat thread with: [CHAT: Contact Name]
+- Start each chat thread with: [CHAT: Contact Name] (or [CHAT: Contact Name | voice=brian] to pick a character voice: adam, jessica, brian, chris, eric, sarah, laura, liam, matilda)
 - Prefix every message from the main person (right side / blue) with: A:
 - Prefix every reply from the contact (left side / gray) with: B:
 - Keep lines short and punchy (3–12 words each) for fast Shorts retention.
@@ -96,6 +96,7 @@ FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions)
 - Optional tags on their own line before a message:
   [TYPING]            -> shows typing dots before the next message
   [WAIT: 1.0]         -> adds a 1-second dramatic pause
+  [VOICE: brian]      -> overrides the voice for just the next message (great when a 3rd person grabs the phone)
   [TONE: shout]       -> forces shouting or [TONE: whisper] for suspenseful whispers
   [MOOD: crying]      -> sets the reactive mascot face (smug | happy | angry | shocked | worried | crying | skeptical | sad | eyeroll)
   [SFX: boom]         -> fires a viral stinger (boom | hit | scratch | whoosh | glitch | ding)
@@ -316,7 +317,7 @@ A: Stop messing with me, I literally see your red hoodie
 B: Lock the back door right now.
 B: DO NOT look at the window again.
 
-[CHAT: 911 Dispatch]
+[CHAT: 911 Dispatch | voice=brian]
 A: Someone is tapping on my bedroom glass from outside
 B: Stay quiet. Officers are 90 seconds from your address.`,
   },
@@ -365,6 +366,7 @@ export function createDefaultProject(): StudioProject {
         avatarInitial: 'J',
         avatarColor: '#7A7A80',
         subtitle: 'iMessage',
+        voiceId: 'jessica',
         messages: [
           { id: 'm1', role: 'sender', text: "Babe where's our dog Max?" },
           { id: 'm2', role: 'receiver', text: 'I left him in the car why?', showTyping: true },
@@ -384,6 +386,7 @@ export function createDefaultProject(): StudioProject {
         avatarInitial: 'J',
         avatarColor: '#7A7A80',
         subtitle: 'iMessage',
+        voiceId: 'jessica',
         messages: [
           { id: 'm11', role: 'sender', text: 'Wait... I just got home' },
           { id: 'm12', role: 'receiver', text: 'Ok and?' },

@@ -43,7 +43,9 @@ import {
   getLastTtsError,
   getLoadedUserVoices,
   getUserElevenLabsApiKey,
+  getVoiceShortLabel,
   loadElevenLabsAccountVoices,
+  pickDistinctVoiceForContact,
   prefetchProjectVoices,
   setUserElevenLabsApiKey,
 } from '../../lib/ttsCache';
@@ -182,7 +184,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const [loadingVoices, setLoadingVoices] = useState(false);
   const [userVoices, setUserVoices] = useState<CuratedVoice[]>(() => getLoadedUserVoices());
   const [voiceKeyNote, setVoiceKeyNote] = useState<string | null>(null);
-  const [testingRole, setTestingRole] = useState<'sender' | 'receiver' | null>(null);
+  const [testingKey, setTestingKey] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [generatingLines, setGeneratingLines] = useState(false);
   const [genProgress, setGenProgress] = useState<{ done: number; total: number } | null>(null);
@@ -327,19 +329,26 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     }
   };
 
-  const handlePreviewVoice = async (role: 'sender' | 'receiver') => {
-    setTestingRole(role);
+  const handlePreviewVoice = async (
+    targetKey: 'sender' | string,
+    voiceIdOverride?: string,
+    styleOverride?: VoiceStylePreset,
+  ) => {
+    setTestingKey(targetKey);
     setPreviewError(null);
-    const voiceId = role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
-    const roleStyle = role === 'sender' ? senderStyle : receiverStyle;
-    const sample =
-      role === 'sender'
-        ? roleStyle === 'deadpan' || roleStyle === 'calm'
-          ? 'lol no. a bomb would be fine. you got any pets?'
-          : "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
-        : roleStyle === 'deadpan' || roleStyle === 'calm'
-          ? 'Relax, I literally left him there for ten minutes, nothing crazy.'
-          : "STOP DOING THAT!! I'M NOT SCARED!! 😭";
+    const isSender = targetKey === 'sender';
+    const targetThread = isSender ? undefined : project.threads.find((t) => t.id === targetKey) ?? activeThread;
+    const voiceId =
+      voiceIdOverride ?? (isSender ? audio.senderVoice : targetThread?.voiceId || audio.receiverVoice);
+    const roleStyle: VoiceStylePreset =
+      styleOverride ?? (isSender ? senderStyle : targetThread?.voiceStyle ?? receiverStyle);
+    const sample = isSender
+      ? roleStyle === 'deadpan' || roleStyle === 'calm'
+        ? 'lol no. a bomb would be fine. you got any pets?'
+        : "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
+      : roleStyle === 'deadpan' || roleStyle === 'calm'
+        ? 'Relax, I literally left him there for ten minutes, nothing crazy.'
+        : "STOP DOING THAT!! I'M NOT SCARED!! 😭";
     try {
       const ok = await previewBuiltInVoice(
         voiceId,
@@ -353,8 +362,26 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         setPreviewError(getLastTtsError() || 'Voice preview failed — please try again in a moment.');
       }
     } finally {
-      setTestingRole(null);
+      setTestingKey(null);
     }
+  };
+
+  const assignDistinctVoicesToAll = () => {
+    const used = new Set<string>([audio.senderVoice.toLowerCase()]);
+    const byContact = new Map<string, string>();
+    const nextThreads = project.threads.map((t) => {
+      const contactKey = t.contactName.trim().toLowerCase();
+      let chosen = byContact.get(contactKey);
+      if (!chosen) {
+        chosen = pickDistinctVoiceForContact(t.contactName, used);
+        byContact.set(contactKey, chosen);
+        used.add(chosen.toLowerCase());
+      }
+      return { ...t, voiceId: chosen };
+    });
+    updateProject({ threads: nextThreads });
+    setPreviewError(null);
+    setGenStatusNote('Assigned a unique voice to every character.');
   };
 
   const applyViralVoicePreset = () => {
@@ -410,6 +437,23 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   };
 
   const activeContactVoice = activeThread.voiceId || audio.receiverVoice;
+  const activeContactStyle: VoiceStylePreset = activeThread.voiceStyle ?? receiverStyle;
+
+  // Detect whether 2+ distinct contact names (or contact + Me) currently share the same voice
+  const hasDuplicateCharacterVoices = (() => {
+    const seen = new Set<string>([audio.senderVoice.toLowerCase()]);
+    const contactSeen = new Map<string, string>();
+    for (const t of project.threads) {
+      const cKey = t.contactName.trim().toLowerCase();
+      const vKey = (t.voiceId || audio.receiverVoice).toLowerCase();
+      const prevForContact = contactSeen.get(cKey);
+      if (prevForContact) continue;
+      if (seen.has(vKey)) return true;
+      seen.add(vKey);
+      contactSeen.set(cKey, vKey);
+    }
+    return false;
+  })();
 
   const sectionHeaderClass =
     'flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-[var(--kc-surface-2)]/70';
@@ -438,6 +482,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
             <div className="flex flex-wrap items-center gap-1.5">
               {project.threads.map((t, idx) => {
                 const active = t.id === activeThread.id;
+                const voiceName = getVoiceShortLabel(t.voiceId || audio.receiverVoice, userVoices);
                 return (
                   <button
                     key={t.id}
@@ -450,7 +495,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     }`}
                   >
                     <span className="font-mono-tech text-[11px] opacity-80">{idx + 1}</span>
-                    <span className="max-w-[120px] truncate">{t.contactName}</span>
+                    <span className="max-w-[100px] truncate">{t.contactName}</span>
+                    <span className={`font-mono-tech text-[10px] ${active ? 'opacity-80' : 'text-[var(--kc-muted)]'}`}>
+                      · {voiceName}
+                    </span>
                   </button>
                 );
               })}
@@ -467,6 +515,50 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 onChange={(e) => updateThread(activeThread.id, { contactName: e.target.value })}
                 className="mt-1 w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)] focus:border-[var(--kc-accent-border)] focus:outline-none"
               />
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label htmlFor="rail-char-voice" className="text-[11px] font-medium text-[var(--kc-body)]">
+                  Voice for {activeThread.contactName}
+                </label>
+                <button
+                  type="button"
+                  disabled={testingKey !== null}
+                  onClick={() => handlePreviewVoice(activeThread.id, activeContactVoice, activeContactStyle)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
+                >
+                  {testingKey === activeThread.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Play className="h-3 w-3 fill-current" />
+                  )}
+                  Preview
+                </button>
+              </div>
+              <select
+                id="rail-char-voice"
+                value={activeContactVoice}
+                onChange={(e) => updateThread(activeThread.id, { voiceId: e.target.value })}
+                className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
+              >
+                {userVoices.length > 0 && (
+                  <optgroup label="Your ElevenLabs Voices">
+                    {userVoices.map((v) => (
+                      <option key={`c-u-${v.id}`} value={v.id}>
+                        {v.label} ({v.gender})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Built-in Presets">
+                  {CURATED_VOICES.map((v) => (
+                    <option key={`c-p-${v.id}`} value={v.id}>
+                      {v.label} ({v.gender})
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1263,132 +1355,181 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </p>
                 </div>
 
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label
-                      htmlFor="rail-receiver-voice"
-                      className="max-w-[160px] truncate text-[11px] font-medium text-[var(--kc-body)]"
-                    >
-                      {activeThread.contactName} (Left)
-                    </label>
-                    <button
-                      type="button"
-                      disabled={testingRole !== null}
-                      onClick={() => handlePreviewVoice('receiver')}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
-                    >
-                      {testingRole === 'receiver' ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
-                      )}
-                      Preview
-                    </button>
-                  </div>
-                  <select
-                    id="rail-receiver-voice"
-                    value={activeContactVoice}
-                    onChange={(e) => {
-                      updateThread(activeThread.id, { voiceId: e.target.value });
-                      updateAudio({ receiverVoice: e.target.value });
-                    }}
-                    className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
-                  >
-                    {userVoices.length > 0 && (
-                      <optgroup label="Your ElevenLabs Voices">
-                        {userVoices.map((v) => (
-                          <option key={`u-r-${v.id}`} value={v.id}>
-                            {v.label} ({v.gender})
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    <optgroup label="Built-in Presets">
-                      {CURATED_VOICES.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label} ({v.gender})
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
-                  <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                    {VOICE_STYLE_OPTIONS.map((st) => (
+                {/* Character Voices Roster — independent voice & style for Me + every chat contact */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[var(--kc-ink)]">
+                      Character voices ({project.threads.length + 1})
+                    </span>
+                    {hasDuplicateCharacterVoices && (
                       <button
-                        key={`r-${st.id}`}
                         type="button"
-                        onClick={() => updateAudio({ receiverVoiceStyle: st.id })}
-                        title={st.note}
-                        className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
-                          receiverStyle === st.id
-                            ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                            : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
-                        }`}
+                        onClick={assignDistinctVoicesToAll}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)] transition-colors hover:bg-[var(--kc-accent)] hover:text-[var(--kc-accent-fg)]"
                       >
-                        {st.label}
+                        <Shuffle className="h-3 w-3" />
+                        Unique voices
                       </button>
-                    ))}
+                    )}
                   </div>
-                </div>
 
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <label htmlFor="rail-sender-voice" className="text-[11px] font-medium text-[var(--kc-body)]">
-                      Me (Right)
-                    </label>
-                    <button
-                      type="button"
-                      disabled={testingRole !== null}
-                      onClick={() => handlePreviewVoice('sender')}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
+                  {/* Me (Right side) */}
+                  <div className="rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="rail-sender-voice"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--kc-ink)]"
+                      >
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--kc-accent)] text-[9px] font-bold text-[var(--kc-accent-fg)]">
+                          M
+                        </span>
+                        Me (Right)
+                      </label>
+                      <button
+                        type="button"
+                        disabled={testingKey !== null}
+                        onClick={() => handlePreviewVoice('sender')}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
+                      >
+                        {testingKey === 'sender' ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Play className="h-3 w-3 fill-current" />
+                        )}
+                        Preview
+                      </button>
+                    </div>
+                    <select
+                      id="rail-sender-voice"
+                      value={audio.senderVoice}
+                      onChange={(e) => updateAudio({ senderVoice: e.target.value })}
+                      className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
                     >
-                      {testingRole === 'sender' ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Play className="h-3 w-3 fill-current" />
+                      {userVoices.length > 0 && (
+                        <optgroup label="Your ElevenLabs Voices">
+                          {userVoices.map((v) => (
+                            <option key={`u-s-${v.id}`} value={v.id}>
+                              {v.label} ({v.gender})
+                            </option>
+                          ))}
+                        </optgroup>
                       )}
-                      Preview
-                    </button>
-                  </div>
-                  <select
-                    id="rail-sender-voice"
-                    value={audio.senderVoice}
-                    onChange={(e) => updateAudio({ senderVoice: e.target.value })}
-                    className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
-                  >
-                    {userVoices.length > 0 && (
-                      <optgroup label="Your ElevenLabs Voices">
-                        {userVoices.map((v) => (
-                          <option key={`u-s-${v.id}`} value={v.id}>
+                      <optgroup label="Built-in Presets">
+                        {CURATED_VOICES.map((v) => (
+                          <option key={v.id} value={v.id}>
                             {v.label} ({v.gender})
                           </option>
                         ))}
                       </optgroup>
-                    )}
-                    <optgroup label="Built-in Presets">
-                      {CURATED_VOICES.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.label} ({v.gender})
-                        </option>
+                    </select>
+                    <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                      {VOICE_STYLE_OPTIONS.map((st) => (
+                        <button
+                          key={`s-${st.id}`}
+                          type="button"
+                          onClick={() => updateAudio({ senderVoiceStyle: st.id })}
+                          title={st.note}
+                          className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                            senderStyle === st.id
+                              ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                              : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                          }`}
+                        >
+                          {st.label}
+                        </button>
                       ))}
-                    </optgroup>
-                  </select>
-                  <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
-                    {VOICE_STYLE_OPTIONS.map((st) => (
-                      <button
-                        key={`s-${st.id}`}
-                        type="button"
-                        onClick={() => updateAudio({ senderVoiceStyle: st.id })}
-                        title={st.note}
-                        className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
-                          senderStyle === st.id
-                            ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
-                            : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                    </div>
+                  </div>
+
+                  {/* Every Contact / Chat Character */}
+                  {project.threads.map((thread, tIdx) => {
+                    const tVoice = thread.voiceId || audio.receiverVoice;
+                    const tStyle: VoiceStylePreset = thread.voiceStyle ?? receiverStyle;
+                    const isCurrent = thread.id === activeThread.id;
+                    return (
+                      <div
+                        key={thread.id}
+                        className={`rounded-xl border p-2.5 transition-colors ${
+                          isCurrent
+                            ? 'border-[var(--kc-accent-border)] bg-[var(--kc-surface-2)]'
+                            : 'border-[var(--kc-border)] bg-[var(--kc-surface-2)]/70'
                         }`}
                       >
-                        {st.label}
-                      </button>
-                    ))}
-                  </div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={`rail-thread-voice-${thread.id}`}
+                            className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-[var(--kc-ink)]"
+                          >
+                            <span
+                              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                              style={{ backgroundColor: thread.avatarColor }}
+                            >
+                              {thread.avatarInitial}
+                            </span>
+                            <span className="truncate">{thread.contactName}</span>
+                            {project.threads.length > 1 && (
+                              <span className="font-mono-tech shrink-0 text-[10px] font-normal text-[var(--kc-muted)]">
+                                #{tIdx + 1}
+                              </span>
+                            )}
+                          </label>
+                          <button
+                            type="button"
+                            disabled={testingKey !== null}
+                            onClick={() => handlePreviewVoice(thread.id, tVoice, tStyle)}
+                            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline disabled:opacity-50"
+                          >
+                            {testingKey === thread.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Play className="h-3 w-3 fill-current" />
+                            )}
+                            Preview
+                          </button>
+                        </div>
+                        <select
+                          id={`rail-thread-voice-${thread.id}`}
+                          value={tVoice}
+                          onChange={(e) => updateThread(thread.id, { voiceId: e.target.value })}
+                          className="w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] px-2.5 py-1.5 text-xs font-medium text-[var(--kc-ink)]"
+                        >
+                          {userVoices.length > 0 && (
+                            <optgroup label="Your ElevenLabs Voices">
+                              {userVoices.map((v) => (
+                                <option key={`u-${thread.id}-${v.id}`} value={v.id}>
+                                  {v.label} ({v.gender})
+                                </option>
+                              ))}
+                            </optgroup>
+                          )}
+                          <optgroup label="Built-in Presets">
+                            {CURATED_VOICES.map((v) => (
+                              <option key={`${thread.id}-${v.id}`} value={v.id}>
+                                {v.label} ({v.gender})
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                        <div className="mt-1.5 grid grid-cols-4 gap-1 rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] p-0.5">
+                          {VOICE_STYLE_OPTIONS.map((st) => (
+                            <button
+                              key={`${thread.id}-${st.id}`}
+                              type="button"
+                              onClick={() => updateThread(thread.id, { voiceStyle: st.id })}
+                              title={st.note}
+                              className={`rounded-md py-1 text-[11px] font-semibold transition-colors ${
+                                tStyle === st.id
+                                  ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                                  : 'text-[var(--kc-body)] hover:text-[var(--kc-ink)]'
+                              }`}
+                            >
+                              {st.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <button

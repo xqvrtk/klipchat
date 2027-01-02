@@ -78,6 +78,8 @@ export interface ChatThread {
   subtitle?: string;
   /** Optional character voice override for this contact */
   voiceId?: string;
+  /** Optional character delivery style override (Dramatic / Natural / Calm / Deadpan) */
+  voiceStyle?: VoiceStylePreset;
   messages: ChatMessage[];
 }
 

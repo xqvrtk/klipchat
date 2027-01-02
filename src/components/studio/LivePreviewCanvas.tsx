@@ -15,6 +15,7 @@ import {
   getToneGainMultiplier,
   getVoiceAudioBuffer,
   prefetchProjectVoices,
+  resolveEventVoice,
 } from '../../lib/ttsCache';
 import type { ComputedTimeline } from '../../types/klipchat';
 
@@ -360,16 +361,11 @@ export function LivePreviewCanvas() {
                   src.start();
                   activeVoiceSourceRef.current = src;
                 } else if (audioCtx && audioCtx.state !== 'closed') {
-                  const threadVoice = currentProj.threads[ev.threadIndex]?.voiceId;
-                  const voiceId =
-                    ev.message.voiceId ||
-                    (ev.message.role === 'sender'
-                      ? currentProj.audio.senderVoice
-                      : threadVoice || currentProj.audio.receiverVoice);
-                  const speakerStyle =
-                    ev.message.role === 'sender'
-                      ? currentProj.audio.senderVoiceStyle || currentProj.audio.voiceStyle || 'dramatic'
-                      : currentProj.audio.receiverVoiceStyle || currentProj.audio.voiceStyle || 'dramatic';
+                  const { voiceId, voiceStyle: speakerStyle } = resolveEventVoice(
+                    currentProj,
+                    ev.threadIndex,
+                    ev.message,
+                  );
                   const prevEv = i > 0 ? playTimeline.events[i - 1] : undefined;
                   const nextEv = i + 1 < playTimeline.events.length ? playTimeline.events[i + 1] : undefined;
                   getVoiceAudioBuffer(
