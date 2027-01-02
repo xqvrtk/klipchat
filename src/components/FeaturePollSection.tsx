@@ -211,7 +211,7 @@ export function FeaturePollSection() {
             <span className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-1 font-mono-tech text-[11px] font-semibold text-[var(--kc-ink)] tabular-nums">
               {rawTotalVotes} {rawTotalVotes === 1 ? 'verified vote' : 'verified votes'}
             </span>
-            <span>{isDemoMode ? '1 vote per account' : 'Live verified tally'}</span>
+            <span>{isDemoMode ? '1 vote per account' : '1 vote per signed-in account'}</span>
           </div>
         </div>
       </div>

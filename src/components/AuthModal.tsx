@@ -13,7 +13,6 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
     authModalReason,
     closeAuthModal,
     isDemoMode,
-    capturedRefCode,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
@@ -106,16 +105,10 @@ export function AuthModal({ onNavigate }: AuthModalProps) {
           {authModalReason || 'Start with 1 free export credit and unlock +1 more by voting in the roadmap poll.'}
         </p>
 
-        {capturedRefCode && (
-          <div className="mt-3.5 rounded-xl border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-3.5 py-2 text-xs text-[var(--kc-ok-text)]">
-            Referral code <strong className="font-mono-tech font-bold">{capturedRefCode}</strong> applied.
-          </div>
-        )}
-
         {isDemoMode && (
           <div className="mt-3.5 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--kc-body)]">
             Create a quick <strong className="text-[var(--kc-ink)]">Creator Session</strong> saved in this browser to
-            track your exports, vote in the poll, and copy your partner link.
+            track your exports and vote in the roadmap poll.
           </div>
         )}
 

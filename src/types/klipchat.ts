@@ -186,11 +186,8 @@ export interface UserProfile {
   id: string;
   email: string;
   displayName: string;
-  payoutEmail: string | null;
   credits: number;
   hasPurchased: boolean;
-  referralCode: string;
-  referredBy: string | null;
   votedFeatureKey: string | null;
 }
 
@@ -202,19 +199,4 @@ export interface CreditPack {
   perExportLabel: string;
   badge?: string;
   description: string;
-}
-
-export interface ReferralStats {
-  referralCode: string;
-  referralLink: string;
-  signupsCount: number;
-  conversionsCount: number;
-  totalEarnedCents: number;
-  pendingCents: number;
-  recentReferrals: Array<{
-    id: string;
-    status: 'signed_up' | 'converted';
-    createdAt: string;
-    commissionCents: number;
-  }>;
 }

@@ -113,7 +113,6 @@ export interface PollOption {
   code: string;
   label: string;
   description: string;
-  seedVotes: number;
 }
 
 export const FEATURE_POLL_OPTIONS: PollOption[] = [
@@ -122,35 +121,30 @@ export const FEATURE_POLL_OPTIONS: PollOption[] = [
     code: 'F-01',
     label: '1-Hour Parkour Auto-Slicer & Biome Cuts',
     description: 'Drop one long Minecraft or GTA video and auto-assign fresh non-repeating 60s segments per Short.',
-    seedVotes: 0,
   },
   {
     key: 'ai_story_writer',
     code: 'F-02',
     label: 'Built-In Drama Hook & Cliffhanger Generator',
     description: 'Generate ready-to-render A/B scripts with 2-second hooks, photo drops, and Part 2 twists right in Studio.',
-    seedVotes: 0,
   },
   {
     key: 'custom_sound_pack',
     code: 'F-03',
     label: 'Discord DM, Tinder & Lock-Screen Notification Themes',
     description: 'Unlock viral Discord server chats, dating-app matches, and stacked iOS lock-screen notification hooks.',
-    seedVotes: 0,
   },
   {
     key: 'voice_cloning',
     code: 'F-04',
     label: '1-Click Voice Cloning & Multi-Language Auto-Dub',
     description: 'Clone any character voice from a 10-second clip and auto-dub finished Shorts into Spanish, French & Portuguese.',
-    seedVotes: 0,
   },
   {
     key: 'auto_subtitles',
     code: 'F-05',
     label: 'Multi-Part Series Splitter (Part 1 / 2 / 3 Export)',
     description: 'Automatically split long 3-minute scripts into three linked vertical exports with cliffhanger cuts.',
-    seedVotes: 0,
   },
 ];
 

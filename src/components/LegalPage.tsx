@@ -160,12 +160,11 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--kc-ink)]">3. Account, Billing & Referrals</h2>
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">3. Account & Billing</h2>
                 <p>
-                  When you sign in, we store your email address, display name, credit balance, feature poll vote, and
-                  referral code in our database (Supabase) solely to run your account. Payment details are handled
-                  exclusively by our Merchant of Record / payment processor (Creem, Stripe, or Paystack) — KlipChat
-                  never sees or stores card numbers.
+                  When you sign in, we store your email address, display name, credit balance, and feature poll vote in
+                  our database (Supabase) solely to run your account. Payment details are handled exclusively by our
+                  Merchant of Record (Creem) — KlipChat never sees or stores card numbers.
                 </p>
               </section>
 

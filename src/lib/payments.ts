@@ -1,5 +1,4 @@
 import type { CreditPack } from '../types/klipchat';
-import { getStoredReferralCode } from './supabase';
 
 export type PaymentProvider = 'creem' | 'polar' | 'stripe' | 'lemonsqueezy' | 'paystack' | 'demo';
 
@@ -54,7 +53,7 @@ export interface CheckoutResult {
 /**
  * Modular checkout dispatcher:
  * - If VITE_CHECKOUT_API_ENDPOINT is set, POSTs to create a Stripe / LemonSqueezy / Paystack session.
- * - Else if a static pack checkout URL is configured, appends user_id & referral metadata and redirects.
+ * - Else if a static pack checkout URL is configured, appends user_id metadata and redirects.
  * - Else runs in local Demo Sandbox mode so you can test credit top-ups and watermark unlock locally.
  */
 export async function launchPackCheckout(params: {
@@ -65,7 +64,6 @@ export async function launchPackCheckout(params: {
 }): Promise<CheckoutResult> {
   const { pack, userId, userEmail, onDemoGrant } = params;
   const provider = getActivePaymentProvider();
-  const refCode = getStoredReferralCode();
   const apiEndpoint = import.meta.env.VITE_CHECKOUT_API_ENDPOINT as string | undefined;
 
   if (apiEndpoint) {
@@ -80,7 +78,6 @@ export async function launchPackCheckout(params: {
           amount_cents: Math.round(pack.priceUsd * 100),
           user_id: userId,
           email: userEmail,
-          referral_code: refCode,
           success_url: `${window.location.origin}/thank-you?pack=${pack.id}`,
           cancel_url: `${window.location.origin}/#pricing`,
         }),
@@ -121,7 +118,6 @@ export async function launchPackCheckout(params: {
       url.searchParams.set('metadata[user_id]', userId);
       url.searchParams.set('metadata[pack_id]', pack.id);
     }
-    if (refCode) url.searchParams.set('ref', refCode);
     window.location.href = url.toString();
     return { mode: 'redirect' };
   }

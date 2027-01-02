@@ -6,7 +6,6 @@ import { HowItWorksPage } from './components/HowItWorksPage';
 import { LandingPage } from './components/LandingPage';
 import { LegalPage } from './components/LegalPage';
 import { Navbar, type AppView } from './components/Navbar';
-import { PartnerPage } from './components/PartnerPage';
 import { ThankYouPage } from './components/ThankYouPage';
 import { StudioPage } from './components/studio/StudioPage';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -23,7 +22,6 @@ function resolveViewFromLocation(): { view: AppView; packId: string | null } {
   }
   if (path.startsWith('/studio')) return { view: 'studio', packId: null };
   if (path.startsWith('/how-it-works')) return { view: 'how-it-works', packId: null };
-  if (path.startsWith('/partner')) return { view: 'partner', packId: null };
   if (path.startsWith('/terms')) return { view: 'terms', packId: null };
   if (path.startsWith('/privacy')) return { view: 'privacy', packId: null };
   if (path.startsWith('/refunds')) return { view: 'refunds', packId: null };
@@ -35,7 +33,6 @@ const VIEW_TITLES: Record<AppView, string> = {
   landing: 'KlipChat — Texting-Story Video Studio for Shorts, TikTok & Reels',
   studio: 'Studio — KlipChat',
   'how-it-works': 'How It Works — KlipChat',
-  partner: '20% Partner Program — KlipChat',
   'thank-you': 'Thank You for Your Purchase — KlipChat',
   terms: 'Terms of Service — KlipChat',
   privacy: 'Privacy Policy — KlipChat',
@@ -95,7 +92,6 @@ function AppShell() {
       landing: '/',
       studio: '/studio',
       'how-it-works': '/how-it-works',
-      partner: '/partner',
       'thank-you': '/thank-you',
       terms: '/terms',
       privacy: '/privacy',
@@ -157,7 +153,6 @@ function AppShell() {
       {view === 'landing' && <LandingPage onNavigate={navigate} />}
       {view === 'how-it-works' && <HowItWorksPage onNavigate={navigate} />}
       {view === 'studio' && <StudioPage onGoToPricing={() => navigate('landing', '#pricing')} />}
-      {view === 'partner' && <PartnerPage onNavigate={navigate} />}
       {view === 'thank-you' && <ThankYouPage packId={purchasedPackId} onNavigate={navigate} />}
       {(view === 'terms' || view === 'privacy' || view === 'refunds' || view === 'acceptable-use') && (
         <LegalPage doc={view} onNavigate={navigate} />

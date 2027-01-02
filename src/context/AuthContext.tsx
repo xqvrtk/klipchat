@@ -1,13 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { FEATURE_POLL_OPTIONS } from '../data/presets';
 import { launchPackCheckout, type CheckoutResult } from '../lib/payments';
-import {
-  captureReferralFromUrl,
-  getStoredReferralCode,
-  isSupabaseConfigured,
-  supabase,
-} from '../lib/supabase';
-import type { CreditPack, ReferralStats, UserProfile } from '../types/klipchat';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { CreditPack, UserProfile } from '../types/klipchat';
 
 const DEMO_PROFILE_KEY = 'klipchat_demo_profile_v1';
 const DEMO_POLL_KEY = 'klipchat_demo_poll_totals_v1';
@@ -16,11 +11,9 @@ interface AuthContextValue {
   profile: UserProfile | null;
   isLoading: boolean;
   isDemoMode: boolean;
-  capturedRefCode: string | null;
   authError: string | null;
   clearAuthError: () => void;
   pollTotals: Record<string, number>;
-  referralStats: ReferralStats | null;
   authModalOpen: boolean;
   authModalReason: string | null;
   openAuthModal: (reason?: string) => void;
@@ -33,7 +26,6 @@ interface AuthContextValue {
   voteFeature: (featureKey: string) => Promise<{ ok: boolean; alreadyVoted?: boolean; error?: string }>;
   consumeExportCredit: (projectTitle: string) => Promise<{ ok: boolean; error?: string }>;
   purchasePack: (pack: CreditPack) => Promise<CheckoutResult>;
-  updatePayoutEmail: (email: string) => Promise<{ ok: boolean; error?: string }>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -57,17 +49,6 @@ function initialPollTotals(): Record<string, number> {
     // ignore storage errors
   }
   return base;
-}
-
-function makeDemoCode(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  return `KC${hash.toString(36).toUpperCase().padStart(6, 'X').slice(0, 6)}`;
-}
-
-function buildReferralLink(code: string): string {
-  if (typeof window === 'undefined') return `https://klipchat.app/?ref=${code}`;
-  return `${window.location.origin}/?ref=${code}`;
 }
 
 function consumeOAuthUrlError(): string | null {
@@ -97,10 +78,8 @@ function consumeOAuthUrlError(): string | null {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [pollTotals, setPollTotals] = useState<Record<string, number>>(initialPollTotals);
-  const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState<string | null>(null);
 
@@ -111,18 +90,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(next);
     if (next) {
       localStorage.setItem(DEMO_PROFILE_KEY, JSON.stringify(next));
-      setReferralStats({
-        referralCode: next.referralCode,
-        referralLink: buildReferralLink(next.referralCode),
-        signupsCount: 0,
-        conversionsCount: 0,
-        totalEarnedCents: 0,
-        pendingCents: 0,
-        recentReferrals: [],
-      });
     } else {
       localStorage.removeItem(DEMO_PROFILE_KEY);
-      setReferralStats(null);
     }
   }, []);
 
@@ -134,24 +103,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       Promise.all([
         client.from('profiles').select('*').eq('id', userId).maybeSingle(),
         client.from('poll_votes').select('feature_key').eq('user_id', userId).maybeSingle(),
-        client
-          .from('referrals')
-          .select('id, status, created_at')
-          .eq('referrer_id', userId)
-          .order('created_at', { ascending: false })
-          .limit(15),
-        client
-          .from('referral_commissions')
-          .select('referral_id, commission_amount_cents, status')
-          .eq('referrer_id', userId),
       ]);
 
-    let [{ data: prof }, { data: voteRow }, { data: refs }, { data: comms }] = await fetchBundle();
+    let [{ data: prof }, { data: voteRow }] = await fetchBundle();
 
     // Handle rare post-signup trigger propagation delay with one clean retry
     if (!prof) {
       await new Promise((r) => window.setTimeout(r, 650));
-      [{ data: prof }, { data: voteRow }, { data: refs }, { data: comms }] = await fetchBundle();
+      [{ data: prof }, { data: voteRow }] = await fetchBundle();
     }
 
     if (!prof) {
@@ -159,51 +118,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Attribute ?ref=CODE after Google OAuth sign-in if not already attributed
-    const storedRef = getStoredReferralCode();
-    if (!prof.referred_by && storedRef && storedRef !== prof.referral_code) {
-      void client.rpc('claim_referral_code', { p_code: storedRef }).then(() => {});
-    }
-
     setAuthError(null);
     const mapped: UserProfile = {
       id: prof.id,
       email: prof.email,
       displayName: prof.display_name || prof.email.split('@')[0],
-      payoutEmail: prof.payout_email ?? null,
       credits: prof.credits ?? 1,
       hasPurchased: Boolean(prof.has_purchased),
-      referralCode: prof.referral_code,
-      referredBy: prof.referred_by ?? null,
       votedFeatureKey: voteRow?.feature_key ?? null,
     };
     setProfile(mapped);
-
-    const commByRef = new Map<string, number>();
-    let totalEarned = 0;
-    let pending = 0;
-    for (const c of comms ?? []) {
-      const amt = Number(c.commission_amount_cents ?? 0);
-      totalEarned += amt;
-      if (c.status === 'pending' || c.status === 'approved') pending += amt;
-      commByRef.set(c.referral_id, (commByRef.get(c.referral_id) ?? 0) + amt);
-    }
-
-    const refList = refs ?? [];
-    setReferralStats({
-      referralCode: mapped.referralCode,
-      referralLink: buildReferralLink(mapped.referralCode),
-      signupsCount: refList.length,
-      conversionsCount: refList.filter((r) => r.status === 'converted').length,
-      totalEarnedCents: totalEarned,
-      pendingCents: pending,
-      recentReferrals: refList.map((r) => ({
-        id: r.id,
-        status: r.status,
-        createdAt: r.created_at,
-        commissionCents: commByRef.get(r.id) ?? 0,
-      })),
-    });
   }, []);
 
   const loadPollTotals = useCallback(async () => {
@@ -227,9 +151,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadLiveProfile]);
 
   useEffect(() => {
-    const ref = captureReferralFromUrl();
-    setCapturedRefCode(ref);
-
     const oauthErr = consumeOAuthUrlError();
     if (oauthErr) {
       setAuthError(oauthErr);
@@ -265,7 +186,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuthModalOpen(false);
       } else {
         setProfile(null);
-        setReferralStats(null);
       }
     });
 
@@ -291,11 +211,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: 'local-creator-1',
         email: cleanEmail,
         displayName: cleanEmail.split('@')[0],
-        payoutEmail: null,
         credits: 1,
         hasPurchased: false,
-        referralCode: makeDemoCode(cleanEmail),
-        referredBy: getStoredReferralCode(),
         votedFeatureKey: null,
       };
       syncDemoProfile(demo);
@@ -337,14 +254,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInDemoAccount(email);
         return {};
       }
-      const ref = getStoredReferralCode();
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             full_name: name || email.split('@')[0],
-            referred_by_code: ref ?? undefined,
           },
         },
       });
@@ -360,7 +275,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     await supabase.auth.signOut();
     setProfile(null);
-    setReferralStats(null);
   }, [syncDemoProfile]);
 
   const voteFeature = useCallback(
@@ -467,42 +381,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [openAuthModal, profile, syncDemoProfile],
   );
 
-  const updatePayoutEmail = useCallback(
-    async (rawEmail: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!profile) return { ok: false, error: 'Sign in required' };
-      const clean = rawEmail.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-        return { ok: false, error: 'Enter a valid payout email address.' };
-      }
-
-      if (!supabase) {
-        syncDemoProfile({ ...profile, payoutEmail: clean });
-        return { ok: true };
-      }
-
-      const { error } = await supabase
-        .from('profiles')
-        .update({ payout_email: clean })
-        .eq('id', profile.id);
-      if (error) return { ok: false, error: error.message };
-
-      setProfile((prev) => (prev ? { ...prev, payoutEmail: clean } : prev));
-      return { ok: true };
-    },
-    [profile, syncDemoProfile],
-  );
-
   return (
     <AuthContext.Provider
       value={{
         profile,
         isLoading,
         isDemoMode,
-        capturedRefCode,
         authError,
         clearAuthError,
         pollTotals,
-        referralStats,
         authModalOpen,
         authModalReason,
         openAuthModal,
@@ -515,7 +402,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         voteFeature,
         consumeExportCredit,
         purchasePack,
-        updatePayoutEmail,
         refreshProfile,
       }}
     >

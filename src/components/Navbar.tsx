@@ -8,7 +8,6 @@ export type AppView =
   | 'landing'
   | 'how-it-works'
   | 'studio'
-  | 'partner'
   | 'thank-you'
   | 'terms'
   | 'privacy'
