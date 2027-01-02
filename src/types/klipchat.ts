@@ -14,6 +14,7 @@ export type VoiceToneOverride = 'auto' | 'shout' | 'whisper' | 'normal';
 export type MascotMood =
   | 'auto'
   | 'smug'
+  | 'cool'
   | 'happy'
   | 'angry'
   | 'shocked'
@@ -28,6 +29,7 @@ export type SfxPackId = 'auto' | 'imessage' | 'whatsapp' | 'instagram' | 'minima
 export type MessageSfxId =
   | 'none'
   | 'vine-boom'
+  | 'sub-thud'
   | 'dramatic-hit'
   | 'whoosh'
   | 'record-scratch'

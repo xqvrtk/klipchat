@@ -234,68 +234,125 @@ export function scheduleStingerSfx(
   const t = Math.max(ctx.currentTime, whenSec);
 
   if (stinger === 'vine-boom') {
-    // Deep viral Shorts 808 Vine Boom: punchy chest thump transient + saturated sub-drop tail
+    // Authentic viral 50Hz cinematic Vine Boom (calibrated to 45-55Hz sub + 650Hz chest knock + 1.05s clean room tail)
     const shaper = ctx.createWaveShaper();
-    shaper.curve = createSoftClipCurve(18);
+    shaper.curve = createSoftClipCurve(3.4);
     shaper.oversample = '2x';
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(520, t);
-    lp.frequency.exponentialRampToValueAtTime(125, t + 0.85);
-    lp.Q.value = 1.4;
+    lp.frequency.setValueAtTime(340, t);
+    lp.frequency.exponentialRampToValueAtTime(110, t + 0.92);
+    lp.Q.value = 0.95;
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, t);
-    master.gain.linearRampToValueAtTime(volume * 0.92, t + 0.009);
-    master.gain.exponentialRampToValueAtTime(volume * 0.54, t + 0.22);
-    master.gain.exponentialRampToValueAtTime(0.0001, t + 1.12);
+    master.gain.linearRampToValueAtTime(Math.min(1.15, volume * 1.12), t + 0.007);
+    master.gain.exponentialRampToValueAtTime(Math.min(1.0, volume * 0.72), t + 0.24);
+    master.gain.exponentialRampToValueAtTime(Math.min(1.0, volume * 0.24), t + 0.72);
+    master.gain.exponentialRampToValueAtTime(0.0001, t + 1.18);
 
-    // Primary resonant 808 sub pitch-drop (hits hard on both headphones and phone speakers)
+    // Primary 50Hz sub-bass drop (deep chest weight, zero harsh buzz)
     const sub = ctx.createOscillator();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(148, t);
-    sub.frequency.exponentialRampToValueAtTime(54, t + 0.065);
-    sub.frequency.exponentialRampToValueAtTime(29, t + 1.05);
+    sub.frequency.setValueAtTime(92, t);
+    sub.frequency.exponentialRampToValueAtTime(51, t + 0.042);
+    sub.frequency.exponentialRampToValueAtTime(38, t + 1.12);
 
-    // Warm harmonic chest-punch body
-    const body = ctx.createOscillator();
-    body.type = 'triangle';
-    body.frequency.setValueAtTime(235, t);
-    body.frequency.exponentialRampToValueAtTime(68, t + 0.055);
-    body.frequency.exponentialRampToValueAtTime(42, t + 0.28);
-    const bodyGain = ctx.createGain();
-    bodyGain.gain.setValueAtTime(0.68, t);
-    bodyGain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    // Clean 2nd-harmonic warmth (~100Hz) so phone speakers feel the full weight
+    const harm = ctx.createOscillator();
+    harm.type = 'sine';
+    harm.frequency.setValueAtTime(184, t);
+    harm.frequency.exponentialRampToValueAtTime(102, t + 0.042);
+    harm.frequency.exponentialRampToValueAtTime(76, t + 0.75);
+    const harmGain = ctx.createGain();
+    harmGain.gain.setValueAtTime(0.36, t);
+    harmGain.gain.exponentialRampToValueAtTime(0.001, t + 0.68);
 
-    // Low-passed percussive slam transient
-    const thud = ctx.createBufferSource();
-    thud.buffer = createNoiseBuffer(ctx, 0.14);
-    const thudLp = ctx.createBiquadFilter();
-    thudLp.type = 'lowpass';
-    thudLp.frequency.setValueAtTime(460, t);
-    thudLp.frequency.exponentialRampToValueAtTime(95, t + 0.12);
-    const thudGain = ctx.createGain();
-    thudGain.gain.setValueAtTime(volume * 0.58, t);
-    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    // Tight 650Hz chest-knock impact transient (audible punch on mobile speakers)
+    const knock = ctx.createBufferSource();
+    knock.buffer = createNoiseBuffer(ctx, 0.09);
+    const knockBp = ctx.createBiquadFilter();
+    knockBp.type = 'bandpass';
+    knockBp.frequency.setValueAtTime(680, t);
+    knockBp.frequency.exponentialRampToValueAtTime(210, t + 0.065);
+    knockBp.Q.value = 1.15;
+    const knockGain = ctx.createGain();
+    knockGain.gain.setValueAtTime(volume * 0.46, t);
+    knockGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.078);
+
+    // Warm low-passed room air bloom tail (~1.0s cinematic decay)
+    const room = ctx.createBufferSource();
+    room.buffer = createNoiseBuffer(ctx, 1.05);
+    const roomLp = ctx.createBiquadFilter();
+    roomLp.type = 'lowpass';
+    roomLp.frequency.setValueAtTime(220, t);
+    roomLp.frequency.exponentialRampToValueAtTime(75, t + 0.95);
+    const roomGain = ctx.createGain();
+    roomGain.gain.setValueAtTime(0.0001, t);
+    roomGain.gain.linearRampToValueAtTime(volume * 0.14, t + 0.025);
+    roomGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.02);
 
     sub.connect(shaper);
-    body.connect(bodyGain);
-    bodyGain.connect(shaper);
+    harm.connect(harmGain);
+    harmGain.connect(shaper);
     shaper.connect(lp);
     lp.connect(master);
     master.connect(destination);
 
-    thud.connect(thudLp);
-    thudLp.connect(thudGain);
-    thudGain.connect(destination);
+    knock.connect(knockBp);
+    knockBp.connect(knockGain);
+    knockGain.connect(destination);
+
+    room.connect(roomLp);
+    roomLp.connect(roomGain);
+    roomGain.connect(destination);
 
     sub.start(t);
-    sub.stop(t + 1.16);
-    body.start(t);
-    body.stop(t + 0.3);
-    thud.start(t);
-    thud.stop(t + 0.14);
+    sub.stop(t + 1.2);
+    harm.start(t);
+    harm.stop(t + 0.78);
+    knock.start(t);
+    knock.stop(t + 0.09);
+    room.start(t);
+    room.stop(t + 1.05);
+    return;
+  }
+
+  if (stinger === 'sub-thud') {
+    // Tight 0.45s cinematic bass thud for fast deadpan twists & photo drops
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(112, t);
+    sub.frequency.exponentialRampToValueAtTime(48, t + 0.055);
+    sub.frequency.exponentialRampToValueAtTime(36, t + 0.42);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.min(1.0, volume * 0.92), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+
+    const knock = ctx.createBufferSource();
+    knock.buffer = createNoiseBuffer(ctx, 0.06);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(520, t);
+    bp.frequency.exponentialRampToValueAtTime(180, t + 0.05);
+    bp.Q.value = 1.2;
+    const kg = ctx.createGain();
+    kg.gain.setValueAtTime(volume * 0.36, t);
+    kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+
+    sub.connect(g);
+    g.connect(destination);
+    knock.connect(bp);
+    bp.connect(kg);
+    kg.connect(destination);
+
+    sub.start(t);
+    sub.stop(t + 0.48);
+    knock.start(t);
+    knock.stop(t + 0.06);
     return;
   }
 

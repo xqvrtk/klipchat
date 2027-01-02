@@ -57,7 +57,8 @@ export const SFX_PACKS: Array<{ id: SfxPackId; label: string }> = [
 
 export const VIRAL_SFX_STINGERS: Array<{ id: MessageSfxId; label: string; shortLabel: string; tag: string }> = [
   { id: 'none', label: 'None (Normal pop)', shortLabel: 'None', tag: '' },
-  { id: 'vine-boom', label: 'Vine Boom (808 Drop)', shortLabel: 'Boom', tag: 'boom' },
+  { id: 'vine-boom', label: 'Vine Boom (50Hz Viral)', shortLabel: 'Boom', tag: 'boom' },
+  { id: 'sub-thud', label: 'Sub Thud (Tight Punch)', shortLabel: 'Thud', tag: 'thud' },
   { id: 'dramatic-hit', label: 'Dramatic Tension Hit', shortLabel: 'Hit', tag: 'hit' },
   { id: 'record-scratch', label: 'Record Scratch', shortLabel: 'Scratch', tag: 'scratch' },
   { id: 'whoosh', label: 'Fast Cut Whoosh', shortLabel: 'Whoosh', tag: 'whoosh' },
@@ -98,8 +99,8 @@ FORMAT RULES (follow exactly, no markdown bold, no bullets, no stage directions)
   [WAIT: 1.0]         -> adds a 1-second dramatic pause
   [VOICE: brian]      -> overrides the voice for just the next message (great when a 3rd person grabs the phone)
   [TONE: shout]       -> forces shouting or [TONE: whisper] for suspenseful whispers
-  [MOOD: crying]      -> sets the reactive mascot face (smug | happy | angry | shocked | worried | crying | skeptical | sad | eyeroll)
-  [SFX: boom]         -> fires a viral stinger (boom | hit | scratch | whoosh | glitch | ding)
+  [MOOD: crying]      -> sets the reactive mascot face (smug | cool | happy | angry | shocked | worried | crying | skeptical | sad | eyeroll)
+  [SFX: boom]         -> fires a viral stinger (boom | thud | hit | scratch | whoosh | glitch | ding)
   [IMG: photo.jpg | Short Caption]  -> attaches a photo bubble (starts a fresh page in Compact mode)
 
 STORY RULES:

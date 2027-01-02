@@ -974,14 +974,20 @@ function drawChatOverlay(
     const age = Math.max(0, timeSec - activeItem.ev.appearSec);
     let popScale = 1;
     let slideX = 0;
+    let tiltRad = isSender ? 0.095 : -0.095; // Playful ~5.5° outward sticker tilt
     if (!isOpeningHook && age < 0.24) {
       const t = age / 0.24;
       popScale = 1 - Math.exp(-8.5 * t) * Math.cos(t * Math.PI * 1.55) * 0.34;
       slideX = (1 - easeOutExpo(t)) * (isSender ? 18 * s : -18 * s);
+      tiltRad += Math.sin(t * Math.PI * 2.2) * Math.exp(-5 * t) * (isSender ? 0.09 : -0.09);
+    } else if (mood === 'angry' && age < 0.6) {
+      // Subtle rapid rage tremble right as furious line lands
+      tiltRad += Math.sin(age * 46) * Math.exp(-4.2 * age) * 0.075;
     }
 
     ctx.save();
     ctx.translate(mx + slideX + mw / 2, my + mh / 2);
+    ctx.rotate(tiltRad);
     ctx.scale(popScale, popScale);
     ctx.drawImage(mascotCanvas, -mw / 2, -mh / 2);
     ctx.restore();
@@ -1277,9 +1283,13 @@ function buildMascotBitmap(role: SenderRole, mood: ResolvedMascotMood, s: number
   ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
   ctx.fill();
 
-  // Main glossy 3D bubble fill (Blue for Sender/Right, Green for Receiver/Left)
+  // Main glossy 3D bubble fill (Red-heated rage on 'angry', Blue for Sender/Right, Green for Receiver/Left)
   const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
-  if (isSender) {
+  if (mood === 'angry') {
+    grad.addColorStop(0, '#F87171');
+    grad.addColorStop(0.52, '#EF4444');
+    grad.addColorStop(1, '#B91C1C');
+  } else if (isSender) {
     grad.addColorStop(0, '#60A5FA');
     grad.addColorStop(0.55, '#2563EB');
     grad.addColorStop(1, '#1D4ED8');
@@ -1494,6 +1504,55 @@ function buildMascotBitmap(role: SenderRole, mood: ResolvedMascotMood, s: number
     ctx.beginPath();
     ctx.moveTo(cx - 11 * s, mouthY + 5 * s);
     ctx.quadraticCurveTo(cx, mouthY - 5 * s, cx + 11 * s, mouthY + 5 * s);
+    ctx.stroke();
+  } else if (mood === 'cool') {
+    // Sleek glossy dark sunglasses + confident smirk (matches 😎 viral flex moments)
+    const lensW = 29 * s;
+    const lensH = 20 * s;
+    const leftLensX = leftEyeX - lensW * 0.56;
+    const rightLensX = rightEyeX - lensW * 0.44;
+    const lensY = eyeY - lensH * 0.52;
+
+    // Frame bridge + arms
+    ctx.strokeStyle = '#090D16';
+    ctx.lineWidth = 5 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftLensX - 8 * s, lensY + 5 * s);
+    ctx.lineTo(rightLensX + lensW + 8 * s, lensY + 5 * s);
+    ctx.stroke();
+
+    // Dark tinted lenses with subtle slate gradient
+    const lensGrad = ctx.createLinearGradient(0, lensY, 0, lensY + lensH);
+    lensGrad.addColorStop(0, '#1E293B');
+    lensGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = lensGrad;
+    ctx.strokeStyle = '#090D16';
+    ctx.lineWidth = 2.8 * s;
+
+    roundRectPath(ctx, leftLensX, lensY, lensW, lensH, 7 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    roundRectPath(ctx, rightLensX, lensY, lensW, lensH, 7 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crisp diagonal white specular gleam across both lenses
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 3 * s;
+    ctx.beginPath();
+    ctx.moveTo(leftLensX + 6 * s, lensY + lensH - 5 * s);
+    ctx.lineTo(leftLensX + 14 * s, lensY + 4 * s);
+    ctx.moveTo(rightLensX + 6 * s, lensY + lensH - 5 * s);
+    ctx.lineTo(rightLensX + 14 * s, lensY + 4 * s);
+    ctx.stroke();
+
+    // Confident cool grin
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 4.4 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - 13 * s, mouthY + 1 * s);
+    ctx.quadraticCurveTo(cx + 2 * s, mouthY + 10 * s, cx + 15 * s, mouthY - 3 * s);
     ctx.stroke();
   } else if (mood === 'smug') {
     drawWhiteEye(leftEyeX, eyeY + 1 * s, 11.5 * s, 10.5 * s, lookShift * 0.9, 0, 5.2 * s);
