@@ -108,6 +108,11 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
       setDownloadUrl(null);
     }
 
+    if (timeline.events.length === 0) {
+      setError('Add at least 1 message in Studio before exporting your video.');
+      return;
+    }
+
     if (profile && profile.credits < 1) {
       setError('You have 0 export credits left. Claim +1 free credit in the poll or grab a credit pack.');
       return;
@@ -398,7 +403,7 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
           </button>
           <button
             type="button"
-            disabled={exporting}
+            disabled={exporting || timeline.events.length === 0}
             onClick={startExport}
             className="kc-btn-primary inline-flex items-center gap-2 rounded-full bg-[var(--kc-accent)] px-5 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] disabled:opacity-50"
           >

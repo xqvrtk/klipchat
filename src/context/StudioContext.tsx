@@ -89,6 +89,16 @@ function loadInitialProject(): StudioProject {
     if (!parsed || !Array.isArray(parsed.threads) || parsed.threads.length === 0) {
       return createDeviceTunedProject();
     }
+    // Migrate untouched legacy "Where is Max?" starter project to the clean empty Studio
+    if (
+      parsed.id === 'default-story' &&
+      parsed.title === 'Where is Max?' &&
+      parsed.threads.length === 2 &&
+      parsed.threads[0]?.messages?.[0]?.id === 'm1' &&
+      parsed.threads[1]?.messages?.[2]?.id === 'm13'
+    ) {
+      return createDeviceTunedProject();
+    }
     // Strip legacy scene-cut banner labels (e.g. "THE NEXT DAY") from saved projects
     parsed.threads = parsed.threads.map((t) => {
       const copy = { ...t } as ChatThread & { transitionLabel?: string };

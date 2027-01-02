@@ -133,7 +133,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   className="kc-btn-primary group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:w-auto"
                 >
                   <Play className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110" />
-                  Open Studio — Free
+                  Open Studio
                 </button>
                 <button
                   type="button"

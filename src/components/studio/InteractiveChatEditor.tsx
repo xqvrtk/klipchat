@@ -2,6 +2,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
   ImagePlus,
   Loader2,
   Megaphone,
+  MessageSquarePlus,
   Mic,
   Play,
   Send,
@@ -50,9 +52,16 @@ export type CenterEditorMode = 'chat' | 'script';
 interface InteractiveChatEditorProps {
   mode: CenterEditorMode;
   onModeChange: (mode: CenterEditorMode) => void;
+  onStartTutorial?: () => void;
+  onBubbleSelected?: () => void;
 }
 
-export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEditorProps) {
+export function InteractiveChatEditor({
+  mode,
+  onModeChange,
+  onStartTutorial,
+  onBubbleSelected,
+}: InteractiveChatEditorProps) {
   const {
     project,
     timeline,
@@ -66,6 +75,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
     moveMessage,
     replaceAllThreads,
     registerImageUrl,
+    updateProject,
   } = useStudio();
 
   const [selectedMsgId, setSelectedMsgId] = useState<string | null>(null);
@@ -128,6 +138,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
 
   const handleBubbleClick = (msgId: string) => {
     setSelectedMsgId(msgId);
+    onBubbleSelected?.();
     jumpPreviewToMessage(msgId);
     setTimeout(() => {
       const el = selectedInputRef.current;
@@ -833,9 +844,75 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
         {/* Full Clickable Messages Stream (expands naturally so no message is half-cut) */}
         <div className="space-y-2.5 px-4 pt-4 pb-5">
           {activeThread.messages.length === 0 && (
-            <p className="py-10 text-center text-xs opacity-60">
-              No messages yet — add your first line below.
-            </p>
+            <div className="rounded-2xl border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] p-4 text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[var(--kc-accent-text)]">
+                    Get started
+                  </span>
+                  <h3 className="font-display mt-2 text-lg leading-tight tracking-[-0.02em] text-[var(--kc-ink)]">
+                    Create your first texting Short
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--kc-body)]">
+                    Start blank below, paste a ChatGPT/Claude script, or try the 30-second interactive guide.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => composerInputRef.current?.focus()}
+                  className="kc-btn-primary inline-flex items-center justify-center gap-1.5 rounded-full bg-[var(--kc-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Type first line
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onModeChange('script')}
+                  className="kc-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3.5 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                  Paste AI script
+                </button>
+              </div>
+
+              {onStartTutorial && (
+                <button
+                  type="button"
+                  onClick={onStartTutorial}
+                  className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)]/70 px-3.5 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-2)]"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                  Start interactive 3-step tutorial
+                </button>
+              )}
+
+              <div className="mt-3.5 border-t border-[var(--kc-border)] pt-3">
+                <span className="block text-[11px] font-medium text-[var(--kc-muted)]">
+                  Or load a ready-made starter story:
+                </span>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SAMPLE_SCRIPTS.slice(0, 3).map((sample) => (
+                    <button
+                      key={sample.name}
+                      type="button"
+                      onClick={() => {
+                        const parsed = parseSmartScript(sample.script);
+                        if (parsed.threads.length > 0) {
+                          replaceAllThreads(parsed.threads);
+                          updateProject({ title: sample.name.replace(/\s*\([^)]*\)\s*$/, '') });
+                        }
+                      }}
+                      className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--kc-ink)] transition-colors hover:border-[var(--kc-accent-border)] hover:bg-[var(--kc-surface-3)]"
+                    >
+                      {sample.name.replace(/\s*\([^)]*\)\s*$/, '')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
 
           {activeThread.messages.map((msg, idx) => {

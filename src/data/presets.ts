@@ -350,8 +350,8 @@ B: Honestly respect the hustle. Bring a jacket.`,
 
 export function createDefaultProject(): StudioProject {
   return {
-    id: 'default-story',
-    title: 'Where is Max?',
+    id: 'blank-story',
+    title: 'Untitled Story',
     theme: 'imessage',
     appearance: 'dark',
     overlayLayout: 'floating',
@@ -363,43 +363,12 @@ export function createDefaultProject(): StudioProject {
     threads: [
       {
         id: 'thread-1',
-        contactName: 'Julie ❤️',
-        avatarInitial: 'J',
+        contactName: 'Alex',
+        avatarInitial: 'A',
         avatarColor: '#7A7A80',
         subtitle: 'iMessage',
         voiceId: 'jessica',
-        messages: [
-          { id: 'm1', role: 'sender', text: "Babe where's our dog Max?" },
-          { id: 'm2', role: 'receiver', text: 'I left him in the car why?', showTyping: true },
-          { id: 'm3', role: 'sender', text: 'Wait, how long ago?' },
-          { id: 'm4', role: 'receiver', text: "I think it's been 10 minutes" },
-          { id: 'm5', role: 'receiver', text: 'nothing crazy' },
-          { id: 'm6', role: 'sender', text: 'ARE YOU CRAZY!?', sfxStinger: 'dramatic-hit' },
-          { id: 'm7', role: 'sender', text: "IT'S 2PM AND IT'S VERY HOT OUTSIDE!" },
-          { id: 'm8', role: 'receiver', text: "It's not like I left him there for an hour 🤷🏽‍♀️" },
-          { id: 'm9', role: 'sender', text: 'Please go IMMEDIATELY and get him out' },
-          { id: 'm10', role: 'receiver', text: 'Okay' },
-        ],
-      },
-      {
-        id: 'thread-2',
-        contactName: 'Julie ❤️',
-        avatarInitial: 'J',
-        avatarColor: '#7A7A80',
-        subtitle: 'iMessage',
-        voiceId: 'jessica',
-        messages: [
-          { id: 'm11', role: 'sender', text: 'Wait... I just got home' },
-          { id: 'm12', role: 'receiver', text: 'Ok and?' },
-          {
-            id: 'm13',
-            role: 'sender',
-            text: 'DID YOU FEED MAX ICE CREAM!?',
-            imageLabel: 'Kitchen Counter',
-            imageUrl: 'preset:photo-icecream',
-            sfxStinger: 'vine-boom',
-          },
-        ],
+        messages: [],
       },
     ],
     timing: {

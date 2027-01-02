@@ -67,6 +67,7 @@ export function LivePreviewCanvas() {
   const hasNativeVideoBg = Boolean(
     project.background.preset === 'custom' && project.background.customVideoUrl,
   );
+  const hasMessages = timeline.events.length > 0;
 
   const stopLiveAudio = useCallback(() => {
     if (activeVoiceSourceRef.current) {
@@ -431,6 +432,7 @@ export function LivePreviewCanvas() {
   }, [isPlaying, muted]);
 
   const togglePlay = () => {
+    if (!hasMessages) return;
     if (isPlaying) {
       setCurrentTimeSec(playheadRef.current);
       setIsPlaying(false);
@@ -458,6 +460,7 @@ export function LivePreviewCanvas() {
         return;
       }
       e.preventDefault();
+      if (!hasMessages) return;
       if (isPlaying) {
         setCurrentTimeSec(playheadRef.current);
         setIsPlaying(false);
@@ -471,9 +474,10 @@ export function LivePreviewCanvas() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isPlaying, setCurrentTimeSec, setIsPlaying]);
+  }, [hasMessages, isPlaying, setCurrentTimeSec, setIsPlaying]);
 
   const restart = () => {
+    if (!hasMessages) return;
     setIsPlaying(false);
     playheadRef.current = 0;
     setCurrentTimeSec(0);
@@ -532,7 +536,20 @@ export function LivePreviewCanvas() {
           </div>
         )}
 
-        {!isPlaying && !warmingVoices && (
+        {!hasMessages && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-5">
+            <div className="rounded-2xl border border-white/15 bg-[#0D0D12]/85 px-4 py-3.5 text-center shadow-xl backdrop-blur-md">
+              <p className="font-mono-tech text-[11px] font-semibold tracking-wide text-[#C4B5FD] uppercase">
+                Live 9:16 Preview
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-white/85">
+                Add your first message or load a sample story on the left to watch it animate here.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {hasMessages && !isPlaying && !warmingVoices && (
           <button
             type="button"
             onClick={togglePlay}

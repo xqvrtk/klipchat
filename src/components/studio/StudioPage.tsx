@@ -1,10 +1,25 @@
-import { AlertTriangle, Download, Eye, MessageSquareText, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  Download,
+  Eye,
+  MessageSquareText,
+  Play,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import { ExportModal } from './ExportModal';
 import { type CenterEditorMode, InteractiveChatEditor } from './InteractiveChatEditor';
 import { LivePreviewCanvas } from './LivePreviewCanvas';
 import { StudioControlsRail } from './StudioControlsRail';
+
+const TUTORIAL_DISMISSED_KEY = 'klipchat_studio_tutorial_done_v1';
 
 interface StudioPageProps {
   onGoToPricing: () => void;
@@ -19,8 +34,10 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
     activeThread,
     setActiveThreadId,
     setCurrentTimeSec,
+    isPlaying,
     setIsPlaying,
     addThread,
+    addMessage,
     updateProject,
     updateBackground,
     setCustomVideoFile,
@@ -30,9 +47,48 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<MobilePane>('chat');
   const [centerMode, setCenterMode] = useState<CenterEditorMode>('chat');
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem(TUTORIAL_DISMISSED_KEY);
+    } catch {
+      return false;
+    }
+  });
+  const [customizedStepDone, setCustomizedStepDone] = useState(false);
+  const [previewedStepDone, setPreviewedStepDone] = useState(false);
   const quickBgInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalMessages = project.threads.reduce((acc, t) => acc + t.messages.length, 0);
+  const step1Done = totalMessages > 0;
+  const step2Done = customizedStepDone || project.theme !== 'imessage' || project.threads.length > 1;
+  const step3Done = previewedStepDone;
+  const allStepsDone = step1Done && step2Done && step3Done;
+
+  useEffect(() => {
+    if (isPlaying && totalMessages > 0) {
+      setPreviewedStepDone(true);
+    }
+  }, [isPlaying, totalMessages]);
+
+  const dismissTutorial = () => {
+    setTutorialOpen(false);
+    try {
+      localStorage.setItem(TUTORIAL_DISMISSED_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const startTutorial = () => {
+    setTutorialOpen(true);
+    setCenterMode('chat');
+  };
+
+  const insertDemoHookLines = () => {
+    addMessage('sender', "Wait... did you just hear that outside?");
+    addMessage('receiver', "NO WHY WHAT HAPPENED?? 😱");
+    setCenterMode('chat');
+  };
 
   const handleSelectThread = (threadId: string) => {
     setActiveThreadId(threadId);
@@ -103,14 +159,26 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {!tutorialOpen && (
+              <button
+                type="button"
+                onClick={startTutorial}
+                aria-label="Open interactive 3-step studio guide"
+                className="kc-btn-secondary hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)] sm:inline-flex"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                Guide
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {
-                if (window.confirm('Reset studio back to the default starter story?')) {
+                if (window.confirm('Clear studio and start a fresh empty project?')) {
                   resetProject();
                 }
               }}
-              aria-label="Reset studio to default story"
+              aria-label="Reset studio to empty project"
               className="kc-btn-secondary inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 text-xs font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)] sm:h-auto sm:px-3.5 sm:py-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -240,6 +308,166 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
               </div>
             </div>
 
+            {/* Interactive 3-Step Walkthrough Strip */}
+            {tutorialOpen && (
+              <div className="border-b border-[var(--kc-border)] bg-[var(--kc-surface-2)]/85 px-3 py-3 sm:px-6">
+                <div className="mx-auto flex max-w-[960px] flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kc-ink)]">
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
+                      {allStepsDone
+                        ? 'You are ready to export your first Short!'
+                        : 'Interactive Studio Guide — complete 3 quick steps'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={dismissTutorial}
+                      aria-label="Dismiss studio guide"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--kc-body)] hover:text-[var(--kc-ink)]"
+                    >
+                      <X className="h-3 w-3" />
+                      {allStepsDone ? 'Finish' : 'Dismiss'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                    {/* Step 1 */}
+                    <div
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                        step1Done
+                          ? 'border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)]'
+                          : 'border-[var(--kc-accent-border)] bg-[var(--kc-surface)]'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-tech text-[11px] font-bold ${
+                            step1Done
+                              ? 'bg-[var(--kc-ok-text)] text-[#0B0B0E]'
+                              : 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                          }`}
+                        >
+                          {step1Done ? <Check className="h-3 w-3 stroke-[3]" /> : '1'}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate font-semibold text-[var(--kc-ink)]">Add your first line</span>
+                          <span className="block truncate text-[11px] text-[var(--kc-muted)]">
+                            Type below or paste a script
+                          </span>
+                        </div>
+                      </div>
+                      {!step1Done && (
+                        <button
+                          type="button"
+                          onClick={insertDemoHookLines}
+                          className="shrink-0 rounded-full bg-[var(--kc-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                        >
+                          Try 2 lines
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Step 2 */}
+                    <div
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                        step2Done
+                          ? 'border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)]'
+                          : step1Done
+                            ? 'border-[var(--kc-accent-border)] bg-[var(--kc-surface)]'
+                            : 'border-[var(--kc-border)] bg-[var(--kc-surface)]/60 opacity-75'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-tech text-[11px] font-bold ${
+                            step2Done
+                              ? 'bg-[var(--kc-ok-text)] text-[#0B0B0E]'
+                              : step1Done
+                                ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                                : 'bg-[var(--kc-surface-3)] text-[var(--kc-muted)]'
+                          }`}
+                        >
+                          {step2Done ? <Check className="h-3 w-3 stroke-[3]" /> : '2'}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate font-semibold text-[var(--kc-ink)]">Click a bubble or voice</span>
+                          <span className="block truncate text-[11px] text-[var(--kc-muted)]">
+                            Edit voice, mood, or Vine Boom
+                          </span>
+                        </div>
+                      </div>
+                      {step1Done && !step2Done && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomizedStepDone(true)}
+                          className="shrink-0 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)]"
+                        >
+                          Got it
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Step 3 */}
+                    <div
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                        step3Done
+                          ? 'border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)]'
+                          : step1Done && step2Done
+                            ? 'border-[var(--kc-accent-border)] bg-[var(--kc-surface)]'
+                            : 'border-[var(--kc-border)] bg-[var(--kc-surface)]/60 opacity-75'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-tech text-[11px] font-bold ${
+                            step3Done
+                              ? 'bg-[var(--kc-ok-text)] text-[#0B0B0E]'
+                              : step1Done && step2Done
+                                ? 'bg-[var(--kc-accent)] text-[var(--kc-accent-fg)]'
+                                : 'bg-[var(--kc-surface-3)] text-[var(--kc-muted)]'
+                          }`}
+                        >
+                          {step3Done ? <Check className="h-3 w-3 stroke-[3]" /> : '3'}
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block truncate font-semibold text-[var(--kc-ink)]">Preview & Export 9:16</span>
+                          <span className="block truncate text-[11px] text-[var(--kc-muted)]">
+                            Hear Eleven v3 + export clean
+                          </span>
+                        </div>
+                      </div>
+                      {step1Done && !step3Done && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobilePane('preview');
+                            setCurrentTimeSec(0);
+                            setIsPlaying(true);
+                          }}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--kc-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                        >
+                          <Play className="h-2.5 w-2.5 fill-current" />
+                          Play
+                        </button>
+                      )}
+                      {allStepsDone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dismissTutorial();
+                            setExportOpen(true);
+                          }}
+                          className="shrink-0 rounded-full bg-[var(--kc-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)]"
+                        >
+                          Export
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Open Twin-Pillar Stage */}
             <div className="flex-1 px-3 py-4 sm:px-6 sm:py-5">
               <div className="mx-auto grid max-w-[960px] grid-cols-1 items-start justify-items-center gap-6 lg:grid-cols-2 lg:gap-8">
@@ -248,7 +476,12 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                     mobilePane === 'preview' ? 'hidden lg:flex' : 'flex'
                   } w-full justify-center`}
                 >
-                  <InteractiveChatEditor mode={centerMode} onModeChange={setCenterMode} />
+                  <InteractiveChatEditor
+                    mode={centerMode}
+                    onModeChange={setCenterMode}
+                    onStartTutorial={startTutorial}
+                    onBubbleSelected={() => setCustomizedStepDone(true)}
+                  />
                 </div>
 
                 <div
