@@ -3,13 +3,13 @@ import type { AppView } from './Navbar';
 import { SiteFooter } from './SiteFooter';
 
 interface LegalPageProps {
-  doc: 'terms' | 'privacy' | 'refunds';
+  doc: 'terms' | 'privacy' | 'refunds' | 'acceptable-use';
   onNavigate: (view: AppView, hash?: string) => void;
 }
 
 const SUPPORT_EMAIL =
   (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || 'support@klipchat.app';
-const UPDATED_DATE = 'December 30, 2026';
+const UPDATED_DATE = 'January 2, 2027';
 
 export function LegalPage({ doc, onNavigate }: LegalPageProps) {
   return (
@@ -32,6 +32,7 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
                 [
                   { id: 'terms', label: 'Terms of Service' },
                   { id: 'privacy', label: 'Privacy Policy' },
+                  { id: 'acceptable-use', label: 'Acceptable Use' },
                   { id: 'refunds', label: 'Refund Policy' },
                 ] as const
               ).map((tab) => (
@@ -56,7 +57,9 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
               ? 'Terms of Service'
               : doc === 'privacy'
                 ? 'Privacy Policy'
-                : 'Refund & Credit Policy'}
+                : doc === 'acceptable-use'
+                  ? 'Acceptable Use Policy'
+                  : 'Refund & Credit Policy'}
           </h1>
           <p className="font-mono-tech mt-2 text-xs text-[var(--kc-muted)]">
             Last updated: {UPDATED_DATE} · Contact: {SUPPORT_EMAIL}
@@ -87,29 +90,47 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--kc-ink)]">3. Acceptable Use</h2>
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">3. Acceptable Use & Prohibited Content</h2>
                 <p>
-                  You may not use KlipChat to impersonate real individuals maliciously, fabricate defamatory evidence,
-                  harass others, or violate third-party intellectual property rights. Fictional storytelling content
-                  should follow the disclosure and content rules of the platform where you publish it.
+                  By using KlipChat, you agree to comply with our{' '}
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('acceptable-use')}
+                    className="font-semibold text-[var(--kc-accent-text)] hover:underline"
+                  >
+                    Acceptable Use Policy
+                  </button>
+                  . Creating or exporting NSFW, sexually explicit, sexually suggestive, non-consensual, defamatory,
+                  harassing, deceptive, or fraudulent content — including fake legal/financial evidence, deepfakes, or
+                  malicious impersonation of real individuals — is strictly prohibited and may result in immediate
+                  account termination.
                 </p>
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--kc-ink)]">4. Credits & Third-Party APIs</h2>
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">
+                  4. Independent Platform, Credits & Third-Party Audio
+                </h2>
                 <p>
-                  Export credits are purchased as one-time packs with no recurring subscription and never expire. Voice
-                  synthesis is powered by your own ElevenLabs API key directly from your browser; usage of ElevenLabs
-                  is governed by your agreement with ElevenLabs.
+                  KlipChat is an independent browser-based 2D canvas video editor and is not affiliated with or endorsed
+                  by ElevenLabs, Apple, Meta, or Snap. KlipChat does not use generative AI image or video models;
+                  optional voice narration is powered through third-party text-to-speech audio (ElevenLabs). Export
+                  credits are purchased as one-time packs redeemable strictly for KlipChat exports, never expire, and
+                  have no cash value outside KlipChat.
                 </p>
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--kc-ink)]">5. Partner & Affiliate Program</h2>
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">5. Support</h2>
                 <p>
-                  Registered partners earn a 20% commission on qualifying credit pack purchases made through their
-                  personal referral link. Self-referrals, fraudulent chargebacks, or spam distribution void pending
-                  commissions.
+                  For billing questions, technical issues, or content reports, email{' '}
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="font-semibold text-[var(--kc-accent-text)] hover:underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                  . We respond to all customer inquiries within 3 business days.
                 </p>
               </section>
             </>
@@ -127,13 +148,14 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
               </section>
 
               <section className="space-y-2">
-                <h2 className="text-base font-semibold text-[var(--kc-ink)]">2. Your ElevenLabs API Key</h2>
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">2. Text-to-Speech Audio Processing</h2>
                 <p>
-                  If you enter an ElevenLabs API key in Studio, it is stored exclusively in your browser&apos;s{' '}
-                  <code className="font-mono-tech text-xs text-[var(--kc-ink)]">localStorage</code> and sent directly
-                  from your browser to{' '}
-                  <code className="font-mono-tech text-xs text-[var(--kc-ink)]">api.elevenlabs.io</code>. Your API key
-                  is never transmitted to or stored on KlipChat&apos;s servers.
+                  When AI voice narration is enabled, only the short dialogue lines you synthesize are sent to our
+                  text-to-speech audio endpoint (powered by ElevenLabs) to return spoken audio clips, which are cached
+                  locally in your browser&apos;s IndexedDB. If you optionally supply your own ElevenLabs API key, it is
+                  stored strictly in your browser&apos;s{' '}
+                  <code className="font-mono-tech text-xs text-[var(--kc-ink)]">localStorage</code> and never stored
+                  on KlipChat servers.
                 </p>
               </section>
 
@@ -152,6 +174,58 @@ export function LegalPage({ doc, onNavigate }: LegalPageProps) {
                 <p>
                   You can clear local drafts and your API key anytime by clearing site storage in your browser. To
                   request permanent deletion of your account data, email{' '}
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="font-semibold text-[var(--kc-accent-text)] hover:underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                  .
+                </p>
+              </section>
+            </>
+          )}
+
+          {doc === 'acceptable-use' && (
+            <>
+              <section className="space-y-2">
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">1. Purpose & Permitted Use</h2>
+                <p>
+                  KlipChat is built for fictional comedic, dramatic, and educational short-form storytelling videos.
+                  KlipChat renders deterministic 2D chat overlays locally on your device and does not generate AI images
+                  or AI video frames.
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">2. Strictly Prohibited Content</h2>
+                <p>You may never use KlipChat to create, voice, or export any content involving:</p>
+                <ul className="list-disc space-y-1.5 pl-5">
+                  <li>
+                    NSFW, pornographic, sexually explicit, or sexually suggestive material, or adult/romantic companion
+                    roleplay.
+                  </li>
+                  <li>Child exploitation, abuse, grooming, or any harmful content involving minors.</li>
+                  <li>
+                    Harassment, hate speech, threats of violence, self-harm encouragement, doxxing, or bullying against
+                    any individual or group.
+                  </li>
+                  <li>
+                    Fraudulent or deceptive documents, fake financial receipts, fabricated legal/police evidence, or
+                    malicious impersonation of real people, brands, or institutions.
+                  </li>
+                  <li>
+                    Deepfakes, face-swapping, unauthorized voice cloning of real individuals, or infringement of
+                    copyrights and trademarks.
+                  </li>
+                </ul>
+              </section>
+
+              <section className="space-y-2">
+                <h2 className="text-base font-semibold text-[var(--kc-ink)]">3. Enforcement & Reporting</h2>
+                <p>
+                  Accounts found violating this Acceptable Use Policy are subject to immediate suspension without
+                  refund. To report abuse or suspected policy violations, contact{' '}
                   <a
                     href={`mailto:${SUPPORT_EMAIL}`}
                     className="font-semibold text-[var(--kc-accent-text)] hover:underline"

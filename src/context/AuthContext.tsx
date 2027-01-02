@@ -39,11 +39,17 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function seedPollTotals(): Record<string, number> {
+function emptyPollTotals(): Record<string, number> {
   const base: Record<string, number> = {};
   for (const opt of FEATURE_POLL_OPTIONS) {
-    base[opt.key] = opt.seedVotes;
+    base[opt.key] = 0;
   }
+  return base;
+}
+
+function initialPollTotals(): Record<string, number> {
+  const base = emptyPollTotals();
+  if (isSupabaseConfigured) return base;
   try {
     const saved = localStorage.getItem(DEMO_POLL_KEY);
     if (saved) return { ...base, ...(JSON.parse(saved) as Record<string, number>) };
@@ -93,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [capturedRefCode, setCapturedRefCode] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [pollTotals, setPollTotals] = useState<Record<string, number>>(seedPollTotals);
+  const [pollTotals, setPollTotals] = useState<Record<string, number>>(initialPollTotals);
   const [referralStats, setReferralStats] = useState<ReferralStats | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState<string | null>(null);
@@ -204,9 +210,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return;
     const { data } = await supabase.from('poll_vote_totals').select('feature_key, votes');
     if (data) {
-      const next = seedPollTotals();
+      const next = emptyPollTotals();
       for (const row of data) {
-        next[row.feature_key] = (next[row.feature_key] ?? 0) + Number(row.votes ?? 0);
+        next[row.feature_key] = Number(row.votes ?? 0);
       }
       setPollTotals(next);
     }

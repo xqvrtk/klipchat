@@ -169,8 +169,8 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
       <div className="relative w-full overflow-hidden rounded-[22px] border border-white/[0.12] bg-black shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         <video
           ref={videoRef}
-          src="/media/hero-demo.mp4"
-          poster="/media/hero-demo-poster.jpg"
+          src="/media/hero-demo-v2.mp4"
+          poster="/media/hero-demo-v2-poster.jpg"
           autoPlay
           loop
           muted={isMuted}

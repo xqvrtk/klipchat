@@ -19,11 +19,11 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
         <div className="space-y-3">
           <KlipChatLogo size={24} surface={siteTheme === 'dark' ? 'dark' : 'paper'} />
           <p className="max-w-xs text-xs leading-relaxed text-[var(--kc-body)]">
-            Browser-based 9:16 texting-story studio built for YouTube Shorts, TikTok & Instagram Reels. Renders locally
-            on macOS, Windows, and Linux.
+            Browser-based 2D chat-overlay video editor for YouTube Shorts, TikTok & Reels. Independent product — not
+            affiliated with ElevenLabs, Apple, Meta, or Snap.
           </p>
           <p className="font-mono-tech text-[11px] text-[var(--kc-muted)]">
-            © {new Date().getFullYear()} KlipChat · All rights reserved
+            © {new Date().getFullYear()} KlipChat · klipchat.app
           </p>
         </div>
 
@@ -53,10 +53,10 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('partner')}
+              onClick={() => onNavigate('landing', '#faq')}
               className="transition-colors hover:text-[var(--kc-ink)]"
             >
-              Partner Program (20%)
+              FAQ & Specs
             </button>
           </div>
         </div>
@@ -77,6 +77,13 @@ export function SiteFooter({ onNavigate }: SiteFooterProps) {
               className="transition-colors hover:text-[var(--kc-ink)]"
             >
               Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('acceptable-use')}
+              className="transition-colors hover:text-[var(--kc-ink)]"
+            >
+              Acceptable Use Policy
             </button>
             <button
               type="button"

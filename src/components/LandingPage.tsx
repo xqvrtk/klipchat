@@ -30,8 +30,8 @@ const FAQS = [
     a: 'Yes. Exports run locally inside your browser with zero uploads: choose 720p · 30fps for ultra-fast low-RAM rendering, 1080p · 30/60fps for crisp HD, or 4K · 60fps on desktop and Apple Silicon.',
   },
   {
-    q: 'How does the 20% partner referral link work?',
-    a: 'Once you buy any credit pack, your personal ?ref=CODE link unlocks automatically on the Partner page (linked in the footer and right after checkout). Every pack bought through your link earns 20% commission with a $20 minimum payout.',
+    q: 'Does KlipChat generate AI video or AI images?',
+    a: 'No. KlipChat is a deterministic browser-based 2D canvas chat-overlay video editor. Your text bubbles and user-supplied photos render locally onto your chosen gameplay clip, and third-party AI (ElevenLabs) is used strictly for optional voice narration audio.',
   },
 ];
 
@@ -62,31 +62,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
   return (
     <div className="mx-auto max-w-[1220px] space-y-6 px-4 pt-4 pb-16 sm:space-y-8 sm:px-6 sm:pt-5">
-      {/* Subtle Verified Spec Ribbon */}
-      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)] font-mono-tech text-[11px] lg:grid-cols-4">
-        <div className="flex flex-col items-start gap-0.5 border-r border-b border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-b-0">
-          <span className="text-[var(--kc-muted)]">FORMAT</span>
-          <span className="font-semibold text-[var(--kc-ink)]">9:16 Vertical</span>
-        </div>
-        <div className="flex flex-col items-start gap-0.5 border-b border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-r lg:border-b-0">
-          <span className="text-[var(--kc-muted)]">EXPORT</span>
-          <span className="font-semibold text-[var(--kc-ink)] tabular-nums">720p · 1080p · 4K</span>
-        </div>
-        <div className="flex flex-col items-start gap-0.5 border-r border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
-          <span className="text-[var(--kc-muted)]">VOICES</span>
-          <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · Built-In</span>
-        </div>
-        <div className="flex flex-col items-start gap-0.5 px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
-          <span className="text-[var(--kc-muted)]">WATERMARK</span>
-          <span className="font-semibold text-[var(--kc-ok-text)]">None · Clean</span>
-        </div>
-      </div>
-
-      {/* HERO WORKSPACE CARD + RECESSED 9:16 MONITOR */}
+      {/* HERO WORKSPACE CARD + RECESSED 9:16 MONITOR (Immediate Main Centerpiece) */}
       <section className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]">
         <div className="grid grid-cols-1 lg:grid-cols-[1.24fr_0.76fr]">
           {/* Left Content */}
-          <div className="flex flex-col justify-between border-b border-[var(--kc-border)] p-5 sm:p-7 lg:border-r lg:border-b-0">
+          <div className="flex flex-col justify-between border-b border-[var(--kc-border)] p-5 sm:p-8 lg:border-r lg:border-b-0">
             <div>
               <h1 className="font-display text-3xl leading-[1.05] tracking-[-0.035em] text-[var(--kc-ink)] sm:text-4xl xl:text-5xl">
                 Texting Shorts,
@@ -100,7 +80,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </p>
 
               {/* Interactive Live Cue Panel */}
-              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
+              <div className="mt-5 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2 text-xs">
                   <span className="font-semibold text-[var(--kc-ink)]">Click any line to jump the preview</span>
                   <span className="font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
@@ -144,7 +124,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-6">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <button
                   id="primary-cta"
@@ -167,18 +147,38 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </button>
               </div>
 
-              <p className="mt-2.5 text-xs text-[var(--kc-muted)]">
+              <p className="mt-3 text-xs text-[var(--kc-muted)]">
                 1 free export on signup · credits deduct only after render finishes · no monthly subscription
               </p>
             </div>
           </div>
 
           {/* Right Recessed Calibrated Dark Monitor Bay */}
-          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-5 py-5 sm:px-7 sm:py-6">
+          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-5 py-6 sm:px-7 sm:py-7">
             <HeroCanvasPreview seekSignal={seekSignal} onActiveCueId={setActiveCueMsgId} />
           </aside>
         </div>
       </section>
+
+      {/* Subtle Verified Spec Ribbon (below Hero so Hero opens immediately in view) */}
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)] font-mono-tech text-[11px] lg:grid-cols-4">
+        <div className="flex flex-col items-start gap-0.5 border-r border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-b-0">
+          <span className="text-[var(--kc-muted)]">FORMAT</span>
+          <span className="font-semibold text-[var(--kc-ink)]">9:16 Vertical</span>
+        </div>
+        <div className="flex flex-col items-start gap-0.5 border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-r lg:border-b-0">
+          <span className="text-[var(--kc-muted)]">EXPORT</span>
+          <span className="font-semibold text-[var(--kc-ink)] tabular-nums">720p · 1080p · 4K</span>
+        </div>
+        <div className="flex flex-col items-start gap-0.5 border-r border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+          <span className="text-[var(--kc-muted)]">AUDIO</span>
+          <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · Built-In</span>
+        </div>
+        <div className="flex flex-col items-start gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+          <span className="text-[var(--kc-muted)]">WATERMARK</span>
+          <span className="font-semibold text-[var(--kc-ok-text)]">None · Clean</span>
+        </div>
+      </div>
 
       {/* CONNECTED 3-STAGE WORKFLOW STRIP */}
       <section className="grid grid-cols-1 divide-y divide-[var(--kc-border)] overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] md:grid-cols-3 md:divide-x md:divide-y-0">
@@ -324,17 +324,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           })}
         </div>
 
-        {/* Subtle Buyers-Only Partner Note */}
+        {/* Clean transparent pricing footnote */}
         <p className="mt-6 text-center text-xs text-[var(--kc-muted)]">
-          Every credit pack also unlocks your personal{' '}
-          <button
-            type="button"
-            onClick={() => onNavigate('partner')}
-            className="font-semibold text-[var(--kc-ink)] underline underline-offset-4 transition-colors hover:text-[var(--kc-accent-text)]"
-          >
-            20% Partner referral link
-          </button>{' '}
-          after checkout.
+          One-time credits can only be redeemed for KlipChat video exports · Never expire · 7-day unused credit refund
+          policy
         </p>
       </section>
 

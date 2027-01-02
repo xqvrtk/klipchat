@@ -82,7 +82,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   try {
     if (req.method === 'GET') {
-      const url = new URL(req.url || '/api/tts', 'https://klipchat.vercel.app');
+      const url = new URL(req.url || '/api/tts', 'https://klipchat.app');
       voiceId = (url.searchParams.get('voiceId') || '').trim();
       modelId = (url.searchParams.get('modelId') || 'eleven_v3').trim();
       text = (url.searchParams.get('text') || '').trim();

@@ -3,13 +3,10 @@ import {
   Check,
   CheckCircle2,
   Coins,
-  Copy,
   Film,
   Loader2,
   Mail,
   RefreshCw,
-  Share2,
-  Sparkles,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -26,14 +23,13 @@ const SUPPORT_EMAIL =
   (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || 'support@klipchat.app';
 
 export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
-  const { profile, referralStats, refreshProfile, openAuthModal } = useAuth();
+  const { profile, refreshProfile, openAuthModal } = useAuth();
 
   const pack = CREDIT_PACKS.find((p) => p.id === packId) ?? null;
   const initialCreditsRef = useRef<number | null>(profile ? profile.credits : null);
 
   const [syncState, setSyncState] = useState<'syncing' | 'ready'>('syncing');
   const [refreshing, setRefreshing] = useState(false);
-  const [copiedRef, setCopiedRef] = useState(false);
 
   // Track initial credits once profile loads, then detect webhook jump live
   useEffect(() => {
@@ -87,20 +83,6 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
     await refreshProfile();
     setRefreshing(false);
     setSyncState('ready');
-  };
-
-  const handleCopyPartnerLink = async () => {
-    if (!profile || !referralStats) {
-      openAuthModal('Sign in to copy your personal 20% partner referral link.');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(referralStats.referralLink);
-      setCopiedRef(true);
-      window.setTimeout(() => setCopiedRef(false), 2000);
-    } catch {
-      onNavigate('partner');
-    }
   };
 
   return (
@@ -204,17 +186,8 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
 
             <button
               type="button"
-              onClick={handleCopyPartnerLink}
-              className="kc-btn-secondary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
-            >
-              {copiedRef ? <Check className="h-4 w-4 text-[var(--kc-ok-text)]" /> : <Copy className="h-4 w-4" />}
-              {copiedRef ? 'Partner Link Copied' : 'Copy 20% Partner Link'}
-            </button>
-
-            <button
-              type="button"
               onClick={() => onNavigate('landing')}
-              className="w-full rounded-full px-3.5 py-2.5 text-center text-sm font-medium text-[var(--kc-body)] transition-colors hover:text-[var(--kc-ink)] sm:w-auto"
+              className="kc-btn-secondary w-full rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-4.5 py-2.5 text-center text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
             >
               Back to Home
             </button>
@@ -291,28 +264,8 @@ export function ThankYouPage({ packId, onNavigate }: ThankYouPageProps) {
             </div>
           </div>
 
-          {/* Partner Growth Callout inside Summary */}
-          <div className="mt-5 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--kc-ink)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
-              Earn 20% back as a Partner
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-[var(--kc-body)]">
-              Drop your personal <code className="font-mono-tech text-[var(--kc-ink)]">?ref=CODE</code> link in your
-              Shorts bio and earn 20% on every pack bought through it.
-            </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('partner')}
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--kc-accent-text)] hover:underline"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              Open Partner Desk
-            </button>
-          </div>
-
           {/* Support recovery note */}
-          <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-[var(--kc-muted)]">
+          <p className="mt-5 flex items-start gap-2 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--kc-muted)]">
             <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               Balance taking over 30s to update? Click <strong>Refresh</strong> above or email{' '}

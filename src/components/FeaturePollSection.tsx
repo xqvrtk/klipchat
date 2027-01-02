@@ -13,7 +13,8 @@ export function FeaturePollSection() {
   const [suggestion, setSuggestion] = useState('');
   const [suggestionSaved, setSuggestionSaved] = useState(false);
 
-  const totalVotes = Object.values(pollTotals).reduce((sum, n) => sum + n, 0) || 1;
+  const rawTotalVotes = Object.values(pollTotals).reduce((sum, n) => sum + n, 0);
+  const totalVotes = rawTotalVotes || 1;
   const userVote = profile?.votedFeatureKey ?? null;
   const selectedOption =
     FEATURE_POLL_OPTIONS.find((o) => o.key === selectedKey) ?? FEATURE_POLL_OPTIONS[0];
@@ -136,8 +137,8 @@ export function FeaturePollSection() {
         <div className="flex flex-col justify-between bg-[var(--kc-bg-elevated)] p-5 sm:p-8">
           <div className="space-y-2.5" role="radiogroup" aria-label="Next feature poll">
             {FEATURE_POLL_OPTIONS.map((opt) => {
-              const count = pollTotals[opt.key] ?? opt.seedVotes;
-              const pct = Math.round((count / totalVotes) * 100);
+              const count = pollTotals[opt.key] ?? 0;
+              const pct = rawTotalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
               const isPicked = userVote ? userVote === opt.key : selectedKey === opt.key;
 
               return (
@@ -208,9 +209,9 @@ export function FeaturePollSection() {
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--kc-muted)]">
             <span className="rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-1 font-mono-tech text-[11px] font-semibold text-[var(--kc-ink)] tabular-nums">
-              {totalVotes} total votes
+              {rawTotalVotes} {rawTotalVotes === 1 ? 'verified vote' : 'verified votes'}
             </span>
-            <span>{isDemoMode ? 'Community roadmap tally · 1 vote per account' : 'Live verified tally'}</span>
+            <span>{isDemoMode ? '1 vote per account' : 'Live verified tally'}</span>
           </div>
         </div>
       </div>

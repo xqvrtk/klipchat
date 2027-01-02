@@ -1777,6 +1777,17 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
           </div>
         )}
       </section>
+
+      {/* Support email accessible inside Studio dashboard (Creem compliance) */}
+      <div className="px-4 py-3 text-[11px] text-[var(--kc-muted)]">
+        Need help?{' '}
+        <a
+          href={`mailto:${(import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || 'support@klipchat.app'}`}
+          className="font-mono-tech font-medium text-[var(--kc-body)] hover:text-[var(--kc-ink)] hover:underline"
+        >
+          {(import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || 'support@klipchat.app'}
+        </a>
+      </div>
     </aside>
   );
 }

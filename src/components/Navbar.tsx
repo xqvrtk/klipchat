@@ -12,7 +12,8 @@ export type AppView =
   | 'thank-you'
   | 'terms'
   | 'privacy'
-  | 'refunds';
+  | 'refunds'
+  | 'acceptable-use';
 
 interface NavbarProps {
   view: AppView;

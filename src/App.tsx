@@ -27,6 +27,7 @@ function resolveViewFromLocation(): { view: AppView; packId: string | null } {
   if (path.startsWith('/terms')) return { view: 'terms', packId: null };
   if (path.startsWith('/privacy')) return { view: 'privacy', packId: null };
   if (path.startsWith('/refunds')) return { view: 'refunds', packId: null };
+  if (path.startsWith('/acceptable-use')) return { view: 'acceptable-use', packId: null };
   return { view: 'landing', packId: null };
 }
 
@@ -39,6 +40,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   terms: 'Terms of Service — KlipChat',
   privacy: 'Privacy Policy — KlipChat',
   refunds: 'Refund & Credit Policy — KlipChat',
+  'acceptable-use': 'Acceptable Use Policy — KlipChat',
 };
 
 function AppShell() {
@@ -98,6 +100,7 @@ function AppShell() {
       terms: '/terms',
       privacy: '/privacy',
       refunds: '/refunds',
+      'acceptable-use': '/acceptable-use',
     };
     const nextPath = pathMap[nextView];
     const url = hash ? `${nextPath}${hash}` : nextPath;
@@ -156,7 +159,7 @@ function AppShell() {
       {view === 'studio' && <StudioPage onGoToPricing={() => navigate('landing', '#pricing')} />}
       {view === 'partner' && <PartnerPage onNavigate={navigate} />}
       {view === 'thank-you' && <ThankYouPage packId={purchasedPackId} onNavigate={navigate} />}
-      {(view === 'terms' || view === 'privacy' || view === 'refunds') && (
+      {(view === 'terms' || view === 'privacy' || view === 'refunds' || view === 'acceptable-use') && (
         <LegalPage doc={view} onNavigate={navigate} />
       )}
 
