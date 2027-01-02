@@ -48,6 +48,20 @@ function AppShell() {
   const [purchasedPackId, setPurchasedPackId] = useState<string | null>(initial.packId);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    } else {
+      const hash = window.location.hash;
+      setTimeout(() => {
+        document.querySelector(hash)?.scrollIntoView({ behavior: 'auto' });
+      }, 60);
+    }
+  }, []);
+
+  useEffect(() => {
     document.title = VIEW_TITLES[view];
   }, [view]);
 

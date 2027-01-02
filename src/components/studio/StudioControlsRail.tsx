@@ -98,6 +98,37 @@ function formatClock(sec: number): string {
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
+function CreemSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+        checked
+          ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)]'
+          : 'border-[var(--kc-border-strong)] bg-[var(--kc-input)]'
+      }`}
+    >
+      <span
+        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-150 ${
+          checked ? 'translate-x-4 bg-[var(--kc-accent-fg)]' : 'translate-x-0.5 bg-[var(--kc-muted)]'
+        }`}
+      />
+    </button>
+  );
+}
+
 interface StudioControlsRailProps {
   onOpenExport: () => void;
 }
@@ -133,9 +164,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
     characters: true,
     messenger: true,
-    timing: true,
+    timing: false,
     background: true,
-    export: true,
+    export: false,
     audio: true,
   });
 
@@ -146,6 +177,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
   const [videoDurationSec, setVideoDurationSec] = useState(0);
   const [apiKeyInput, setApiKeyInput] = useState<string>(() => getUserElevenLabsApiKey());
+  const [showCustomKeyBox, setShowCustomKeyBox] = useState<boolean>(() => Boolean(getUserElevenLabsApiKey()));
   const [showApiKey, setShowApiKey] = useState(false);
   const [loadingVoices, setLoadingVoices] = useState(false);
   const [userVoices, setUserVoices] = useState<CuratedVoice[]>(() => getLoadedUserVoices());
@@ -296,10 +328,6 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   };
 
   const handlePreviewVoice = async (role: 'sender' | 'receiver') => {
-    if (!apiKeyInput.trim()) {
-      setPreviewError('Paste your ElevenLabs API key above to preview or generate AI voices.');
-      return;
-    }
     setTestingRole(role);
     setPreviewError(null);
     const voiceId = role === 'sender' ? audio.senderVoice : activeThread.voiceId || audio.receiverVoice;
@@ -307,7 +335,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
     const sample =
       role === 'sender'
         ? roleStyle === 'deadpan' || roleStyle === 'calm'
-          ? "lol no. a bomb would be fine. you got any pets?"
+          ? 'lol no. a bomb would be fine. you got any pets?'
           : "ARE YOU CRAZY!? It's 2 PM and it's VERY hot outside!"
         : roleStyle === 'deadpan' || roleStyle === 'calm'
           ? 'Relax, I literally left him there for ten minutes, nothing crazy.'
@@ -322,7 +350,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         roleStyle,
       );
       if (!ok) {
-        setPreviewError(getLastTtsError() || 'Voice preview failed — check your ElevenLabs API key or quota.');
+        setPreviewError(getLastTtsError() || 'Voice preview failed — please try again in a moment.');
       }
     } finally {
       setTestingRole(null);
@@ -360,10 +388,6 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
   const handleGenerateAllLines = async () => {
     if (generatingLines || totalVoiceLines === 0) return;
-    if (!apiKeyInput.trim()) {
-      setPreviewError('Paste your ElevenLabs API key above before generating lines.');
-      return;
-    }
     setGeneratingLines(true);
     setPreviewError(null);
     setGenStatusNote(null);
@@ -373,13 +397,13 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
         setGenProgress({ done, total });
       });
       if (result.buffers.size === 0) {
-        setPreviewError(getLastTtsError() || 'Could not generate lines — check your ElevenLabs API key or quota.');
+        setPreviewError(getLastTtsError() || 'Could not generate lines — try again or check your connection.');
       } else {
         setMeasuredDurations(result.durations);
         setGenStatusNote(`Cached ${result.buffers.size} of ${totalVoiceLines} lines.`);
       }
     } catch {
-      setPreviewError('Voice generation failed — check your ElevenLabs API key.');
+      setPreviewError('Voice generation failed — please try again.');
     } finally {
       setGeneratingLines(false);
     }
@@ -388,7 +412,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
   const activeContactVoice = activeThread.voiceId || audio.receiverVoice;
 
   const sectionHeaderClass =
-    'flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--kc-surface-2)]/70';
+    'flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-[var(--kc-surface-2)]/70';
 
   return (
     <aside className="divide-y divide-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)]">
@@ -699,39 +723,37 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
               </button>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
-              <label className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-medium text-[var(--kc-ink)]">
+            <div className="space-y-2.5 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--kc-ink)]">
                 <span className="inline-flex items-center gap-1.5">
                   <Smile className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                   Reactive bubble faces
                 </span>
-                <input
-                  type="checkbox"
+                <CreemSwitch
                   checked={Boolean(project.mascotAvatars)}
-                  onChange={(e) => updateProject({ mascotAvatars: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                  onChange={(next) => updateProject({ mascotAvatars: next })}
+                  label="Toggle reactive bubble faces"
                 />
-              </label>
+              </div>
 
               {project.overlayLayout === 'floating' && (
-                <label className="flex cursor-pointer items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-2 text-[11px] font-medium text-[var(--kc-ink)]">
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--kc-border)] pt-2.5 text-[11px] font-medium text-[var(--kc-ink)]">
                   <span>Compact 3-line viral card</span>
-                  <input
-                    type="checkbox"
+                  <CreemSwitch
                     checked={Boolean(project.compactCard)}
-                    onChange={(e) => updateProject({ compactCard: e.target.checked })}
-                    className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                    onChange={(next) => updateProject({ compactCard: next })}
+                    label="Toggle compact 3-line viral card"
                   />
-                </label>
+                </div>
               )}
 
               <button
                 type="button"
                 onClick={applyViralShortsFormula}
-                className={`mt-1 flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                className={`mt-1 flex w-full items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors ${
                   isViralFormulaActive
                     ? 'border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] text-[var(--kc-ok-text)]'
-                    : 'border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-accent-text)] hover:bg-[var(--kc-accent)] hover:text-[var(--kc-accent-fg)]'
+                    : 'kc-btn-secondary border-[var(--kc-accent-border)] bg-[var(--kc-accent-soft)] text-[var(--kc-accent-text)] hover:bg-[var(--kc-accent)] hover:text-[var(--kc-accent-fg)]'
                 }`}
               >
                 <Zap className="h-3 w-3" />
@@ -1165,7 +1187,7 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
           <div>
             <span className="block text-xs font-semibold text-[var(--kc-ink)]">Voice & Audio</span>
             <span className="block text-[11px] text-[var(--kc-muted)]">
-              {hasApiKey ? 'ElevenLabs API key connected' : 'Add your ElevenLabs API key for voices'}
+              {hasApiKey ? 'Custom ElevenLabs key active' : 'Built-in Eleven v3 · Ready to play'}
             </span>
           </div>
           <ChevronDown
@@ -1180,122 +1202,29 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                 <Mic className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                 Read messages aloud
               </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={audio.voicesEnabled}
-                onClick={() => updateAudio({ voicesEnabled: !audio.voicesEnabled })}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${
-                  audio.voicesEnabled
-                    ? 'border-[var(--kc-accent)] bg-[var(--kc-accent)]'
-                    : 'border-[var(--kc-border-strong)] bg-[var(--kc-input)]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
-                    audio.voicesEnabled
-                      ? 'translate-x-4 bg-[var(--kc-accent-fg)]'
-                      : 'translate-x-0.5 bg-[var(--kc-muted)]'
-                  }`}
-                />
-              </button>
+              <CreemSwitch
+                checked={audio.voicesEnabled}
+                onChange={(next) => updateAudio({ voicesEnabled: next })}
+                label="Toggle AI voiceovers"
+              />
             </div>
 
             {audio.voicesEnabled && (
               <div className="space-y-2.5">
-                <div className="space-y-2 rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] p-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="rail-elevenlabs-key"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--kc-ink)]"
-                    >
-                      <KeyRound className="h-3 w-3 text-[var(--kc-accent-text)]" />
-                      ElevenLabs API key
-                    </label>
-                    <a
-                      href="https://elevenlabs.io/app/settings/api-keys"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline"
-                    >
-                      Get key
-                      <ExternalLink className="h-2.5 w-2.5" />
-                    </a>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <div className="relative min-w-0 flex-1">
-                      <input
-                        id="rail-elevenlabs-key"
-                        name="elevenlabs_api_token"
-                        type="text"
-                        inputMode="text"
-                        value={apiKeyInput}
-                        onChange={(e) => handleApiKeyChange(e.target.value)}
-                        placeholder="sk_..."
-                        autoComplete="off"
-                        autoCorrect="off"
-                        autoCapitalize="off"
-                        spellCheck={false}
-                        data-1p-ignore="true"
-                        data-lpignore="true"
-                        data-bwignore="true"
-                        data-form-type="other"
-                        className={`font-mono-tech w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] py-1.5 pr-7 pl-2 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none ${
-                          showApiKey ? '' : 'kc-secret-mask'
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowApiKey((v) => !v)}
-                        aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
-                        className="absolute top-1/2 right-1.5 -translate-y-1/2 p-0.5 text-[var(--kc-muted)] hover:text-[var(--kc-ink)]"
-                      >
-                        {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={loadingVoices || !hasApiKey}
-                      onClick={handleLoadVoices}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-45"
-                    >
-                      {loadingVoices ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Load voices'}
-                    </button>
-                  </div>
-
-                  <p className="text-[11px] leading-snug text-[var(--kc-muted)]">
-                    Kept in this browser only and sent straight to ElevenLabs.
-                  </p>
-
-                  {voiceKeyNote && (
-                    <p className="rounded-lg border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2 py-1 text-[11px] font-medium text-[var(--kc-ok-text)]">
-                      {voiceKeyNote}
-                    </p>
-                  )}
-                </div>
-
-                {!hasApiKey && (
-                  <p className="flex items-start gap-1.5 rounded-xl border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] px-2.5 py-2 text-[11px] font-medium text-[var(--kc-warn-text)]">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>API key required for AI voices (SFX and music still work without one).</span>
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                  <span className="inline-flex items-center gap-1.5 text-[var(--kc-body)]">
-                    <span className={`h-2 w-2 rounded-full ${hasApiKey ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-3 py-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--kc-ok-text)]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
                     {hasApiKey
                       ? userVoices.length > 0
-                        ? `${userVoices.length} account voices`
-                        : 'Key saved · Premade ready'
-                      : 'No API key yet'}
+                        ? `${userVoices.length} custom voices loaded`
+                        : 'Custom key connected'
+                      : 'Built-in Eleven v3 active'}
                   </span>
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={applyComedyContrastPreset}
-                      className="font-semibold text-[var(--kc-accent-text)] hover:underline"
+                      className="font-semibold text-[var(--kc-ink)] underline underline-offset-2 hover:text-[var(--kc-accent-text)]"
                       title="Me = Deadpan, Contact = Dramatic, Auto-Boom ON, Music OFF"
                     >
                       Dry Viral Mix
@@ -1303,10 +1232,10 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     <button
                       type="button"
                       onClick={applyViralVoicePreset}
-                      className="font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)] hover:underline"
+                      className="font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)]"
                       title="Reset voices to Eleven v3 Expressive Shouting (Adam + Jessica)"
                     >
-                      Reset voices
+                      Reset
                     </button>
                   </div>
                 </div>
@@ -1464,9 +1393,9 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
 
                 <button
                   type="button"
-                  disabled={generatingLines || totalVoiceLines === 0 || !hasApiKey}
+                  disabled={generatingLines || totalVoiceLines === 0}
                   onClick={handleGenerateAllLines}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
+                  className="kc-btn-secondary flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-3 py-2 text-xs font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] disabled:opacity-50"
                 >
                   {generatingLines ? (
                     <>
@@ -1542,6 +1471,85 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                     {previewError}
                   </p>
                 )}
+
+                {/* Discreet Optional Custom Key Accordion for Power Users */}
+                <div className="overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
+                  <button
+                    type="button"
+                    aria-expanded={showCustomKeyBox}
+                    onClick={() => setShowCustomKeyBox((v) => !v)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[11px] font-medium text-[var(--kc-body)] hover:text-[var(--kc-ink)]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <KeyRound className="h-3 w-3 text-[var(--kc-accent-text)]" />
+                      Use my own ElevenLabs key (optional)
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[var(--kc-muted)] transition-transform ${showCustomKeyBox ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {showCustomKeyBox && (
+                    <div className="space-y-2 border-t border-[var(--kc-border)] p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[var(--kc-muted)]">For custom cloned voices</span>
+                        <a
+                          href="https://elevenlabs.io/app/settings/api-keys"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--kc-accent-text)] hover:underline"
+                        >
+                          Get key
+                          <ExternalLink className="h-2.5 w-2.5" />
+                        </a>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative min-w-0 flex-1">
+                          <input
+                            id="rail-elevenlabs-key"
+                            name="elevenlabs_api_token"
+                            type="text"
+                            inputMode="text"
+                            value={apiKeyInput}
+                            onChange={(e) => handleApiKeyChange(e.target.value)}
+                            placeholder="sk_..."
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            data-1p-ignore="true"
+                            data-lpignore="true"
+                            data-bwignore="true"
+                            data-form-type="other"
+                            className={`font-mono-tech w-full rounded-lg border border-[var(--kc-border)] bg-[var(--kc-input)] py-1.5 pr-7 pl-2 text-xs text-[var(--kc-ink)] placeholder-[var(--kc-muted)] focus:border-[var(--kc-accent-border)] focus:outline-none ${
+                              showApiKey ? '' : 'kc-secret-mask'
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowApiKey((v) => !v)}
+                            aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
+                            className="absolute top-1/2 right-1.5 -translate-y-1/2 p-0.5 text-[var(--kc-muted)] hover:text-[var(--kc-ink)]"
+                          >
+                            {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={loadingVoices || !hasApiKey}
+                          onClick={handleLoadVoices}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface)] px-3 py-1.5 text-[11px] font-semibold text-[var(--kc-ink)] transition-colors hover:bg-[var(--kc-surface-3)] disabled:opacity-45"
+                        >
+                          {loadingVoices ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Load'}
+                        </button>
+                      </div>
+                      {voiceKeyNote && (
+                        <p className="rounded-lg border border-[var(--kc-ok-border)] bg-[var(--kc-ok-bg)] px-2 py-1 text-[11px] font-medium text-[var(--kc-ok-text)]">
+                          {voiceKeyNote}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -1552,15 +1560,11 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   <Bell className="h-3.5 w-3.5 text-[var(--kc-accent-text)]" />
                   Sound Effects (SFX)
                 </span>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--kc-body)]">
-                  <input
-                    type="checkbox"
-                    checked={audio.sfxEnabled}
-                    onChange={(e) => updateAudio({ sfxEnabled: e.target.checked })}
-                    className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
-                  />
-                  On
-                </label>
+                <CreemSwitch
+                  checked={audio.sfxEnabled}
+                  onChange={(next) => updateAudio({ sfxEnabled: next })}
+                  label="Toggle sound effects"
+                />
               </div>
 
               {audio.sfxEnabled && (
@@ -1624,35 +1628,32 @@ export function StudioControlsRail({ onOpenExport }: StudioControlsRailProps) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                    <div className="flex items-center justify-between rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--kc-ink)]">
                       <span>Message send/receive pops</span>
-                      <input
-                        type="checkbox"
+                      <CreemSwitch
                         checked={audio.messagePopsEnabled ?? true}
-                        onChange={(e) => updateAudio({ messagePopsEnabled: e.target.checked })}
-                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                        onChange={(next) => updateAudio({ messagePopsEnabled: next })}
+                        label="Toggle message send and receive pops"
                       />
-                    </label>
+                    </div>
 
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                    <div className="flex items-center justify-between rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--kc-ink)]">
                       <span>Auto-Boom on punchlines</span>
-                      <input
-                        type="checkbox"
+                      <CreemSwitch
                         checked={Boolean(audio.autoBoom)}
-                        onChange={(e) => updateAudio({ autoBoom: e.target.checked })}
-                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                        onChange={(next) => updateAudio({ autoBoom: next })}
+                        label="Toggle Auto-Boom on punchlines"
                       />
-                    </label>
+                    </div>
 
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--kc-ink)]">
+                    <div className="flex items-center justify-between rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 py-2 text-[11px] font-medium text-[var(--kc-ink)]">
                       <span>Whoosh on chat switches</span>
-                      <input
-                        type="checkbox"
+                      <CreemSwitch
                         checked={audio.sceneCutSfx ?? true}
-                        onChange={(e) => updateAudio({ sceneCutSfx: e.target.checked })}
-                        className="h-3.5 w-3.5 accent-[var(--kc-accent)]"
+                        onChange={(next) => updateAudio({ sceneCutSfx: next })}
+                        label="Toggle whoosh on chat switches"
                       />
-                    </label>
+                    </div>
                   </div>
 
                   <div>

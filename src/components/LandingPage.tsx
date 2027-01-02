@@ -15,7 +15,7 @@ interface LandingPageProps {
 const FAQS = [
   {
     q: 'How do ElevenLabs AI voices work?',
-    a: 'Paste your own ElevenLabs API key inside Studio → Voice & Audio and click Load voices. Your key stays strictly in your browser and goes straight to ElevenLabs with zero markup — cached per line in IndexedDB, with Eleven v3 automatically shouting ALL-CAPS lines.',
+    a: 'Built-in Eleven v3 neural voices work out of the box right inside Studio — zero setup or API key needed. ALL-CAPS lines, panic, and crying emojis trigger real vocal expression, cached per line in IndexedDB. Power users can also connect their own ElevenLabs key for custom cloned voices.',
   },
   {
     q: 'Do I need to pay a monthly subscription?',
@@ -61,22 +61,22 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-8 px-4 pt-6 pb-16 sm:space-y-10 sm:px-6 sm:pt-9">
+    <div className="mx-auto max-w-[1220px] space-y-6 px-4 pt-4 pb-16 sm:space-y-8 sm:px-6 sm:pt-5">
       {/* Subtle Verified Spec Ribbon */}
       <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface)] font-mono-tech text-[11px] lg:grid-cols-4">
-        <div className="flex flex-col items-start gap-0.5 border-r border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-b-0">
+        <div className="flex flex-col items-start gap-0.5 border-r border-b border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-b-0">
           <span className="text-[var(--kc-muted)]">FORMAT</span>
           <span className="font-semibold text-[var(--kc-ink)]">9:16 Vertical</span>
         </div>
-        <div className="flex flex-col items-start gap-0.5 border-b border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-r lg:border-b-0">
+        <div className="flex flex-col items-start gap-0.5 border-b border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 lg:border-r lg:border-b-0">
           <span className="text-[var(--kc-muted)]">EXPORT</span>
           <span className="font-semibold text-[var(--kc-ink)] tabular-nums">720p · 1080p · 4K</span>
         </div>
-        <div className="flex flex-col items-start gap-0.5 border-r border-[var(--kc-border)] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+        <div className="flex flex-col items-start gap-0.5 border-r border-[var(--kc-border)] px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
           <span className="text-[var(--kc-muted)]">VOICES</span>
-          <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · BYOK</span>
+          <span className="font-semibold text-[var(--kc-ink)]">Eleven v3 · Built-In</span>
         </div>
-        <div className="flex flex-col items-start gap-0.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
+        <div className="flex flex-col items-start gap-0.5 px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4">
           <span className="text-[var(--kc-muted)]">WATERMARK</span>
           <span className="font-semibold text-[var(--kc-ok-text)]">None · Clean</span>
         </div>
@@ -84,25 +84,24 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
       {/* HERO WORKSPACE CARD + RECESSED 9:16 MONITOR */}
       <section className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.22fr_0.78fr]">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.24fr_0.76fr]">
           {/* Left Content */}
-          <div className="flex flex-col justify-between border-b border-[var(--kc-border)] p-6 sm:p-10 lg:border-r lg:border-b-0">
+          <div className="flex flex-col justify-between border-b border-[var(--kc-border)] p-5 sm:p-7 lg:border-r lg:border-b-0">
             <div>
-              <h1 className="font-display text-4xl leading-[1.04] tracking-[-0.035em] text-[var(--kc-ink)] sm:text-5xl xl:text-[58px]">
+              <h1 className="font-display text-3xl leading-[1.05] tracking-[-0.035em] text-[var(--kc-ink)] sm:text-4xl xl:text-5xl">
                 Texting Shorts,
                 <br />
                 rendered in 60 seconds.
               </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--kc-body)] sm:mt-5 sm:text-base">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--kc-body)] sm:text-[15px]">
                 Paste a raw dialogue script, switch between iMessage, WhatsApp, Instagram, and Snapchat, pair with
-                Eleven v3 shouting voices, viral SFX, and real 60fps parkour clips — export locally right in your
-                browser.
+                built-in Eleven v3 shouting voices, reactive bubble faces, viral SFX, and real 60fps parkour clips.
               </p>
 
               {/* Interactive Live Cue Panel */}
-              <div className="mt-6 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2.5 text-xs">
+              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--kc-border)] bg-[var(--kc-surface-2)]">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] px-4 py-2 text-xs">
                   <span className="font-semibold text-[var(--kc-ink)]">Click any line to jump the preview</span>
                   <span className="font-mono-tech text-[11px] text-[var(--kc-muted)] tabular-nums">
                     01:00 sample
@@ -119,7 +118,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                           setActiveCueMsgId(row.id);
                           setSeekSignal({ timeSec: row.appearSec, nonce: Date.now() });
                         }}
-                        className={`grid w-full grid-cols-[68px_1fr_auto] items-center gap-2.5 px-3.5 py-2.5 text-left transition-colors sm:grid-cols-[82px_1fr_56px] sm:gap-3 sm:px-4 ${
+                        className={`grid w-full grid-cols-[68px_1fr_auto] items-center gap-2.5 px-3.5 py-2 text-left transition-colors sm:grid-cols-[82px_1fr_56px] sm:gap-3 sm:px-4 ${
                           active
                             ? 'bg-[var(--kc-accent-soft)]'
                             : 'hover:bg-[var(--kc-surface-3)]/70'
@@ -145,34 +144,37 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            <div className="mt-7">
+            <div className="mt-5">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <button
                   id="primary-cta"
                   type="button"
                   onClick={() => onNavigate('studio')}
-                  className="kc-btn-primary group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-3 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:w-auto"
+                  className="kc-btn-primary group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--kc-accent)] px-6 py-2.5 text-sm font-semibold text-[var(--kc-accent-fg)] hover:bg-[var(--kc-accent-hover)] sm:w-auto"
                 >
                   <Play className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110" />
                   Open Studio — Free
                 </button>
-                <a
-                  href="#poll"
-                  className="kc-btn-secondary group inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-3 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.querySelector('#poll')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="kc-btn-secondary group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--kc-border-strong)] bg-[var(--kc-surface-2)] px-5 py-2.5 text-sm font-semibold text-[var(--kc-ink)] hover:bg-[var(--kc-surface-3)] sm:w-auto"
                 >
                   Vote for +1 Free Credit
                   <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </a>
+                </button>
               </div>
 
-              <p className="mt-3.5 text-xs text-[var(--kc-muted)]">
+              <p className="mt-2.5 text-xs text-[var(--kc-muted)]">
                 1 free export on signup · credits deduct only after render finishes · no monthly subscription
               </p>
             </div>
           </div>
 
           {/* Right Recessed Calibrated Dark Monitor Bay */}
-          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-6 py-9 sm:px-8">
+          <aside className="flex flex-col items-center justify-center bg-[var(--kc-monitor-bg)] px-5 py-5 sm:px-7 sm:py-6">
             <HeroCanvasPreview seekSignal={seekSignal} onActiveCueId={setActiveCueMsgId} />
           </aside>
         </div>
@@ -197,14 +199,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
         <div className="flex flex-col justify-between p-6 sm:p-7">
           <div>
-            <h2 className="text-base font-semibold text-[var(--kc-ink)]">02. Eleven v3 voices, SFX & parkour</h2>
+            <h2 className="text-base font-semibold text-[var(--kc-ink)]">02. Built-in Eleven v3 voices, SFX & parkour</h2>
             <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
-              Connect your own ElevenLabs API key directly in your browser for expressive ALL-CAPS shouting, layer
-              messenger pops and Vine Booms, and pick a real 60fps parkour clip.
+              Expressive Eleven v3 voices work out of the box with zero API setup — shouting ALL-CAPS lines, layering
+              deep 808 Vine Booms and reactive bubble faces over real 60fps parkour clips.
             </p>
           </div>
           <p className="mt-5 border-t border-[var(--kc-border)] pt-3 font-mono-tech text-[11px] text-[var(--kc-muted)]">
-            BYOK ElevenLabs · IndexedDB cache
+            Built-in Eleven v3 · Zero setup
           </p>
         </div>
 
@@ -229,7 +231,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* ONE-TIME CREDIT PACKS (#pricing) */}
       <section
         id="pricing"
-        className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 shadow-[var(--kc-shadow-card)] sm:p-9"
+        className="scroll-mt-20 overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 shadow-[var(--kc-shadow-card)] sm:p-9"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -339,7 +341,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       {/* FAQ */}
       <section
         id="faq"
-        className="rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9"
+        className="scroll-mt-20 rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] p-6 sm:p-9"
       >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[0.62fr_1.38fr]">
           <div>
@@ -347,7 +349,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               Questions & specs
             </h2>
             <p className="mt-2 text-sm text-[var(--kc-body)]">
-              Straight answers on local browser rendering, ElevenLabs BYOK voices, parkour clips, and credit billing.
+              Straight answers on local browser rendering, built-in Eleven v3 voices, parkour clips, and credit billing.
             </p>
           </div>
 

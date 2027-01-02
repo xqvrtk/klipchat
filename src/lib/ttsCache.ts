@@ -588,11 +588,6 @@ export async function fetchVoiceBytes(
     }
 
     const apiKey = getUserElevenLabsApiKey();
-    if (!apiKey) {
-      lastTtsError = 'Add your ElevenLabs API key in Studio → Voice & Audio to generate AI voices.';
-      return null;
-    }
-
     const elevenVoiceId = resolveElevenLabsVoiceId(voiceId);
 
     try {
@@ -606,24 +601,49 @@ export async function fetchVoiceBytes(
         options?.nextText,
       );
 
-      const res = await fetch(
-        `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(elevenVoiceId)}`,
-        {
-          method: 'POST',
-          headers: {
-            'xi-api-key': apiKey,
-            'Content-Type': 'application/json',
-            Accept: 'audio/mpeg',
+      let res: Response;
+      if (apiKey) {
+        // Optional user-supplied ElevenLabs key: call ElevenLabs directly from browser (supports custom clones)
+        res = await fetch(
+          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(elevenVoiceId)}`,
+          {
+            method: 'POST',
+            headers: {
+              'xi-api-key': apiKey,
+              'Content-Type': 'application/json',
+              Accept: 'audio/mpeg',
+            },
+            body: JSON.stringify(payload),
           },
-          body: JSON.stringify(payload),
-        },
-      );
+        );
+      } else {
+        // Default built-in server TTS proxy (/api/tts) — zero API key setup for users, CDN-cached on Vercel!
+        const vs = (payload.voice_settings ?? {}) as Record<string, number>;
+        const qs = new URLSearchParams({
+          voiceId: elevenVoiceId,
+          modelId: String(payload.model_id || 'eleven_v3'),
+          text: String(payload.text || clean),
+          stability: String(vs.stability ?? 0),
+          rate: String(vs.speed ?? rate),
+          style: String(vs.style ?? 0.35),
+          similarity: String(vs.similarity_boost ?? 0.82),
+        });
+        res = await fetch(`/api/tts?${qs.toString()}`, {
+          method: 'GET',
+          headers: { Accept: 'audio/mpeg' },
+        });
+      }
 
       if (!res.ok) {
-        let msg = `ElevenLabs error (${res.status})`;
+        let msg = `Voice error (${res.status})`;
         try {
-          const errJson = (await res.json()) as { detail?: { message?: string; code?: string } | string };
-          if (typeof errJson.detail === 'string') {
+          const errJson = (await res.json()) as {
+            error?: string;
+            detail?: { message?: string; code?: string } | string;
+          };
+          if (typeof errJson.error === 'string') {
+            msg = errJson.error;
+          } else if (typeof errJson.detail === 'string') {
             msg = errJson.detail;
           } else if (errJson.detail?.message) {
             msg = errJson.detail.message;
@@ -634,7 +654,7 @@ export async function fetchVoiceBytes(
         if (res.status === 401) {
           msg = 'Invalid ElevenLabs API key (401). Check your key in Voice & Audio.';
         } else if (res.status === 402) {
-          msg = 'This Voice Library voice requires an ElevenLabs Starter+ plan (402). Pick a premade voice like Adam/Jessica or upgrade.';
+          msg = 'This Voice Library voice requires an ElevenLabs Starter+ plan (402). Pick a built-in voice like Adam or Jessica.';
         }
         lastTtsError = msg;
         return null;
@@ -705,7 +725,7 @@ export async function prefetchProjectVoices(
   const buffers = new Map<string, AudioBuffer>();
   const durations: Record<string, number> = {};
 
-  if (!project.audio.voicesEnabled || !getUserElevenLabsApiKey()) {
+  if (!project.audio.voicesEnabled) {
     return { buffers, durations };
   }
 

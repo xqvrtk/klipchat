@@ -11,7 +11,6 @@ import {
   type ExportProgress,
   type ExportResult,
 } from '../../lib/exporter';
-import { getUserElevenLabsApiKey } from '../../lib/ttsCache';
 import type { ExportFps, ExportResolution } from '../../types/klipchat';
 
 interface ExportModalProps {
@@ -207,16 +206,6 @@ export function ExportModal({ open, onClose, onGoToPricing }: ExportModalProps) 
             <span>
               <strong>Reminder:</strong> No background clip is loaded yet. Pick a parkour clip or upload your own in
               Background first.
-            </span>
-          </div>
-        )}
-
-        {project.audio.voicesEnabled && !getUserElevenLabsApiKey() && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--kc-warn-border)] bg-[var(--kc-warn-bg)] p-3 text-xs leading-snug text-[var(--kc-warn-text)]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              <strong>No ElevenLabs API key added:</strong> Voiceovers will be skipped on this export (SFX and music
-              will still mix). Paste your key in <strong>Voice & Audio</strong> to include AI voices.
             </span>
           </div>
         )}

@@ -49,7 +49,7 @@ export function FeaturePollSection() {
   return (
     <section
       id="poll"
-      className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]"
+      className="scroll-mt-20 overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] shadow-[var(--kc-shadow-card)]"
     >
       <div className="grid grid-cols-1 lg:grid-cols-[0.84fr_1.16fr]">
         {/* Left Instructions & Submit */}

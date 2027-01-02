@@ -543,23 +543,49 @@ function buildBubbleOffscreen(params: {
   const opticalDesc = descender * 0.35;
 
   const hasImg = Boolean(msg.imageUrl);
-  const imgPad = 8 * s;
-  const imgH = hasImg ? (isCompact ? 340 : 235) * s : 0;
+  const loadedImg = hasImg && msg.imageUrl ? assets.images.get(msg.imageUrl) : undefined;
+  const imgReady = Boolean(loadedImg && loadedImg.complete && loadedImg.naturalWidth > 0 && loadedImg.naturalHeight > 0);
+
+  let imgW = 0;
+  let imgH = 0;
+  if (hasImg) {
+    const maxPhotoW = isSnap
+      ? Math.min(cardW - innerPadX * 2 - 28 * s, 460 * s)
+      : Math.min(maxBubbleW, (isCompact ? 540 : 460) * s);
+    const maxPhotoH = (isFloating ? 520 : 620) * s;
+    if (imgReady && loadedImg) {
+      const fit = Math.min(maxPhotoW / loadedImg.naturalWidth, maxPhotoH / loadedImg.naturalHeight);
+      imgW = Math.max(120 * s, Math.round(loadedImg.naturalWidth * fit));
+      imgH = Math.max(120 * s, Math.round(loadedImg.naturalHeight * fit));
+    } else {
+      imgW = Math.min(maxPhotoW, (isCompact ? 460 : 380) * s);
+      imgH = Math.round(imgW * 0.68);
+    }
+  }
+
   const lines = wrapLines(mctx, msg.text, maxBubbleW - padX * 2);
   const maxLineW = lines.reduce((m, l) => Math.max(m, mctx.measureText(l).width), 0);
 
   const whatsappTailPad = theme === 'whatsapp' ? 76 * s : 0;
-  let bubbleW = Math.max(
-    hasImg ? Math.min(maxBubbleW, (isCompact ? 680 : 380) * s) : 88 * s,
-    Math.min(maxBubbleW, maxLineW + padX * 2 + whatsappTailPad),
-  );
+  const textBubbleW =
+    lines.length > 0
+      ? Math.max(88 * s, Math.min(maxBubbleW, maxLineW + padX * 2 + whatsappTailPad))
+      : hasImg
+        ? 0
+        : 88 * s;
+
+  let bubbleW = Math.max(imgW, textBubbleW);
   if (isSnap) bubbleW = cardW - innerPadX * 2;
 
   const coreTextH = lines.length > 0 ? capAscent + opticalDesc + (lines.length - 1) * lineStep : 0;
   const textBlockH = lines.length > 0 ? Math.ceil(coreTextH + padY * 2) : 0;
   const snapLabelH = isSnap ? 30 * s : 0;
-  const imgSectionH = hasImg ? imgH + imgPad * (lines.length > 0 ? 1 : 2) : 0;
-  const bubbleH = snapLabelH + imgSectionH + (textBlockH || (hasImg ? 0 : Math.ceil(capAscent + padY * 2)));
+  const photoTextGap = hasImg && lines.length > 0 ? 10 * s : 0;
+  const bubbleH =
+    snapLabelH +
+    imgH +
+    photoTextGap +
+    (textBlockH || (hasImg ? 0 : Math.ceil(capAscent + padY * 2)));
 
   // Padding around bubble for tails so tails are never clipped
   const padLeft = Math.ceil(16 * s);
@@ -593,8 +619,8 @@ function buildBubbleOffscreen(params: {
     const textX = x + 22 * s;
 
     if (hasImg && imgH > 0) {
-      drawInlinePhoto(ctx, textX, contentY, 330 * s, imgH - 12 * s, 18 * s, msg, assets, s);
-      contentY += imgH + 6 * s;
+      drawInlinePhoto(ctx, textX, contentY, imgW, imgH, 18 * s, msg, assets, s);
+      contentY += imgH + photoTextGap;
     }
 
     if (lines.length > 0) {
@@ -611,82 +637,88 @@ function buildBubbleOffscreen(params: {
   } else {
     const r = (theme === 'custom' && customRadius !== undefined ? customRadius : theme === 'instagram' ? 32 : theme === 'whatsapp' ? 20 : 28) * s;
 
-    if (isSender && colors.sentBgEnd) {
-      const g = ctx.createLinearGradient(x, y, x + bubbleW, y + bubbleH);
-      g.addColorStop(0, colors.sentBg);
-      g.addColorStop(1, colors.sentBgEnd);
-      ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = isSender ? colors.sentBg : colors.recvBg;
-    }
-
-    roundRectPath(ctx, x, y, bubbleW, bubbleH, r);
-    ctx.fill();
-
-    if (showTail && (theme === 'imessage' || theme === 'whatsapp')) {
-      ctx.beginPath();
-      if (isSender) {
-        ctx.moveTo(x + bubbleW - 14 * s, y + bubbleH - 4 * s);
-        ctx.quadraticCurveTo(x + bubbleW + 8 * s, y + bubbleH + 2 * s, x + bubbleW + 12 * s, y + bubbleH + 2 * s);
-        ctx.quadraticCurveTo(x + bubbleW + 2 * s, y + bubbleH - 12 * s, x + bubbleW, y + bubbleH - 22 * s);
-        ctx.closePath();
-      } else {
-        ctx.moveTo(x + 14 * s, y + bubbleH - 4 * s);
-        ctx.quadraticCurveTo(x - 8 * s, y + bubbleH + 2 * s, x - 12 * s, y + bubbleH + 2 * s);
-        ctx.quadraticCurveTo(x - 2 * s, y + bubbleH - 12 * s, x, y + bubbleH - 22 * s);
-        ctx.closePath();
-      }
-      ctx.fill();
-    }
-
-    let contentY = y;
+    // 1. Borderless full-aspect-ratio photo (zero colored outline or frame around the image!)
     if (hasImg && imgH > 0) {
-      drawInlinePhoto(ctx, x + imgPad, y + imgPad, bubbleW - imgPad * 2, imgH, r - 6 * s, msg, assets, s);
-      contentY = y + imgPad + imgH;
+      const photoX = isSender ? x + bubbleW - imgW : x;
+      const photoR = Math.min(24 * s, r);
+      drawInlinePhoto(ctx, photoX, y, imgW, imgH, photoR, msg, assets, s);
     }
 
-    if (lines.length > 0) {
-      ctx.fillStyle = isSender ? colors.sentText : colors.recvText;
-      ctx.font = fontStr;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
+    // 2. Crisp text bubble below (or standalone when message has no photo)
+    if (lines.length > 0 || !hasImg) {
+      const tbW = textBubbleW || bubbleW;
+      const tbH = textBlockH || Math.ceil(capAscent + padY * 2);
+      const tbX = isSender ? x + bubbleW - tbW : x;
+      const tbY = hasImg ? y + imgH + photoTextGap : y;
 
-      // Optically center the text block vertically within the text region of the bubble
-      const textRegionH = Math.max(coreTextH, y + bubbleH - contentY);
-      const firstBaselineY = contentY + (textRegionH - coreTextH) / 2 + capAscent;
-      // Center single short lines horizontally inside min-width pills (keep left alignment for multi-line & WhatsApp)
-      const isShortSingleLine =
-        lines.length === 1 && theme !== 'whatsapp' && !hasImg && maxLineW + padX * 2 < bubbleW;
-      const textX = isShortSingleLine ? x + (bubbleW - maxLineW) / 2 : x + padX;
-
-      for (let li = 0; li < lines.length; li++) {
-        ctx.fillText(lines[li], textX, firstBaselineY + li * lineStep);
+      if (isSender && colors.sentBgEnd) {
+        const g = ctx.createLinearGradient(tbX, tbY, tbX + tbW, tbY + tbH);
+        g.addColorStop(0, colors.sentBg);
+        g.addColorStop(1, colors.sentBgEnd);
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = isSender ? colors.sentBg : colors.recvBg;
       }
-    }
 
-    if (theme === 'whatsapp') {
-      ctx.fillStyle = colors.metaText;
-      ctx.font = `500 ${19 * s}px "DM Sans", -apple-system, sans-serif`;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      const stampX = x + bubbleW - (isSender ? 44 * s : 18 * s);
-      ctx.fillText(clockTime, stampX, y + bubbleH - 10 * s);
+      roundRectPath(ctx, tbX, tbY, tbW, tbH, r);
+      ctx.fill();
 
-      if (isSender) {
-        ctx.strokeStyle = '#53BDEB';
-        ctx.lineWidth = 2.6 * s;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const cx = x + bubbleW - 32 * s;
-        const cy = y + bubbleH - 18 * s;
+      if (showTail && (theme === 'imessage' || theme === 'whatsapp')) {
         ctx.beginPath();
-        ctx.moveTo(cx - 6 * s, cy);
-        ctx.lineTo(cx - 1 * s, cy + 5 * s);
-        ctx.lineTo(cx + 8 * s, cy - 6 * s);
-        ctx.moveTo(cx + 2 * s, cy);
-        ctx.lineTo(cx + 7 * s, cy + 5 * s);
-        ctx.lineTo(cx + 16 * s, cy - 6 * s);
-        ctx.stroke();
+        if (isSender) {
+          ctx.moveTo(tbX + tbW - 14 * s, tbY + tbH - 4 * s);
+          ctx.quadraticCurveTo(tbX + tbW + 8 * s, tbY + tbH + 2 * s, tbX + tbW + 12 * s, tbY + tbH + 2 * s);
+          ctx.quadraticCurveTo(tbX + tbW + 2 * s, tbY + tbH - 12 * s, tbX + tbW, tbY + tbH - 22 * s);
+          ctx.closePath();
+        } else {
+          ctx.moveTo(tbX + 14 * s, tbY + tbH - 4 * s);
+          ctx.quadraticCurveTo(tbX - 8 * s, tbY + tbH + 2 * s, tbX - 12 * s, tbY + tbH + 2 * s);
+          ctx.quadraticCurveTo(tbX - 2 * s, tbY + tbH - 12 * s, tbX, tbY + tbH - 22 * s);
+          ctx.closePath();
+        }
+        ctx.fill();
+      }
+
+      if (lines.length > 0) {
+        ctx.fillStyle = isSender ? colors.sentText : colors.recvText;
+        ctx.font = fontStr;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        const firstBaselineY = tbY + (tbH - coreTextH) / 2 + capAscent;
+        const isShortSingleLine =
+          lines.length === 1 && theme !== 'whatsapp' && maxLineW + padX * 2 < tbW;
+        const textX = isShortSingleLine ? tbX + (tbW - maxLineW) / 2 : tbX + padX;
+
+        for (let li = 0; li < lines.length; li++) {
+          ctx.fillText(lines[li], textX, firstBaselineY + li * lineStep);
+        }
+      }
+
+      if (theme === 'whatsapp') {
+        ctx.fillStyle = colors.metaText;
+        ctx.font = `500 ${19 * s}px "DM Sans", -apple-system, sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        const stampX = tbX + tbW - (isSender ? 44 * s : 18 * s);
+        ctx.fillText(clockTime, stampX, tbY + tbH - 10 * s);
+
+        if (isSender) {
+          ctx.strokeStyle = '#53BDEB';
+          ctx.lineWidth = 2.6 * s;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const cx = tbX + tbW - 32 * s;
+          const cy = tbY + tbH - 18 * s;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6 * s, cy);
+          ctx.lineTo(cx - 1 * s, cy + 5 * s);
+          ctx.lineTo(cx + 8 * s, cy - 6 * s);
+          ctx.moveTo(cx + 2 * s, cy);
+          ctx.lineTo(cx + 7 * s, cy + 5 * s);
+          ctx.lineTo(cx + 16 * s, cy - 6 * s);
+          ctx.stroke();
+        }
       }
     }
   }
@@ -790,7 +822,7 @@ function drawChatOverlay(
     (typingEvent ? typingH + (renderedBubbles.length > 0 ? msgGap : 0) : 0);
 
   const naturalCardH = topChromeH + bodyPadTop + Math.max(64 * s, contentH) + bodyPadBot;
-  const cardH = isFloating ? Math.min(h * 0.74, naturalCardH) : h - cardTopY;
+  const cardH = isFloating ? Math.min(h * 0.78, naturalCardH) : h - cardTopY;
 
   ctx.save();
 
@@ -1129,10 +1161,9 @@ function drawInlinePhoto(
 
   const img = msg.imageUrl ? assets.images.get(msg.imageUrl) : undefined;
   if (img && img.complete && img.naturalWidth > 0) {
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const dw = img.naturalWidth * scale;
-    const dh = img.naturalHeight * scale;
-    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, x, y, w, h);
   } else {
     const grad = ctx.createLinearGradient(x, y, x + w, y + h);
     grad.addColorStop(0, '#1e293b');

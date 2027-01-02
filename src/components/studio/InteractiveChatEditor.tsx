@@ -777,7 +777,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                       <span className="w-1 shrink-0 rounded-full" style={{ backgroundColor: barColor }} />
                       <div className="min-w-0 flex-1 text-sm">
                         {msg.imageUrl && (
-                          <div className="mb-1.5 overflow-hidden rounded-lg border border-white/15">
+                          <div className="mb-1.5 overflow-hidden rounded-xl">
                             {msg.imageUrl.startsWith('preset:') ? (
                               <div className="bg-slate-800 px-3 py-5 text-xs text-slate-200">
                                 Photo: {msg.imageLabel || 'Attachment'}
@@ -786,7 +786,7 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                               <img
                                 src={msg.imageUrl}
                                 alt={msg.imageLabel || 'Attachment'}
-                                className="max-h-48 w-full object-cover"
+                                className="block h-auto w-full rounded-xl"
                               />
                             )}
                           </div>
@@ -811,6 +811,78 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                   }
                 : undefined;
 
+            const metaString = [
+              toneBadge,
+              msg.mood && msg.mood !== 'auto'
+                ? `FACE: ${MASCOT_MOOD_OPTIONS.find((m) => m.id === msg.mood)?.shortLabel ?? msg.mood}`
+                : '',
+              msg.showTyping ? 'typing…' : '',
+              (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
+              msg.sfxStinger && msg.sfxStinger !== 'none'
+                ? `SFX: ${VIRAL_SFX_STINGERS.find((s) => s.id === msg.sfxStinger)?.shortLabel ?? msg.sfxStinger}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
+            if (msg.imageUrl) {
+              return (
+                <div key={msg.id}>
+                  <div className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
+                    <button
+                      type="button"
+                      onClick={() => handleBubbleClick(msg.id)}
+                      className={`group flex max-w-[84%] flex-col gap-1.5 text-left transition-all ${
+                        isSender ? 'items-end' : 'items-start'
+                      }`}
+                    >
+                      <div
+                        className={`overflow-hidden rounded-[18px] transition-all ${
+                          isSelected
+                            ? `ring-2 ring-[#C4B5FD] ring-offset-2 ${isDark ? 'ring-offset-[#050507]' : 'ring-offset-white'}`
+                            : 'group-hover:brightness-105'
+                        }`}
+                      >
+                        {msg.imageUrl.startsWith('preset:') ? (
+                          <div className="bg-[#19191F] px-4 py-7 text-xs font-medium text-white/90">
+                            IMG · {msg.imageLabel || 'Attachment'}
+                          </div>
+                        ) : (
+                          <img
+                            src={msg.imageUrl}
+                            alt={msg.imageLabel || 'Attachment'}
+                            className="block h-auto w-full max-w-[260px]"
+                          />
+                        )}
+                      </div>
+                      {(msg.text || metaString) && (
+                        <div
+                          style={customStyle}
+                          className={`rounded-[18px] px-3.5 py-2 text-sm leading-snug transition-all ${getBubbleClass(
+                            msg.role,
+                          )} ${
+                            isSelected
+                              ? `ring-2 ring-[#C4B5FD] ring-offset-2 ${isDark ? 'ring-offset-[#050507]' : 'ring-offset-white'}`
+                              : 'group-hover:brightness-110'
+                          }`}
+                        >
+                          {msg.text && (
+                            <span className="block whitespace-pre-wrap break-words">{msg.text}</span>
+                          )}
+                          {metaString && (
+                            <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
+                              {metaString}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                  </div>
+                  {isSelected && renderInlineInspector(msg, idx)}
+                </div>
+              );
+            }
+
             return (
               <div key={msg.id}>
                 <div className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
@@ -826,43 +898,12 @@ export function InteractiveChatEditor({ mode, onModeChange }: InteractiveChatEdi
                         : 'hover:brightness-110'
                     }`}
                   >
-                    {msg.imageUrl && (
-                      <div className="mb-1.5 overflow-hidden rounded-xl">
-                        {msg.imageUrl.startsWith('preset:') ? (
-                          <div className="bg-black/35 px-3 py-5 text-xs text-white/90">
-                            IMG · {msg.imageLabel || 'Attachment'}
-                          </div>
-                        ) : (
-                          <img
-                            src={msg.imageUrl}
-                            alt={msg.imageLabel || 'Attachment'}
-                            className="max-h-48 w-full object-cover"
-                          />
-                        )}
-                      </div>
-                    )}
                     <span className="block whitespace-pre-wrap break-words">
                       {msg.text || <em className="opacity-60">Empty message #{idx + 1}</em>}
                     </span>
-                    {(msg.showTyping ||
-                      (msg.delaySec ?? 0) > 0 ||
-                      toneBadge ||
-                      (msg.mood && msg.mood !== 'auto') ||
-                      (msg.sfxStinger && msg.sfxStinger !== 'none')) && (
+                    {metaString && (
                       <span className="mt-1 block font-mono-tech text-[11px] opacity-80">
-                        {[
-                          toneBadge,
-                          msg.mood && msg.mood !== 'auto'
-                            ? `FACE: ${MASCOT_MOOD_OPTIONS.find((m) => m.id === msg.mood)?.shortLabel ?? msg.mood}`
-                            : '',
-                          msg.showTyping ? 'typing…' : '',
-                          (msg.delaySec ?? 0) > 0 ? `+${msg.delaySec}s` : '',
-                          msg.sfxStinger && msg.sfxStinger !== 'none'
-                            ? `SFX: ${VIRAL_SFX_STINGERS.find((s) => s.id === msg.sfxStinger)?.shortLabel ?? msg.sfxStinger}`
-                            : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        {metaString}
                       </span>
                     )}
                   </button>

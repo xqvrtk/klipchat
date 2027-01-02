@@ -49,7 +49,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
 
   return (
     <div className="mx-auto max-w-[1560px] px-2.5 pt-3 pb-24 sm:px-6 sm:pt-4 lg:pb-6">
-      <main className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] shadow-[var(--kc-shadow-card)]">
+      <main className="overflow-hidden rounded-2xl border border-[var(--kc-border)] bg-[var(--kc-surface)] text-[var(--kc-ink)] shadow-[var(--kc-shadow-card),inset_0_1px_0_rgba(255,255,255,0.05)]">
         {/* Top Project Bar — compact 1-row bar on mobile, full bar on desktop */}
         <div className="flex items-center justify-between gap-2 border-b border-[var(--kc-border)] bg-[var(--kc-surface)] px-3 py-2.5 sm:flex-wrap sm:gap-2.5 sm:px-6 sm:py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap sm:gap-3">
@@ -111,7 +111,7 @@ export function StudioPage({ onGoToPricing }: StudioPageProps) {
                 }
               }}
               aria-label="Reset studio to default story"
-              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 text-xs font-semibold text-[var(--kc-body)] transition-colors hover:border-[var(--kc-border-strong)] hover:text-[var(--kc-ink)] sm:h-auto sm:px-3.5 sm:py-1.5"
+              className="kc-btn-secondary inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--kc-border)] bg-[var(--kc-surface-2)] px-3 text-xs font-semibold text-[var(--kc-body)] hover:text-[var(--kc-ink)] sm:h-auto sm:px-3.5 sm:py-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Reset</span>

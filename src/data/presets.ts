@@ -134,15 +134,15 @@ export const FEATURE_POLL_OPTIONS: PollOption[] = [
   {
     key: 'custom_sound_pack',
     code: 'F-03',
-    label: 'Per-Bubble Viral SFX Stingers (Vine Boom, Glitches)',
-    description: 'Attach punchy sound hits, record scratches, and dramatic risers directly onto individual messages.',
+    label: 'Discord DM, Tinder & Lock-Screen Notification Themes',
+    description: 'Unlock viral Discord server chats, dating-app matches, and stacked iOS lock-screen notification hooks.',
     seedVotes: 109,
   },
   {
     key: 'voice_cloning',
     code: 'F-04',
-    label: 'Per-Line Voice Emotion (Whisper, Panic, Sarcasm)',
-    description: 'Adjust delivery style line-by-line so shouted ALL-CAPS texts sound genuinely panicked.',
+    label: '1-Click Voice Cloning & Multi-Language Auto-Dub',
+    description: 'Clone any character voice from a 10-second clip and auto-dub finished Shorts into Spanish, French & Portuguese.',
     seedVotes: 84,
   },
   {

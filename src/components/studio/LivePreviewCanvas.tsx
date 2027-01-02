@@ -13,7 +13,6 @@ import { computeTimeline } from '../../lib/timeline';
 import {
   analyzeVoiceLine,
   getToneGainMultiplier,
-  getUserElevenLabsApiKey,
   getVoiceAudioBuffer,
   prefetchProjectVoices,
 } from '../../lib/ttsCache';
@@ -199,8 +198,7 @@ export function LivePreviewCanvas() {
         liveAudioCtxRef.current = audioCtx;
       }
 
-      const hasUserKey = Boolean(getUserElevenLabsApiKey());
-      if (!muted && currentProj.audio.voicesEnabled && hasUserKey && audioCtx) {
+      if (!muted && currentProj.audio.voicesEnabled && audioCtx) {
         setWarmingVoices(true);
         try {
           const { buffers, durations } = await prefetchProjectVoices(currentProj, timeline, audioCtx);
@@ -210,7 +208,7 @@ export function LivePreviewCanvas() {
             playTimeline = computeTimeline(currentProj, durations);
           }
         } catch {
-          // Skip voice audio if key invalid/offline
+          // Skip voice audio if offline
         } finally {
           if (!cancelled) setWarmingVoices(false);
         }
@@ -361,7 +359,7 @@ export function LivePreviewCanvas() {
                   g.connect(audioCtx.destination);
                   src.start();
                   activeVoiceSourceRef.current = src;
-                } else if (hasUserKey && audioCtx && audioCtx.state !== 'closed') {
+                } else if (audioCtx && audioCtx.state !== 'closed') {
                   const threadVoice = currentProj.threads[ev.threadIndex]?.voiceId;
                   const voiceId =
                     ev.message.voiceId ||

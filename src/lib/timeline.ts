@@ -64,9 +64,9 @@ export function computeTimeline(
     let countOnPage = 0;
 
     thread.messages.forEach((msg, messageIndex) => {
-      // Visual height weight so tall messages / inline images paginate early cleanly
+      // Visual height weight so tall messages / full portrait inline images paginate early cleanly
       const lineEstimate = Math.max(1, Math.ceil(msg.text.length / 26));
-      const visualWeight = (msg.imageUrl ? 2.6 : 0) + 0.85 + lineEstimate * 0.45;
+      const visualWeight = (msg.imageUrl ? 3.8 : 0) + 0.85 + lineEstimate * 0.45;
       const effectiveMaxPerPage = isCompact ? (pageIndex === 0 ? Math.min(maxPerPage, 4) : Math.min(maxPerPage, 3)) : maxPerPage;
       const pageCapacity = isCompact ? effectiveMaxPerPage + 0.5 : pageIndex === 0 ? maxPerPage : maxPerPage + 0.6;
       const photoForcesFreshPage =

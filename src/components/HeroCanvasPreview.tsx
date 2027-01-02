@@ -59,8 +59,10 @@ interface HeroCanvasPreviewProps {
 }
 
 export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPreviewProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastReportedIdRef = useRef<string>('c1');
+  const hasPlayedOnceRef = useRef(false);
   const onActiveRef = useRef(onActiveCueId);
   onActiveRef.current = onActiveCueId;
 
@@ -68,6 +70,29 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
   const [isMuted, setIsMuted] = useState(true);
   const [currentSec, setCurrentSec] = useState(0);
   const [durationSec, setDurationSec] = useState(60.0);
+
+  // Keep video paused when scrolled off-screen so it never silently drifts 30s ahead before user sees it
+  useEffect(() => {
+    const el = containerRef.current;
+    const vid = videoRef.current;
+    if (!el || !vid || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          if (!hasPlayedOnceRef.current) {
+            hasPlayedOnceRef.current = true;
+            vid.currentTime = 0;
+          }
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!seekSignal || !videoRef.current) return;
@@ -140,7 +165,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
   const progressPct = durationSec > 0 ? Math.min(100, (currentSec / durationSec) * 100) : 0;
 
   return (
-    <div className="flex w-full max-w-[300px] flex-col items-center">
+    <div ref={containerRef} className="flex w-full max-w-[262px] flex-col items-center xl:max-w-[274px]">
       <div className="relative w-full overflow-hidden rounded-[22px] border border-white/[0.12] bg-black shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         <video
           ref={videoRef}
@@ -150,7 +175,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
           loop
           muted={isMuted}
           playsInline
-          preload="metadata"
+          preload="auto"
           onClick={togglePlay}
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
@@ -159,6 +184,21 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
           className="block aspect-[9/16] w-full cursor-pointer bg-[#06070a] object-cover"
           aria-label="KlipChat 9:16 texting-story sample video"
         />
+
+        {isMuted && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleMute();
+            }}
+            aria-label="Turn on sample video sound"
+            className="absolute right-3 bottom-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#C4B5FD] px-3.5 py-1.5 text-xs font-semibold text-[#111116] shadow-lg transition-transform hover:scale-105 hover:bg-[#D4C8FE]"
+          >
+            <Volume2 className="h-3.5 w-3.5" />
+            Tap for sound
+          </button>
+        )}
 
         <button
           type="button"
@@ -177,7 +217,7 @@ export function HeroCanvasPreview({ seekSignal, onActiveCueId }: HeroCanvasPrevi
         </button>
       </div>
 
-      <div className="mt-3.5 flex w-full items-center justify-between gap-2">
+      <div className="mt-3 flex w-full items-center justify-between gap-2">
         <span className="font-mono-tech text-[11px] font-medium text-[#A1A1AA] tabular-nums">
           {formatMonitorTimecode(currentSec)} / {formatMonitorTimecode(durationSec).slice(0, 5)}
         </span>

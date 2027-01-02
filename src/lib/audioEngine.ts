@@ -465,7 +465,7 @@ export function scheduleStingerSfx(
 }
 
 /**
- * Crisp transition whoosh fired right on multi-chat scene switches (e.g. "THE NEXT DAY").
+ * Crisp transition whoosh fired right on multi-chat switches.
  */
 export function scheduleSceneCutSfx(
   ctx: BaseAudioContext,

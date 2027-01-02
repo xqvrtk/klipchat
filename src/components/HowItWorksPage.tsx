@@ -249,8 +249,8 @@ export function HowItWorksPage({ onNavigate }: HowItWorksPageProps) {
               <h2 className="text-lg font-semibold text-[var(--kc-ink)]">03. Add parkour, voices & export</h2>
               <p className="mt-2 text-sm leading-relaxed text-[var(--kc-body)]">
                 Use the built-in 60fps parkour clips or drop your own{' '}
-                <code className="font-mono-tech text-xs text-[var(--kc-ink)]">.mp4</code> in Studio, connect your
-                ElevenLabs key for Eleven v3 shouting voices, and render{' '}
+                <code className="font-mono-tech text-xs text-[var(--kc-ink)]">.mp4</code> in Studio, turn on built-in
+                Eleven v3 shouting voices and reactive bubble faces, and render{' '}
                 <span className="font-mono-tech text-xs font-semibold text-[var(--kc-ink)]">720p / 1080p / 4K</span>{' '}
                 locally with zero watermark.
               </p>
